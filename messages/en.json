@@ -114,7 +114,25 @@
     "shortcut": "/"
   },
   "categories": {
-    "comingSoon": "Products in this category are coming soon.",
+    "browseTitle": "Shop by category",
+    "browseSubtitle": "Explore tech by what you’re looking for.",
+    "loading": "Loading categories…",
+    "empty": "No categories are available yet.",
+    "unavailable": "Categories are temporarily unavailable.",
+    "emptyProducts": "There are no published products in this category yet.",
+    "bannerDescriptions": {
+      "phones-tablets": "Explore phones and tablets for work, study, and everyday use.",
+      "laptops-desktops": "Find laptops and desktops for work, study, and creative projects.",
+      "pc-components": "Build or upgrade your PC with graphics cards, memory, and other components.",
+      "monitors-displays": "Find a display for your desk, creative work, or gaming setup.",
+      "headphones-speakers": "Explore headphones and speakers for music, calls, and everyday listening.",
+      "gaming": "Find consoles, controllers, and accessories for your gaming setup.",
+      "wearables": "Explore smartwatches and wearables for activity tracking and everyday updates.",
+      "networking": "Find routers and networking gear for your home or workspace.",
+      "smart-home": "Explore connected lighting and devices for your home.",
+      "tech-accessories": "Find chargers, cables, and hubs for your everyday devices."
+    },
+    "breadcrumbs": "Category breadcrumbs",
     "mobile": "Phones & Tablets",
     "laptop": "Laptops & Computers",
     "audio": "Audio & Headphones",

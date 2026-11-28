@@ -1,10 +1,20 @@
 import type { ReactNode } from 'react';
 import { SiteHeader } from '@/components/store/site-header';
+import { getStoreCategories } from '@/lib/store-navigation';
 
-export default function StoreLayout({ children }: { children: ReactNode }) {
+export default async function StoreLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: LayoutProps<'/[locale]'>['params'];
+}) {
+  const { locale } = await params;
+  const categories = getStoreCategories(locale);
+
   return (
     <>
-      <SiteHeader />
+      <SiteHeader categories={categories} routeLocale={locale} />
       {children}
     </>
   );

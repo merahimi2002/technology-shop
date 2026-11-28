@@ -57,6 +57,12 @@ This document describes the current implementation; earlier experiments have bee
 - Preserve semantic classes used by GSAP and custom selectors.
 - Follow the [pre-commit UI checks](DEVELOPMENT.md#pre-commit-ui-checks) for browser verification of visual and motion changes.
 
+### Storefront categories
+
+The home page category section uses the same shared `Title` and `Subtitle` as the hero, with a stable heading outside the loading boundary. Its compact horizontal carousel shows circular category images from `ImagePreview` with centered names below. Images fill the circles and use the theme-aware fallback when missing. The subtitle sits above the title and both use the hero entrance timing. Visitors can swipe on touchscreens or drag the row with a mouse. Keyboard focus brings category buttons into view. The row uses the available section width whenever all categories fit. When the row overflows, its visible edge aligns with the center of the next photo. Category item sizes follow the same responsive sizes in both cases. Loading placeholders match the circular images and labels. Hover scaling respects reduced-motion preferences.
+
+The reusable `CategoryBanner` uses the storefront header width and preserves the photo’s intrinsic 3:1 ratio so the complete artwork and logo stay visible. The title and subtitle overlay a directional gradient at every width and render without an entrance animation so the banner text stays visible when a locale change remounts the page. On narrower screens, the breadcrumb and description sit below the image. The breadcrumb uses daisyUI Soft Accent (`badge badge-soft badge-accent`). A subtle Primary, Secondary, and Accent tint balances the photo, and a localized directional gradient keeps the text readable. All ten storefront categories use dedicated WebP artwork and localized descriptions mapped by category slug. The artwork loads eagerly and the product list streams separately so slow product queries do not delay the banner during locale navigation.
+
 ### Shared pagination
 
 All site lists use `components/pagination.tsx` and the range logic in `lib/pagination.ts`. This is the single reference for pagination behavior and appearance.

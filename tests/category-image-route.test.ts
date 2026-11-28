@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/admin/categories/[id]/image/route';
+import { GET as getStorefrontImage } from '@/app/api/categories/[id]/image/route';
 const m = vi.hoisted(() => ({
   actor: vi.fn(),
   find: vi.fn(),
@@ -47,3 +48,34 @@ it('does not leak storage errors', async () => {
   expect(response.status).toBe(503);
   expect(await response.text()).toBe('');
 });
+
+const storefrontRequest = () =>
+  getStorefrontImage(new Request('http://localhost/api/categories/c/image'), {
+    params: Promise.resolve({ id: 'c' }),
+  });
+
+it('serves the saved storefront photo without requiring a session', async () => {
+  m.find.mockResolvedValue({ imagePath: 'saved-photo' });
+  m.download.mockResolvedValue(new Blob(['webp']));
+
+  const response = await storefrontRequest();
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Content-Type')).toBe('image/webp');
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  expect(m.find).toHaveBeenCalledWith({
+    where: { id: 'c' },
+    select: { imagePath: true },
+  });
+  expect(m.download).toHaveBeenCalledWith('saved-photo');
+  expect(m.actor).not.toHaveBeenCalled();
+});
+
+it.each([null, { imagePath: null }])(
+  'returns 404 when the category has no current image reference (%j)',
+  async (category) => {
+    m.find.mockResolvedValue(category);
+    expect((await storefrontRequest()).status).toBe(404);
+    expect(m.download).not.toHaveBeenCalled();
+  },
+);

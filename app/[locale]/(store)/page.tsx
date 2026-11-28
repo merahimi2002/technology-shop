@@ -1,6 +1,20 @@
+import { Suspense } from 'react';
 import { ProductHero } from '@/components/store/product-hero';
+import {
+  StorefrontCategories,
+  StorefrontCategorySection,
+} from '@/components/store/storefront-categories';
+import { getStoreCategories } from '@/lib/store-navigation';
 import '@/styles/hero.css';
-export default function Home() {
+
+async function HomeCategories({
+  params,
+}: Pick<PageProps<'/[locale]'>, 'params'>) {
+  const { locale } = await params;
+  return <StorefrontCategories categories={await getStoreCategories(locale)} />;
+}
+
+export default function Home({ params }: PageProps<'/[locale]'>) {
   return (
     <main
       id="main-content"
@@ -8,6 +22,11 @@ export default function Home() {
       className="min-h-[70vh] flex-1 outline-none"
     >
       <ProductHero />
+      <StorefrontCategorySection>
+        <Suspense fallback={<StorefrontCategories />}>
+          <HomeCategories params={params} />
+        </Suspense>
+      </StorefrontCategorySection>
     </main>
   );
 }

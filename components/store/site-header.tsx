@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
 import { useLocale } from 'next-intl';
 import {
+  Suspense,
+  use,
   useEffect,
   useRef,
   useState,
@@ -16,21 +18,16 @@ import {
 import {
   ArrowUpLeft,
   ChevronDown,
-  Gamepad2,
-  Headphones,
   UserRound,
   Heart,
-  Laptop,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
   Menu,
   Search,
   ShoppingBag,
-  Smartphone,
   Palette,
   Pencil,
-  Usb,
 } from 'lucide-react';
 import { ModalCloseButton } from '@/components/modal-close-button';
 import { AccountAvatar } from '@/components/store/account-avatar';
@@ -41,19 +38,11 @@ import { Logo } from '@/components/logo';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { STORE_CATEGORIES } from '@/lib/store-navigation';
+import { ImagePreview } from '@/components/ui/image-preview';
 import { useRouter } from 'next/navigation';
 
 const actionButtonClass =
   'btn btn-ghost btn-circle h-8 min-h-8 w-8 border-0 bg-base-content/7 p-0 shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[conic-gradient(from_90deg,var(--color-primary)_0%,var(--color-secondary)_50%,var(--color-primary)_100%)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-primary-content';
-
-const icons = {
-  phone: Smartphone,
-  laptop: Laptop,
-  audio: Headphones,
-  gaming: Gamepad2,
-  accessories: Usb,
-};
 
 function SearchForm({
   inputRef,
@@ -104,7 +93,54 @@ function SearchForm({
   );
 }
 
-export function SiteHeader() {
+type StoreCategories =
+  { id: string; href: string; name: string; image: string | null }[] | null;
+
+function CategoryMenuItems({
+  categories,
+  close,
+  mobile = false,
+}: {
+  categories: Promise<StoreCategories>;
+  close: () => void;
+  mobile?: boolean;
+}) {
+  const t = useTranslations('categories');
+  const items = use(categories);
+  if (!items?.length)
+    return (
+      <li className="px-3 py-2 text-sm text-base-content/70">
+        {t(items === null ? 'unavailable' : 'empty')}
+      </li>
+    );
+  return items.map((item) => (
+    <li key={item.id}>
+      <Link
+        href={item.href}
+        prefetch={false}
+        onNavigate={close}
+        className={mobile ? 'min-h-12' : undefined}
+      >
+        <span className="size-8 shrink-0" aria-hidden="true">
+          <ImagePreview image={item.image} size={32} />
+        </span>
+        <span>{item.name}</span>
+        <ArrowUpLeft
+          size={mobile ? 16 : 15}
+          className="ms-auto text-base-content/40 ltr:rotate-90"
+        />
+      </Link>
+    </li>
+  ));
+}
+
+export function SiteHeader({
+  categories,
+  routeLocale,
+}: {
+  categories: Promise<StoreCategories>;
+  routeLocale: string;
+}) {
   const locale = useLocale();
   const t = useTranslations();
   const skeletonPreview = useSkeletonPreview();
@@ -170,8 +206,11 @@ export function SiteHeader() {
   }
   const search = (query: string) =>
     showResults(t('search.resultsTitle', { query }), t('search.empty'));
-  const category = (label: string) =>
-    showResults(label, t('categories.comingSoon'));
+
+  function closeCategoryMenus() {
+    categoryMenu.current?.removeAttribute('open');
+    mobileMenu.current?.close();
+  }
 
   async function logout() {
     setSigningOut(true);
@@ -195,6 +234,7 @@ export function SiteHeader() {
         {t('common.skipToContent')}
       </a>
       <header
+        data-store-header-locale={routeLocale}
         className="store-header sticky top-5 z-[30] w-[calc(100%_-_64px)] [margin:24px_auto_0] [@media(max-width:1023px)]:top-3 [@media(max-width:1023px)]:w-[calc(100%_-_40px)] [@media(max-width:1023px)]:mt-4"
         aria-label={t('header.label')}
       >
@@ -211,6 +251,7 @@ export function SiteHeader() {
             </button>
             <Link
               href={locale === 'en' ? '/en' : '/'}
+              data-locale-motion="store-brand"
               className="brand-link flex items-center gap-0.5 shrink-0 no-underline [@media(max-width:1023px)]:me-auto [@media(max-width:1023px)]:[&_svg]:w-[49px] [@media(max-width:1023px)]:[&_svg]:h-[49px] [@media(max-width:390px)]:gap-0 [@media(max-width:390px)]:[&_svg]:w-[42px] [@media(max-width:390px)]:[&_svg]:h-[42px]"
               aria-label={t('brand.homeLabel')}
             >
@@ -229,7 +270,10 @@ export function SiteHeader() {
                 </strong>
               </span>
             </Link>
-            <div className="header-nav hidden min-w-0 flex-1 items-center justify-center xl:justify-start lg:flex">
+            <div
+              data-locale-motion="store-navigation"
+              className="header-nav hidden min-w-0 flex-1 items-center justify-center xl:justify-start lg:flex"
+            >
               <nav
                 aria-label={t('navigation.label')}
                 className="nav-links flex items-center gap-4 xl:gap-7 min-w-0"
@@ -237,6 +281,7 @@ export function SiteHeader() {
                 <details
                   ref={categoryMenu}
                   className="dropdown category-dropdown shrink-0"
+                  data-locale-motion="store-categories"
                   onBlur={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget))
                       event.currentTarget.open = false;
@@ -248,28 +293,21 @@ export function SiteHeader() {
                     <ChevronDown size={15} />
                   </summary>
                   <ul
-                    className="dropdown-content menu category-menu border border-base-300 [&_button>svg:first-child]:text-secondary min-w-70 mt-[17px] p-2.5 rounded-[16px] bg-base-100 [&_button]:min-h-12 [&_button]:gap-3.5 [&_button]:text-[13px]"
+                    className="dropdown-content menu category-menu max-h-[min(65vh,28rem)] flex-nowrap overflow-y-auto border border-base-300 [&_a>svg:first-child]:text-secondary min-w-70 mt-[17px] p-2.5 rounded-[16px] bg-base-100 [&_a]:min-h-12 [&_a]:gap-3.5 [&_a]:text-[13px]"
                     aria-label={t('navigation.categories')}
                   >
-                    {STORE_CATEGORIES.map((item) => {
-                      const Icon = icons[item.icon];
-                      return (
-                        <li key={item.slug}>
-                          <button
-                            type="button"
-                            aria-label={t(item.labelKey)}
-                            onClick={() => category(t(item.labelKey))}
-                          >
-                            <Icon size={19} />
-                            <span>{t(item.labelKey)}</span>
-                            <ArrowUpLeft
-                              size={15}
-                              className="ms-auto text-base-content/35 ltr:rotate-90"
-                            />
-                          </button>
+                    <Suspense
+                      fallback={
+                        <li className="px-3 py-2 text-sm text-base-content/70">
+                          {t('categories.loading')}
                         </li>
-                      );
-                    })}
+                      }
+                    >
+                      <CategoryMenuItems
+                        categories={categories}
+                        close={closeCategoryMenus}
+                      />
+                    </Suspense>
                   </ul>
                 </details>
                 <span
@@ -277,6 +315,7 @@ export function SiteHeader() {
                   aria-hidden="true"
                 />
                 <button
+                  data-locale-motion="store-all-products"
                   className="nav-link hover:text-secondary flex items-center gap-[7px] min-h-[38px] text-[13px] whitespace-nowrap cursor-pointer"
                   type="button"
                   onClick={() =>
@@ -286,6 +325,7 @@ export function SiteHeader() {
                   {t('navigation.allProducts')}
                 </button>
                 <button
+                  data-locale-motion="store-new-arrivals"
                   className="nav-link hover:text-secondary flex items-center gap-[7px] min-h-[38px] text-[13px] whitespace-nowrap cursor-pointer"
                   type="button"
                   onClick={() =>
@@ -298,6 +338,7 @@ export function SiteHeader() {
                   {t('navigation.newArrivals')}
                 </button>
                 <button
+                  data-locale-motion="store-special-offers"
                   className="nav-link hover:text-secondary flex items-center gap-[7px] min-h-[38px] text-[13px] whitespace-nowrap cursor-pointer"
                   type="button"
                   onClick={() =>
@@ -315,7 +356,10 @@ export function SiteHeader() {
                 </button>
               </nav>
             </div>
-            <div className="header-actions flex shrink-0 items-center gap-0.5 max-lg:w-full max-lg:justify-end">
+            <div
+              data-locale-motion="store-actions"
+              className="header-actions flex shrink-0 items-center gap-0.5 max-lg:w-full max-lg:justify-end"
+            >
               <LanguageSwitcher />
               <ThemeToggle />
               <button
@@ -420,25 +464,19 @@ export function SiteHeader() {
             {t('navigation.categories')}
           </p>
           <ul className="menu w-full gap-2 p-0">
-            {STORE_CATEGORIES.map((item) => {
-              const Icon = icons[item.icon];
-              return (
-                <li key={item.slug}>
-                  <button
-                    aria-label={t(item.labelKey)}
-                    onClick={() => category(t(item.labelKey))}
-                    className="min-h-12"
-                  >
-                    <Icon size={21} className="text-secondary" />
-                    {t(item.labelKey)}
-                    <ArrowUpLeft
-                      size={16}
-                      className="ms-auto opacity-40 ltr:rotate-90"
-                    />
-                  </button>
+            <Suspense
+              fallback={
+                <li className="px-3 py-2 text-sm text-base-content/70">
+                  {t('categories.loading')}
                 </li>
-              );
-            })}
+              }
+            >
+              <CategoryMenuItems
+                categories={categories}
+                close={closeCategoryMenus}
+                mobile
+              />
+            </Suspense>
           </ul>
         </div>
         <form method="dialog" className="modal-backdrop">

@@ -20,7 +20,7 @@ The shared `ImageEditor` is used for accounts and categories. `undefined` means 
 
 The category create/edit form has one optional image. The selected image is sent to the server only after form confirmation; cancelling does not save local selection or deletion. After checking an ADMIN/OWNER session, the server validates the actual file with Sharp and converts it to WebP up to 640×640. Only the random file path is stored in `Category.imagePath`, not image bytes or Base64.
 
-Category files live in the private `category-images` bucket in Supabase Storage. The server SDK uses `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`); the key never reaches the client. The bucket is created on the first valid upload, and an existing public bucket with that name is rejected. Retrieval is currently allowed only through `/api/admin/categories/[id]/image` with an admin session and `private, no-store`; there is no separate storefront publication route for category images yet.
+Category files live in the private `category-images` bucket in Supabase Storage. The server SDK uses `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`); the key never reaches the client. The bucket is created on the first valid upload, and an existing public bucket with that name is rejected. The admin preview uses `/api/admin/categories/[id]/image` with an admin session and `private, no-store`. The storefront route `/api/categories/[id]/image` is available to guests and serves only the current WebP referenced by the category record, with `no-store`.
 
 Image replacement/deletion depends on a snapshot of the previous names, slug, and path; a conflict does not delete the current image. After a successful save, the previous file is removed. If the database save fails, cleanup of the new file is attempted. Cleanup is best effort; a Storage failure may leave a private unreferenced file, and durable retry is not implemented yet.
 
@@ -135,6 +135,8 @@ The admin top bar shows the current page hierarchy starting at the section. The 
 
 ### Current structure
 
+Place every storefront page, including new pages, under the `app/[locale]/(store)` route group. Its layout supplies the shared `SiteHeader`, including desktop navigation, the mobile menu, and `LanguageSwitcher`. Apply menu and language-switching changes in the shared components so every storefront route gets the same behavior. Keep route-specific loading boundaries around page content, and use the shared locale transition to preserve the current page, query parameters, and anchor while updating the language and reading direction.
+
 The desktop glass header is one row with the logo and Persian name, categories and menus, then controls. The English text beneath the logo was removed. Mobile uses a side menu and a separate controls row; the fixed search box was removed.
 
 - `components/store/site-header.tsx`: navigation, `/` shortcut, search, and header modals.
@@ -169,7 +171,7 @@ Sizing, color, and layout details are in the [design system: header and search](
 
 ## Home page and product display
 
-This describes the current home page hero; earlier experimental settings have been replaced. Component and final motion contracts are in [DESIGN_SYSTEM.md: UI and motion rules](DESIGN_SYSTEM.md#ui-and-motion-rules).
+The home page carousel and the desktop and mobile storefront menus share the category query in `lib/store-navigation.ts`. It reads category names and images from Prisma and orders records by the name for the current locale. Category edits appear on a fresh request. The image URL carries a revision derived from the saved image reference. Carousel and menu links open the localized `/[locale]/categories/[slug]` page. It paginates active products from that category and shows an empty state when none are published. Storefront product images are served only while the associated product is active. See [Design system](DESIGN_SYSTEM.md#storefront-categories).
 
 ### Content and controls
 
@@ -238,9 +240,9 @@ The Persian version is served at `/` (and `/fa`) with `lang=fa` and `dir=rtl`; E
 
 The root layout in `app/[locale]/layout.tsx` validates the locale and prerenders both versions. `LocaleProvider` is the next-intl client boundary. Catalogs in `messages/fa.json` and `messages/en.json` use topic groups and meaningful keys. Translations cover product text, menus, search, dialogs, theme settings, and accessible labels. Complete both catalogs when adding text. Price, inventory, sign-in, and checkout are not connected to commercial services yet.
 
-`ModalCloseButton` requires a translated label passed from its call site; it has no internal translation or fallback text. The initial theme script uses `next/script` with the `beforeInteractive` strategy. `LanguageSwitcher` uses the Next.js-compatible History API and `usePathname` to change route and locale catalog in the same document; browser Back/Forward also keeps the locale in sync. `ThemeProvider` remains outside `LocaleProvider`, so changing locale does not reset the theme or custom color. `lang` and `dir` are synchronized in `useLayoutEffect` before paint. Locale switching stays on the same page and preserves query parameters and hash. Internal page text is translated by `LocaleProvider`; admin access is checked on the server when entering the route.
+`ModalCloseButton` requires a translated label passed from its call site; it has no internal translation or fallback text. The initial theme script uses `next/script` with the `beforeInteractive` strategy. `LanguageSwitcher` uses App Router navigation and `usePathname` to load the destination locale’s server-rendered content and client message catalog; browser Back/Forward also keeps the locale in sync. `ThemeProvider` remains outside `LocaleProvider`, so changing locale does not reset the theme or custom color. `lang` and `dir` are synchronized in `useLayoutEffect` before paint. Locale switching stays on the same page and preserves query parameters and hash. When a URL contains a hash, the switch uses browser navigation to preserve its anchor. Internal page text is translated by `LocaleProvider`; admin access is checked on the server when entering the route.
 
-Locale layout motion is coordinated in `lib/locale-motion.ts`: `LanguageSwitcher` records positions, and `LocaleProvider` starts the motion after translation commit and `dir` application in a layout effect. Temporary `localeMoving` state prevents text reveals from conflicting with layout movement and clears after all motion completes.
+Locale layout motion is coordinated in `lib/locale-motion.ts`: `LanguageSwitcher` records positions, and `LocaleProvider` starts the motion after translation commit and `dir` application in a layout effect. Temporary `localeMoving` state prevents text reveals from conflicting with layout movement and clears after all motion completes. Category pages keep an inert visual copy of the current banner until its translated replacement and image are ready. The shared storefront header uses the same locale transition on every storefront page. An inert copy keeps the outgoing header visible until the incoming locale mounts. Stable motion keys then match the logo, navigation items, and controls across route remounts. Category menu entries stream inside the header so loading them does not replace its shell.
 
 ### Translation organization
 

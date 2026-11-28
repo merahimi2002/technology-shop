@@ -4,8 +4,7 @@ This file tracks remaining technical work. Active features are described in [Arc
 
 ## Storage and image uploads
 
-Category and product images use private Supabase Storage and authenticated server routes. The current implementation is documented in [Architecture: catalog management](ARCHITECTURE.md#catalog-management).
+Category and product images use private Supabase Storage. The storefront serves the current image of a saved category through its own route. See [Architecture: catalog management](ARCHITECTURE.md#catalog-management).
 
-- [ ] Publish approved product images through a storefront delivery path while keeping drafts private.
 - [ ] Support localized alternative text for storefront product images.
 - [ ] Add a durable retry mechanism for cleanup of unreferenced category and product images. Current cleanup is best effort.

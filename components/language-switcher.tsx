@@ -1,17 +1,17 @@
 'use client';
 
 import { useRef, type MouseEvent } from 'react';
-import { flushSync } from 'react-dom';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { LanguageFlag } from '@/components/language-flag';
-import { prepareLocaleMotion } from '@/lib/locale-motion';
+import { prepareLocaleMotion, holdCategoryBanner } from '@/lib/locale-motion';
 
 export function LanguageSwitcher() {
   const locale = useLocale();
   const t = useTranslations('language');
   const changing = useRef(false);
   const pathname = usePathname();
+  const router = useRouter();
   const pagePath = pathname.replace(/^\/(fa|en)(?=\/|$)/, '');
   const target =
     locale === 'en' ? (pagePath ? `/fa${pagePath}` : '/') : `/en${pagePath}`;
@@ -26,17 +26,20 @@ export function LanguageSwitcher() {
       return;
     event.preventDefault();
     if (changing.current) return;
+    const { search, hash } = window.location;
+    if (hash) {
+      window.location.assign(`${target}${search}${hash}`);
+      return;
+    }
     changing.current = true;
-    const reduced =
-      event.detail === 0 ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
     try {
+      const bannerReady = holdCategoryBanner(locale === 'fa' ? 'en' : 'fa');
       const finished = prepareLocaleMotion(reduced);
-      const { search, hash } = window.location;
-      flushSync(() =>
-        window.history.pushState(null, '', `${target}${search}${hash}`),
-      );
-      await finished;
+      router.push(`${target}${search}`, { scroll: false });
+      await Promise.all([finished, bannerReady]);
     } finally {
       changing.current = false;
     }
