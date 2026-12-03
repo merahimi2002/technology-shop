@@ -8,13 +8,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { useServerInsertedHTML } from 'next/navigation';
 import {
   SITE_THEMES,
   SITE_THEME_STORAGE_KEY,
   parseVisitorTheme,
   resolveVisitorTheme,
-  themeBootstrap,
   type SiteTheme,
   type VisitorTheme,
 } from '@/lib/site-theme';
@@ -76,20 +74,10 @@ export function ThemeProvider({
   children: ReactNode;
   siteThemes: SiteTheme[];
 }) {
-  const inserted = useRef(false);
-  useServerInsertedHTML(() => {
-    if (inserted.current) return null;
-    inserted.current = true;
-    return (
-      <script
-        id="store-theme-bootstrap"
-        dangerouslySetInnerHTML={{ __html: themeBootstrap(siteThemes) }}
-      />
-    );
-  });
   const [preference, setPreference] = useState<VisitorTheme>(() =>
     parseVisitorTheme(null, siteThemes),
   );
+  const activePreference = useRef(preference);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signature = siteThemes.join(',');
   useEffect(() => {
@@ -102,6 +90,7 @@ export function ThemeProvider({
         saved,
         signature.split(',') as SiteTheme[],
       );
+      activePreference.current = next;
       setPreference(next);
       applyTheme(next);
     };
@@ -110,20 +99,17 @@ export function ThemeProvider({
     };
     read();
     window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, [signature]);
-  useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');
-    const update = () => applyTheme(preference);
-    update();
+    const update = () => applyTheme(activePreference.current);
     const observer = new MutationObserver(update);
     observer.observe(document.head, { childList: true });
     media.addEventListener('change', update);
     return () => {
       observer.disconnect();
       media.removeEventListener('change', update);
+      window.removeEventListener('storage', sync);
     };
-  }, [preference]);
+  }, [signature]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -144,6 +130,7 @@ export function ThemeProvider({
         timer.current = null;
       }, 1000);
     }
+    activePreference.current = next;
     setPreference(next);
     applyTheme(next);
     try {

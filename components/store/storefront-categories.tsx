@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { LayoutGrid } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Subtitle } from '@/components/subtitle';
 import { Title } from '@/components/title';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { NoImage } from '@/components/ui/no-image';
+import { useHorizontalDrag } from './use-horizontal-drag';
 
 const photoSizeClass = 'size-18 shrink-0 sm:size-22 lg:size-26';
 
@@ -49,9 +50,8 @@ export function StorefrontCategories({
 }) {
   const t = useTranslations();
   const track = useRef<HTMLUListElement>(null);
-  const drag = useRef<{ id: number; x: number; scroll: number } | null>(null);
-  const suppressClick = useRef(false);
   const loading = categories === undefined;
+  const trackDrag = useHorizontalDrag(loading);
   const itemCount = categories?.length ?? (loading ? 8 : 0);
 
   useEffect(() => {
@@ -90,46 +90,6 @@ export function StorefrontCategories({
     return () => observer.disconnect();
   }, [itemCount, loading]);
 
-  function startDrag(event: PointerEvent<HTMLUListElement>) {
-    suppressClick.current = false;
-    const list = event.currentTarget;
-    if (
-      loading ||
-      event.pointerType !== 'mouse' ||
-      event.button !== 0 ||
-      list.scrollWidth <= list.clientWidth
-    )
-      return;
-
-    drag.current = {
-      id: event.pointerId,
-      x: event.clientX,
-      scroll: list.scrollLeft,
-    };
-  }
-
-  function dragTrack(event: PointerEvent<HTMLUListElement>) {
-    const start = drag.current;
-    if (!start || start.id !== event.pointerId || !(event.buttons & 1)) return;
-    const delta = event.clientX - start.x;
-    const list = event.currentTarget;
-
-    if (!suppressClick.current) {
-      if (Math.abs(delta) < 6) return;
-      suppressClick.current = true;
-      list.dataset.dragging = 'true';
-      list.setPointerCapture(event.pointerId);
-    }
-
-    list.scrollLeft = start.scroll - delta;
-  }
-
-  function finishDrag(event: PointerEvent<HTMLUListElement>) {
-    if (drag.current?.id !== event.pointerId) return;
-    drag.current = null;
-    delete event.currentTarget.dataset.dragging;
-  }
-
   return (
     <div aria-busy={loading}>
       {loading && <p className="sr-only">{t('categories.loading')}</p>}
@@ -140,23 +100,7 @@ export function StorefrontCategories({
           ref={track}
           id="storefront-category-track"
           className="grid w-full snap-x snap-mandatory auto-cols-20 grid-flow-col gap-2 overflow-x-auto overscroll-x-contain scroll-ps-1 px-1 py-2 select-none [scrollbar-width:none] data-[dragging]:snap-none sm:auto-cols-25 sm:gap-3 lg:auto-cols-30 lg:gap-4 pointer-fine:cursor-grab pointer-fine:data-[dragging]:cursor-grabbing pointer-fine:data-[dragging]:[&_a]:cursor-grabbing"
-          onPointerDown={startDrag}
-          onPointerMove={dragTrack}
-          onPointerUp={finishDrag}
-          onPointerCancel={finishDrag}
-          onLostPointerCapture={finishDrag}
-          onPointerLeave={(event) => {
-            if (!event.currentTarget.hasPointerCapture(event.pointerId))
-              finishDrag(event);
-          }}
-          onDragStart={(event) => event.preventDefault()}
-          onClickCapture={(event) => {
-            if (event.detail && suppressClick.current) {
-              event.preventDefault();
-              event.stopPropagation();
-              suppressClick.current = false;
-            }
-          }}
+          {...trackDrag}
           aria-hidden={loading || undefined}
         >
           {loading &&

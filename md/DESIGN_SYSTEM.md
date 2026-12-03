@@ -57,7 +57,35 @@ This document describes the current implementation; earlier experiments have bee
 - Preserve semantic classes used by GSAP and custom selectors.
 - Follow the [pre-commit UI checks](DEVELOPMENT.md#pre-commit-ui-checks) for browser verification of visual and motion changes.
 
+### Storefront product details
+
+The page aligns with the storefront header width. A square gallery and an open information column sit side by side on desktop and stack on mobile. The current product name uses Accent in the breadcrumb above the shared animated title. Features use circle-check icons. An empty review state and up to four related product cards follow the main section.
+
+Selecting a gallery thumbnail assigned to exactly one variant also selects that variant and updates its price and availability.
+
+The model selector uses the same daisyUI radio filter and soft error reset as admin lists, with soft secondary model options. Reset reveals all models while preserving the active variant and its price.
+
+Variants with the same Persian and English model names share one model option. A single model appears as a label. Color options belong to the selected model, and selecting a color updates its gallery image, price, and availability.
+
+On a variant change, the gallery image fades while the new price and color label fade into place. The stock stamp and swatch selection use short transitions. Reduced motion applies these updates immediately. An unavailable swatch has a diagonal error line and a localized stock label, and stays selectable on an available product so customers can view its gallery and price.
+
+On product page entry, the gallery and product information appear in stages with a 700 ms upward fade from 1.5 rem below their final position. The shared title keeps its text reveal, and reviews and related products follow the main details. Reduced motion shows the page in its final position immediately.
+
+The product details loading skeleton follows the gallery and information grid, including thumbnail slots, breadcrumb, title, price, variant controls, features, purchase actions, reviews, and related cards. The development switch uses the same skeleton with counts from the loaded product. Load-time counts are estimates. Reduced motion disables the skeleton pulse.
+
+The loading frame keeps the outgoing layer in place as the skeleton and product content crossfade over 240 ms. If their heights differ, the frame eases between the measured heights. Reduced motion switches both layers and the frame size immediately.
+
+An overflowing thumbnail strip uses a primary-colored scrollbar. It supports native scrolling and touch gestures, plus mouse dragging that leaves the selected photo unchanged. A quick mouse drag coasts briefly on release and eases to a stop. Reduced motion keeps mouse dragging direct.
+
+The gallery includes images for all available color options. Selecting a variant updates the price and selects its cover image within the gallery. The Pale Gray MX Master 3S photos were sourced from [Xgear](https://xgear.net/products/chuot-khong-day-logitech-mx-master-3s), [Tehnomedia](https://www.tehnomedia.rs/proizvod/logitech-mx-master-3s-pale-grey-910-006560), and [Xuân Vinh](https://xuanvinh.vn/products/logitech-mx-master-3s).
+
+The gallery shows additional views below the main image and highlights the selected thumbnail. The initial catalog photos were sourced from [Logitech mouse](https://www.logitech.com/en-us/shop/p/mx-master-3s.910-006556), [Logitech keyboard](https://www.logitech.com/en-us/shop/p/mx-keys-s.920-011558), [iSpot](https://ispot.sk/produkt/apple-airpods-max-usb-c-midnight/), [El Corte Inglés](https://www.elcorteingles.es/electronica/A52961956-auriculares-de-diadema-apple-airpods-max-2024-usb-c/), [iDevice](https://www.idevice.ru/catalog/apple/apple-air-pods/airpods-max-usb-c-2024/naushniki-apple-airpods-max-usb-c-2024-midnight), [MTA](https://mta.ua/ru/plansheti/827280-planshet-samsung-galaxy-x510-tab-s9-fe-wifi-6-128gb-gray), [Bechtle](https://www.bechtle.com/de-en/shop/samsung-galaxy-tab-s9-fe-128gb-grey--4758331--p), [Nintendo](https://www.nintendo.com/us/store/products/nintendo-switch-oled-model-white-set/), and [LDLC](https://www.ldlc.com/en/product/PB00536713.html).
+
+On desktop, hovering over the main photo reveals a local magnification lens. The zoom dialog fits the photo without internal padding. Its soft-error close button and soft-primary arrows sit outside the photo. The left arrow advances and the right arrow goes back. At either end, the unavailable arrow is visibly dimmed. On touchscreens, the photo follows a horizontal swipe into the next or previous photo. The image and frame size ease between photos.
+
 ### Storefront categories
+
+The shared storefront product card uses light and dark surfaces with a category-colored spotlight, three alternating positions for the decorative rings, and an optional discount tab. A sold-out card dims and desaturates its content and overlays a localized error-outline stamp over the image. The image uses the shared theme-aware fallback. The lower panel shows the localized category and product name, up to two lines of description, and the price. The optional discount tab uses white text and sits at the top inline start. Comparison, bag, and wishlist use icon-only buttons at the opposite corner. In-stock cards link to the product route while each icon remains an independent control. Their selected state is local to the mounted card. All three controls are disabled for sold-out products. The price in toman uses the lowest-priced active variant in stock, or the lowest-priced active variant when sold out. Hover lift and image zoom respect reduced-motion preferences.
 
 The home page category section uses the same shared `Title` and `Subtitle` as the hero, with a stable heading outside the loading boundary. Its compact horizontal carousel shows circular category images from `ImagePreview` with centered names below. Images fill the circles and use the theme-aware fallback when missing. The subtitle sits above the title and both use the hero entrance timing. Visitors can swipe on touchscreens or drag the row with a mouse. Keyboard focus brings category buttons into view. The row uses the available section width whenever all categories fit. When the row overflows, its visible edge aligns with the center of the next photo. Category item sizes follow the same responsive sizes in both cases. Loading placeholders match the circular images and labels. Hover scaling respects reduced-motion preferences.
 
@@ -135,7 +163,7 @@ Desktop sidebar width transitions over 240 ms. GSAP animates the mobile drawer a
 
 ### Shared heading: Title
 
-Path: `components/title.tsx`. Client component that can also render from a server page.
+Use `Title` for page titles throughout the project, including storefront, account, and admin pages. The component lives in `components/title.tsx` and can render from a server page. Product details place the breadcrumb directly above the animated title.
 
 | Property      | Current behavior                                   |
 | ------------- | -------------------------------------------------- |

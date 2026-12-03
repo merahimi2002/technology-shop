@@ -122,6 +122,10 @@ npm run build
 
 The lightweight Vitest setup uses the Node environment and one worker, without parallel test files. Tests live in `tests` and cover themes, bootstrap, color and contrast, translations, validation and password hashing, registration, session callbacks, and role authorization. The latest current result is recorded in [Admin panel review](#admin-panel-review); dated reports below describe results from their stated dates. The authentication integration test runs separately with `auth:check`; purchasing has not yet been implemented or tested.
 
+### Storefront product details review
+
+The published MX Master 3S page was used to verify model and color separation, image and thumbnail selection, pricing, the unavailable stamp and disabled purchase action, and dragging the thumbnail strip without selecting a photo. Verification also covered the staggered entrance, both directions of the development skeleton crossfade, and retaining the light theme on refresh. The pre-commit browser check covered the Persian and English layouts, light and dark themes, and a 390 px viewport with no page-wide horizontal overflow. The three updated Pale Gray images were verified through the public image route. Admin gallery assignment and validation are covered by the catalog tests. Browser saving through the admin form was not verified during that review.
+
 ### Pre-commit UI checks
 
 Run this browser checklist once the affected UI is ready and before committing a substantial set of UI changes, including a new page or flow, changes to shared UI, or significant changes to layout, motion, or loading. Group related edits across messages into one review.

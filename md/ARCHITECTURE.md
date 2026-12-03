@@ -6,6 +6,12 @@ This document describes the application structure, component responsibilities, i
 
 ### Catalog management
 
+Published product details read bilingual feature lists from the product and optional bilingual color labels, a swatch, a cover path, and alternate image paths from its active variants. The storefront uses variant images only when they belong to the product’s saved gallery. Models use the existing localized variant names.
+
+The storefront product detail route at `/[locale]/products/[slug]` requires an active product with at least one active variant in stock. It loads ordered gallery images and active variants and initially selects the lowest-priced available variant. Models are grouped by their bilingual names, and a model can have multiple colors. A photo assigned to a single variant selects that variant when opened in the gallery. The bag and wishlist controls store their selected states locally and are disabled for unavailable variants. The related section uses up to four other active, in-stock products from the same category. The review section uses the empty state while review data is unavailable.
+
+The public image route `/api/products/images/[path]` reads WebP objects from the private `product-images` bucket only for saved images of active products. The product page reads the published catalog directly. The old development preview routes and their local gallery assets were removed.
+
 `categories/loading.tsx` renders the same `AdminCategories` component with `loading` and empty data; the dev switch activates that same skeleton branch. No parallel loading table is created. Initial loading does not pass an unknown count to Pagination.
 
 Regenerate the no-image artwork with `node scripts/generate-no-image.mjs`. The script reads the current logo from `public/logo.svg` and produces only the selected circuit design with `NO IMAGE` text at `public/images/no-image{,-dark}.{svg,png}`. It does not create alternate designs or a comparison page.
@@ -27,6 +33,8 @@ Image replacement/deletion depends on a snapshot of the previous names, slug, an
 The product list is at `/[locale]/admin/products`, product creation at `/[locale]/admin/products/new`, and product editing at `/[locale]/admin/products/[id]`. Categories have a standalone page at `/[locale]/admin/categories` and a sidebar link. It lists bilingual names, slug, and product count; category creation is at `/[locale]/admin/categories/new`, reached from the list's create button. Product editing uses a full page, not a modal. Successful saves and cancellations return to the relevant list.
 
 Every page checks an ADMIN/OWNER session before reading data, and save actions check authorization independently. A missing product ID returns 404. Variant prices remain integer IRR strings. Product version checks and preserving existing variants during edits prevent concurrent overwrites and broken order references.
+
+The create and edit forms group images, product information, features, and variants into separate sections. Each feature has Persian and English inputs and controls to add or remove rows. Each model and color combination is a variant with its own price, optional bilingual color names and a color picker that saves a hex value, and optional photos chosen from the product gallery. Each photo can be assigned to one variant. The first selected photo is the variant cover. Reordering the gallery preserves the assigned photos. Removing an assigned photo removes its assignment, and the next assigned photo becomes the cover when the previous cover is removed.
 
 The product list has a delete action with a confirmation dialog that names the product. The server verifies ADMIN/OWNER access and the displayed product version. A serializable transaction deletes the product and its variants only when no cart or order references them. Archive products with references from the edit page. Successful deletion refreshes the product list and category product counts.
 
@@ -57,7 +65,7 @@ The home page and storefront shell are implemented. PostgreSQL connectivity thro
 
 ### Uploaded images and files
 
-Profile photos are optional during registration. An authenticated PATCH to the account endpoint can replace or delete a photo. The form accepts JPEG, PNG, or WebP files up to 2 MB and sends a 160×160 crop to the API. The server checks the actual image type and size, then stores a 160×160 WebP in the user's `image` field. The NextAuth session receives only a versioned URL for uploaded photos. The image route returns only the current session owner's image. After saving, the editor refreshes the session so the header and account modal show the new photo. The storefront hero uses static public images. Admin product galleries are private, as described under [Catalog management](#catalog-management). Storefront publication is tracked in [TODO](TODO.md#storage-and-image-uploads).
+Profile photos are optional during registration. An authenticated PATCH to the account endpoint can replace or delete a photo. The form accepts JPEG, PNG, or WebP files up to 2 MB and sends a 160×160 crop to the API. The server checks the actual image type and size, then stores a 160×160 WebP in the user's `image` field. The NextAuth session receives only a versioned URL for uploaded photos. The image route returns only the current session owner's image. After saving, the editor refreshes the session so the header and account modal show the new photo. The storefront hero uses static public images. Product objects are stored privately and served through authorized admin or published storefront image routes, as described under [Catalog management](#catalog-management).
 
 ### Connection and generated code
 
@@ -161,7 +169,7 @@ The admin “Site default theme” button calls `setTheme(brand)`; only the loca
 
 The user dialog has six choices: fixed `brand`, four admin themes, and fixed `custom`. `brand` and `custom` map to TechLight/TechDark based on light/dark mode. An official theme appears in its native mode and uses the paired brand theme in the opposite mode; the selected palette does not change. Initial choice is always brand with system mode.
 
-The user's selection, mode, and four custom colors are stored in `tech-shop:theme-choice`. `parseCustomColors` accepts only six-digit hex values, with brand `DEFAULT_CUSTOM_COLORS` as its default. Bootstrap runs before hydration and the provider applies a valid choice, system mode, and custom colors. A removed official selection falls back to brand; the two fixed choices remain independent of admin settings. Resetting restores the four brand colors. The favicon is fixed, and text is translated on the client.
+The user's selection, mode, and four custom colors are stored in `tech-shop:theme-choice`. `parseCustomColors` accepts only six-digit hex values, with brand `DEFAULT_CUSTOM_COLORS` as its default. An inline script in the initial document head restores the saved appearance before the body is painted, while the admin theme list streams separately. The provider then validates the restored choice against the admin list and uses it for browser theme updates. A removed official selection falls back to brand; the two fixed choices remain independent of admin settings. Resetting restores the four brand colors. The favicon is fixed, and text is translated on the client.
 
 ### Limitations and appearance reference
 

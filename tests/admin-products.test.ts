@@ -138,7 +138,40 @@ it('saves multiple uploaded product images in order', async () => {
   const form = new FormData();
   form.append('image', new File(['first'], 'first.webp'));
   form.append('image', new File(['second'], 'second.webp'));
-  expect(await saveProduct(input(), form)).toBe('saved');
+  const product = input();
+  const variant = {
+    ...product.variants[0],
+    colorFa: 'مشکی',
+    colorEn: 'Black',
+    colorHex: '#303030',
+  };
+  expect(
+    await saveProduct(
+      {
+        ...product,
+        featuresFa: ['بی‌سیم'],
+        featuresEn: ['Wireless'],
+        variants: [{ ...variant, imageIndexes: [1, 0] }],
+      },
+      form,
+    ),
+  ).toBe('saved');
+  const { id: _id, ...savedVariant } = variant;
+  expect(mocks.create).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      featuresFa: ['بی‌سیم'],
+      featuresEn: ['Wireless'],
+      variants: {
+        create: [
+          {
+            ...savedVariant,
+            coverImagePath: second,
+            alternateImagePaths: [first],
+          },
+        ],
+      },
+    }),
+  });
   expect(mocks.createImages).toHaveBeenCalledWith({
     data: [
       { productId: 'product', position: 0, path: first },
@@ -146,6 +179,78 @@ it('saves multiple uploaded product images in order', async () => {
     ],
   });
   expect(mocks.removeImage).not.toHaveBeenCalled();
+});
+
+it('preserves selected variant image order after reordering the gallery and rejects shared assignments', async () => {
+  const first = '00000000-0000-4000-8000-000000000001.webp';
+  const second = '00000000-0000-4000-8000-000000000002.webp';
+  const form = new FormData();
+  form.append('image', second);
+  form.append('image', first);
+  const product = input();
+  const variant = { ...product.variants[0], id: 'v1', imageIndexes: [1, 0] };
+  const edit = {
+    ...product,
+    id: 'product',
+    updatedAt: version,
+    variants: [variant],
+  };
+  expect(
+    await saveProduct(
+      {
+        ...edit,
+        variants: [
+          variant,
+          { ...variant, id: '', sku: 'TEST-2', imageIndexes: [0] },
+        ],
+      },
+      form,
+    ),
+  ).toBe('invalidImage');
+  expect(mocks.update).not.toHaveBeenCalled();
+
+  mocks.listImages.mockResolvedValue([{ path: first }, { path: second }]);
+  expect(await saveProduct(edit, form)).toBe('saved');
+  expect(mocks.variantUpdate).toHaveBeenCalledWith({
+    where: { id: 'v1' },
+    data: expect.objectContaining({
+      coverImagePath: first,
+      alternateImagePaths: [second],
+    }),
+  });
+});
+
+it('rejects a cover outside the gallery and clears a removed cover on edit', async () => {
+  const path = '00000000-0000-4000-8000-000000000001.webp';
+  const product = input();
+  const variant = { ...product.variants[0], id: 'v1' };
+  const edit = {
+    ...product,
+    id: 'product',
+    updatedAt: version,
+    variants: [variant],
+  };
+  expect(
+    await saveProduct(
+      {
+        ...edit,
+        variants: [{ ...variant, coverImageIndex: 0 }],
+      },
+      new FormData(),
+    ),
+  ).toBe('invalidImage');
+  expect(mocks.update).not.toHaveBeenCalled();
+
+  mocks.listImages.mockResolvedValue([{ path }]);
+  mocks.find.mockResolvedValue({
+    updatedAt: new Date(version),
+    variants: [{ id: 'v1', coverImagePath: path }],
+  });
+  expect(await saveProduct(edit, new FormData())).toBe('saved');
+  expect(mocks.variantUpdate).toHaveBeenCalledWith({
+    where: { id: 'v1' },
+    data: expect.objectContaining({ coverImagePath: null }),
+  });
 });
 
 it('rejects image paths from another product and cleans up uploads on conflict', async () => {

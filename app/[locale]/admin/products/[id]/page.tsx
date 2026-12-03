@@ -33,6 +33,14 @@ export default async function Page({
           sku: v.sku,
           nameFa: v.nameFa,
           nameEn: v.nameEn,
+          colorFa: v.colorFa,
+          colorEn: v.colorEn,
+          colorHex: v.colorHex,
+          imageIndexes: [v.coverImagePath, ...v.alternateImagePaths]
+            .map((path) =>
+              product.images.findIndex((image) => image.path === path),
+            )
+            .filter((index) => index >= 0),
           price: v.price.toString(),
           stock: v.stock,
           isActive: v.isActive,

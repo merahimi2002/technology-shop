@@ -28,8 +28,8 @@ export function ProductImageGallery({
   const format = useFormatter();
   const [newSlot, setNewSlot] = useState<string>();
   return (
-    <fieldset className="mb-4 min-w-0">
-      <legend className="text-sm font-semibold">{t('productImages')}</legend>
+    <fieldset className="min-w-0">
+      <legend className="font-semibold">{t('productImages')}</legend>
       <p className="my-2 text-sm text-base-content/70">
         {t('productImagesHint', { count: MAX_PRODUCT_IMAGES })}
       </p>

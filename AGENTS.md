@@ -10,6 +10,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project conventions
 
+Before any code or UI change, read the project documentation index in [md/README.md](md/README.md), then read the documents relevant to the task. For UI work, read [md/DESIGN_SYSTEM.md](md/DESIGN_SYSTEM.md) and the UI checks in [md/DEVELOPMENT.md](md/DEVELOPMENT.md). For behavior or data-flow changes, read the relevant section of [md/ARCHITECTURE.md](md/ARCHITECTURE.md).
+
+Use the shared [Title component](components/title.tsx) for page titles throughout the project, including storefront, account, and admin pages. Follow its documented [gradient and entrance motion](md/DESIGN_SYSTEM.md#shared-heading-title).
+
 Use npm only. Keep package-lock.json. Read md/README.md and md/TECH_STACK.md before changes. Use stable compatible releases, NextAuth (not Better Auth), Oxlint, and a lightweight Vitest setup. Keep project documentation in root md/.
 
 Organize documentation by topic: development, architecture, design system, technology stack, and security. Update the relevant existing document instead of creating a Markdown file per component or page. Keep md/README.md as the documentation index and maintain internal links when reorganizing files.
@@ -18,7 +22,7 @@ Use daisyUI themes and standard component classes. Keep only brand color overrid
 
 Use Tailwind utilities as the primary styling approach directly in JSX. Use standard daisyUI classes for components and theme colors. Reserve handwritten CSS for effects or behavior that utilities cannot express clearly, such as complex gradients, masks, and product image cropping. Do not move ordinary layout, spacing, typography, or responsive rules into CSS or hide them behind @apply.
 
-For all UI changes, follow the [design system rules](md/DESIGN_SYSTEM.md#قواعد-رابط-و-حرکت):
+For all UI changes, follow the [design system rules](md/DESIGN_SYSTEM.md#ui-and-motion-rules):
 
 - Follow the page locale by default. Persian uses RTL and right alignment. English uses LTR and left alignment. Use logical Tailwind utilities so layout follows the locale. Keep email addresses readable left to right in both languages.
 - Support light and dark modes with semantic daisyUI theme colors.

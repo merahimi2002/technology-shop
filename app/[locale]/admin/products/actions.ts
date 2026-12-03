@@ -155,6 +155,10 @@ export async function saveProduct(
     if (imageForm !== undefined && !(imageForm instanceof FormData))
       return 'invalidImage';
     const images = imageForm?.getAll('image');
+    const assignedIndexes = variants.flatMap(
+      ({ imageIndexes, coverImageIndex }) =>
+        imageIndexes ?? (coverImageIndex == null ? [] : [coverImageIndex]),
+    );
     const existingPaths =
       images?.filter((entry): entry is string => typeof entry === 'string') ??
       [];
@@ -163,6 +167,8 @@ export async function saveProduct(
       (!id && existingPaths.length > 0) ||
       new Set(existingPaths).size !== existingPaths.length ||
       existingPaths.some((path) => !isCategoryImagePath(path)) ||
+      new Set(assignedIndexes).size !== assignedIndexes.length ||
+      assignedIndexes.some((index) => index >= (images?.length ?? 0)) ||
       images?.some(
         (entry) =>
           typeof entry !== 'string' &&
@@ -218,15 +224,45 @@ export async function saveProduct(
           data,
         });
         if (changed.count !== 1) return 'conflict' as const;
-        for (const { id: variantId, ...variant } of variants) {
+        for (const {
+          id: variantId,
+          coverImageIndex,
+          imageIndexes,
+          ...variant
+        } of variants) {
+          const previousVariant = existing.variants.find(
+            (v) => v.id === variantId,
+          );
+          const previousCover = previousVariant?.coverImagePath;
+          const coverImagePath = imageIndexes
+            ? (paths[imageIndexes[0]] ?? null)
+            : coverImageIndex === undefined
+              ? previousCover && images && !paths.includes(previousCover)
+                ? null
+                : undefined
+              : coverImageIndex === null
+                ? null
+                : paths[coverImageIndex];
+          const alternateImagePaths = imageIndexes
+            ? imageIndexes.slice(1).map((index) => paths[index])
+            : previousVariant?.alternateImagePaths?.filter(
+                (path) =>
+                  path !== (coverImagePath ?? previousCover) &&
+                  (!images || paths.includes(path)),
+              );
           if (variantId)
             await tx.productVariant.update({
               where: { id: variantId },
-              data: variant,
+              data: { ...variant, coverImagePath, alternateImagePaths },
             });
           else
             await tx.productVariant.create({
-              data: { ...variant, productId: id },
+              data: {
+                ...variant,
+                coverImagePath,
+                alternateImagePaths,
+                productId: id,
+              },
             });
         }
       } else {
@@ -234,7 +270,23 @@ export async function saveProduct(
         const created = await tx.product.create({
           data: {
             ...data,
-            variants: { create: variants.map(({ id: _id, ...v }) => v) },
+            variants: {
+              create: variants.map(
+                ({ id: _id, coverImageIndex, imageIndexes, ...variant }) => ({
+                  ...variant,
+                  ...(imageIndexes
+                    ? {
+                        coverImagePath: paths[imageIndexes[0]] ?? null,
+                        alternateImagePaths: imageIndexes
+                          .slice(1)
+                          .map((index) => paths[index]),
+                      }
+                    : coverImageIndex != null && {
+                        coverImagePath: paths[coverImageIndex],
+                      }),
+                }),
+              ),
+            },
           },
         });
         if (paths.length) productId = created.id;
@@ -270,6 +322,7 @@ export async function saveProduct(
   }
   revalidatePath('/[locale]/admin/products', 'layout');
   revalidatePath('/[locale]/admin/categories', 'page');
+  revalidatePath('/[locale]/(store)/products/[slug]', 'page');
   return 'saved';
 }
 

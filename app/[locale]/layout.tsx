@@ -6,6 +6,7 @@ import { AuthProvider } from '@/components/auth-provider';
 import '../globals.css';
 import { LocaleProvider } from '@/components/locale-provider';
 import { notFound } from 'next/navigation';
+import { SITE_THEME_BOOTSTRAP } from '@/lib/site-theme';
 import fa from '@/messages/fa.json';
 import en from '@/messages/en.json';
 
@@ -35,6 +36,12 @@ export default async function RootLayout({
       data-theme="TechLight"
       suppressHydrationWarning
     >
+      <head>
+        <script
+          id="store-theme-bootstrap"
+          dangerouslySetInnerHTML={{ __html: SITE_THEME_BOOTSTRAP }}
+        />
+      </head>
       <body className="flex min-h-dvh flex-col bg-base-200 text-base-content ltr:[font-family:Arial,sans-serif]">
         <Suspense>
           <SiteThemeProvider>

@@ -24,7 +24,9 @@ Use npm as the only package manager and keep `package-lock.json`. Agent instruct
 
 ## Current UI status
 
-Last documentation review: 2026-11-24. Recent checks and their scope are recorded in [Development: theme settings](DEVELOPMENT.md#theme-settings-review) and [Development: users](DEVELOPMENT.md#admin-users-review). `ROADMAP.md` and `TODO.md` contain only remaining work.
+Last documentation review: 2026-12-03. Recent checks and their scope are recorded in [Development: product details](DEVELOPMENT.md#storefront-product-details-review), [Development: theme settings](DEVELOPMENT.md#theme-settings-review), and [Development: users](DEVELOPMENT.md#admin-users-review). `ROADMAP.md` and `TODO.md` track remaining work.
+
+Published products open from category cards into localized detail pages. The [catalog architecture](ARCHITECTURE.md#catalog-management) describes publication, variant data, and image storage. The [product details design](DESIGN_SYSTEM.md#storefront-product-details) covers gallery navigation, variant selection, motion, and loading.
 
 Global UI rules live in the design system: [required fields and errors](DESIGN_SYSTEM.md#shared-form-conventions), [shared image editing and theme-aware NO IMAGE artwork](DESIGN_SYSTEM.md#shared-image-editing-and-display), and [the shared table](DESIGN_SYSTEM.md#shared-table). These conventions apply to existing areas and future work.
 

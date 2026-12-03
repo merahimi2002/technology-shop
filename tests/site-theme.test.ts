@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { saveSiteThemes } from '@/app/[locale]/admin/settings/theme/actions';
 import {
   DEFAULT_SITE_THEMES,
+  SITE_THEME_BOOTSTRAP,
   SITE_THEME_STORAGE_KEY,
   isSiteTheme,
   isThemeSelection,
@@ -11,6 +12,23 @@ import {
   resolveVisitorTheme,
   themeBootstrap,
 } from '@/lib/site-theme';
+
+it.each([
+  ['brand', 'light', true, 'TechLight'],
+  ['brand', 'dark', false, 'TechDark'],
+  ['forest', 'dark', false, 'forest'],
+])(
+  'restores %s/%s in the initial document before site settings arrive',
+  (choice, mode, systemDark, expected) => {
+    const root = { dataset: {} as Record<string, string> };
+    runInNewContext(SITE_THEME_BOOTSTRAP, {
+      document: { documentElement: root },
+      matchMedia: () => ({ matches: systemDark }),
+      localStorage: { getItem: () => JSON.stringify({ choice, mode }) },
+    });
+    expect(root.dataset.theme).toBe(expected);
+  },
+);
 const { getCurrentUser, upsert, revalidatePath } = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   upsert: vi.fn(),

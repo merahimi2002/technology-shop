@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import { MAX_PRODUCT_IMAGES } from './product-image-config';
 
 export const productStatuses = ['DRAFT', 'ACTIVE', 'ARCHIVED'] as const;
 const text = z.string().trim().min(1).max(160);
+export const MAX_PRODUCT_FEATURES = 30;
+const features = z.array(text).max(MAX_PRODUCT_FEATURES).optional();
 export const slugSchema = z
   .string()
   .trim()
@@ -22,6 +25,8 @@ export const productSchema = z
     nameEn: text,
     descriptionFa: z.string().trim().max(10000),
     descriptionEn: z.string().trim().max(10000),
+    featuresFa: features,
+    featuresEn: features,
     status: z.enum(productStatuses),
     categoryId: z.string().min(1).max(100),
     variants: z
@@ -31,6 +36,28 @@ export const productSchema = z
           sku: text,
           nameFa: text,
           nameEn: text,
+          colorFa: text.nullish(),
+          colorEn: text.nullish(),
+          colorHex: z
+            .string()
+            .regex(/^#[0-9a-f]{6}$/i)
+            .nullish(),
+          coverImageIndex: z
+            .number()
+            .int()
+            .min(0)
+            .max(MAX_PRODUCT_IMAGES - 1)
+            .nullish(),
+          imageIndexes: z
+            .array(
+              z
+                .number()
+                .int()
+                .min(0)
+                .max(MAX_PRODUCT_IMAGES - 1),
+            )
+            .max(MAX_PRODUCT_IMAGES)
+            .optional(),
           price: z.string().max(18).regex(/^\d+$/),
           stock: z.number().int().min(0).max(2147483647),
           isActive: z.boolean(),
@@ -52,13 +79,24 @@ export const productSchema = z
     const skuCounts = new Map<string, number>();
     for (const { sku } of value.variants)
       skuCounts.set(sku, (skuCounts.get(sku) ?? 0) + 1);
-    value.variants.forEach(({ sku }, index) => {
+    value.variants.forEach(({ sku, colorFa, colorEn, colorHex }, index) => {
       if ((skuCounts.get(sku) ?? 0) > 1)
         ctx.addIssue({
           code: 'custom',
           message: 'duplicate',
           path: ['variants', index, 'sku'],
         });
+      if (colorFa || colorEn || colorHex) {
+        const color = { colorFa, colorEn, colorHex };
+        for (const key of ['colorFa', 'colorEn', 'colorHex'] as const) {
+          if (!color[key])
+            ctx.addIssue({
+              code: 'custom',
+              message: 'color',
+              path: ['variants', index, key],
+            });
+        }
+      }
     });
     if (value.id && !z.iso.datetime().safeParse(value.updatedAt).success)
       ctx.addIssue({ code: 'custom', message: 'version', path: ['updatedAt'] });

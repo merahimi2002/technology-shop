@@ -4,8 +4,11 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Pagination } from '@/components/pagination';
 import { CategoryBanner } from '@/components/store/category-banner';
+import {
+  formatProductPrice,
+  ProductCard,
+} from '@/components/store/product-card';
 import { Title } from '@/components/title';
-import { ImagePreview } from '@/components/ui/image-preview';
 import { getDb } from '@/lib/db';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import en from '@/messages/en.json';
@@ -88,6 +91,7 @@ async function CategoryContent({ params, searchParams }: CategoryPageProps) {
       >
         <CategoryProductList
           categoryId={category.id}
+          categoryName={title}
           locale={locale}
           slug={slug}
           searchParams={searchParams}
@@ -99,11 +103,13 @@ async function CategoryContent({ params, searchParams }: CategoryPageProps) {
 
 async function CategoryProductList({
   categoryId,
+  categoryName,
   locale,
   slug,
   searchParams,
 }: {
   categoryId: string;
+  categoryName: string;
   locale: string;
   slug: string;
   searchParams: CategoryPageProps['searchParams'];
@@ -124,49 +130,57 @@ async function CategoryProductList({
     take: DEFAULT_PAGE_SIZE,
     select: {
       id: true,
+      slug: true,
       nameFa: true,
       nameEn: true,
       descriptionFa: true,
       descriptionEn: true,
       images: { orderBy: { position: 'asc' }, take: 1, select: { path: true } },
+      variants: {
+        where: { isActive: true },
+        orderBy: { price: 'asc' },
+        select: { price: true, stock: true },
+      },
     },
   });
 
   return (
     <>
       {products.length ? (
-        <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {products.map((product) => {
             const name = locale === 'fa' ? product.nameFa : product.nameEn;
             const description =
               locale === 'fa' ? product.descriptionFa : product.descriptionEn;
             const path = product.images[0]?.path;
+            const inStock = product.variants.find(({ stock }) => stock > 0);
+            const variant = inStock ?? product.variants[0];
             return (
-              <li
-                key={product.id}
-                className="card overflow-hidden border border-base-300 bg-base-100"
-              >
-                <div
-                  className="aspect-[4/3] bg-base-200 p-3"
-                  aria-hidden="true"
-                >
-                  <ImagePreview
-                    image={
-                      path
-                        ? `/api/products/images/${encodeURIComponent(path)}`
-                        : null
-                    }
-                    size={320}
-                  />
-                </div>
-                <div className="card-body gap-2 p-4">
-                  <h2 className="card-title wrap-anywhere">{name}</h2>
-                  {description && (
-                    <p className="line-clamp-3 text-sm text-base-content/75">
-                      {description}
-                    </p>
-                  )}
-                </div>
+              <li key={product.id} className="min-w-0">
+                <ProductCard
+                  href={`/${locale}/products/${encodeURIComponent(product.slug)}`}
+                  name={name}
+                  category={categoryName}
+                  categorySlug={slug}
+                  description={description}
+                  image={
+                    path
+                      ? `/api/products/images/${encodeURIComponent(path)}`
+                      : null
+                  }
+                  price={
+                    variant
+                      ? formatProductPrice(
+                          BigInt(variant.price.toFixed(0)),
+                          locale,
+                        )
+                      : undefined
+                  }
+                  currency={messages.categories.productToman}
+                  soldOutLabel={
+                    inStock ? undefined : messages.categories.productOutOfStock
+                  }
+                />
               </li>
             );
           })}

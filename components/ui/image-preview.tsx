@@ -11,6 +11,7 @@ export function ImagePreview({
   size,
   round = false,
   fallback,
+  loading,
 }: {
   image?: string | null;
   name?: string | null;
@@ -18,6 +19,7 @@ export function ImagePreview({
   size: number;
   round?: boolean;
   fallback?: ReactNode;
+  loading?: 'eager' | 'lazy';
 }) {
   const [failedSource, setFailedSource] = useState<string>();
   const initial = name?.trim().match(/^./u)?.[0].toUpperCase();
@@ -37,6 +39,7 @@ export function ImagePreview({
           width={size}
           height={size}
           unoptimized
+          loading={loading}
           className={cn('size-full', round ? 'object-cover' : 'object-contain')}
           onError={() => setFailedSource(image)}
         />

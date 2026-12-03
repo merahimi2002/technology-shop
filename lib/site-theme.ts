@@ -130,3 +130,8 @@ export function resolveVisitorTheme(
 export function themeBootstrap(themes: readonly SiteTheme[]) {
   return `(()=>{const themes=${JSON.stringify(themes)};const modes=${JSON.stringify(SITE_THEMES)};const DEFAULT_CUSTOM_COLORS=${JSON.stringify(DEFAULT_CUSTOM_COLORS)};const parseCustomColors=${parseCustomColors.toString()};const applySavedThemeColors=${applySavedThemeColors.toString()};let p={choice:'brand',mode:'system',colors:parseCustomColors(null)};try{const saved=JSON.parse(localStorage.getItem('${SITE_THEME_STORAGE_KEY}')||'null');if(typeof saved==='string'){if(['TechLight','TechDark'].includes(saved))p.mode=modes[saved];else if(themes.includes(saved)){p.choice=saved;p.mode=modes[saved];}}else if(saved&&typeof saved==='object'){p.choice=saved.choice==='brand'||saved.choice==='custom'||themes.includes(saved.choice)?saved.choice:'brand';p.mode=['light','dark','system'].includes(saved.mode)?saved.mode:'system';p.colors=parseCustomColors(saved.colors);}}catch{}const mode=p.mode==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p.mode;document.documentElement.dataset.theme=modes[p.choice]===mode?p.choice:mode==='dark'?'TechDark':'TechLight';if(p.choice==='custom')applySavedThemeColors(p.colors,mode);})()`;
 }
+
+// The initial document cannot wait for the public site settings to stream.
+export const SITE_THEME_BOOTSTRAP = themeBootstrap(
+  Object.keys(ADMIN_THEMES) as SiteTheme[],
+);
