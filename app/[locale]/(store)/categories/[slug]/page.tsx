@@ -5,6 +5,16 @@ import { Suspense } from 'react';
 import { Pagination } from '@/components/pagination';
 import { CategoryBanner } from '@/components/store/category-banner';
 import {
+  CategoryPageSkeleton,
+  CategoryProductsSkeleton,
+} from '@/components/store/category-page-skeleton';
+import { productCardGrid } from '@/components/store/product-card-skeleton';
+import {
+  StorefrontLoading,
+  StorefrontReady,
+} from '@/components/store/storefront-loading';
+import productEntry from '@/components/store/product-entry.module.css';
+import {
   formatProductPrice,
   ProductCard,
 } from '@/components/store/product-card';
@@ -53,9 +63,10 @@ async function CategoryContent({ params, searchParams }: CategoryPageProps) {
   const bannerKey = Object.hasOwn(categoryBanners, slug)
     ? (slug as keyof typeof categoryBanners)
     : null;
+  const { page } = await searchParams;
 
   return (
-    <>
+    <StorefrontReady>
       {bannerKey ? (
         <CategoryBanner
           locale={locale}
@@ -72,32 +83,34 @@ async function CategoryContent({ params, searchParams }: CategoryPageProps) {
         <>
           <Link
             href={`/${locale}`}
-            className="link link-hover text-sm text-secondary"
+            className={`link link-hover text-sm text-secondary ${productEntry.enter}`}
           >
             {messages.brand.homeLabel}
           </Link>
-          <Title as="h1" className="mt-3">
+          <Title as="h1" delay={0.075} className="mt-3">
             {title}
           </Title>
         </>
       )}
-      <Suspense
-        fallback={
-          <div
-            aria-hidden="true"
-            className="skeleton mt-8 h-20 rounded-box motion-reduce:animate-none"
-          />
-        }
-      >
-        <CategoryProductList
-          categoryId={category.id}
-          categoryName={title}
-          locale={locale}
-          slug={slug}
-          searchParams={searchParams}
-        />
-      </Suspense>
-    </>
+      <div className="mt-8">
+        <StorefrontLoading
+          key={typeof page === 'string' ? page : '1'}
+          fallback={<CategoryProductsSkeleton />}
+          showPreview={false}
+          duration={340}
+        >
+          <Suspense fallback={null}>
+            <CategoryProductList
+              categoryId={category.id}
+              categoryName={title}
+              locale={locale}
+              slug={slug}
+              page={page}
+            />
+          </Suspense>
+        </StorefrontLoading>
+      </div>
+    </StorefrontReady>
   );
 }
 
@@ -106,15 +119,14 @@ async function CategoryProductList({
   categoryName,
   locale,
   slug,
-  searchParams,
+  page,
 }: {
   categoryId: string;
   categoryName: string;
   locale: string;
   slug: string;
-  searchParams: CategoryPageProps['searchParams'];
+  page: string | string[] | undefined;
 }) {
-  const { page } = await searchParams;
   const messages = locale === 'fa' ? fa : en;
   const db = getDb();
   const where = { categoryId: categoryId, status: 'ACTIVE' as const };
@@ -145,10 +157,10 @@ async function CategoryProductList({
   });
 
   return (
-    <>
+    <StorefrontReady>
       {products.length ? (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {products.map((product) => {
+        <ul className={productCardGrid}>
+          {products.map((product, index) => {
             const name = locale === 'fa' ? product.nameFa : product.nameEn;
             const description =
               locale === 'fa' ? product.descriptionFa : product.descriptionEn;
@@ -156,7 +168,11 @@ async function CategoryProductList({
             const inStock = product.variants.find(({ stock }) => stock > 0);
             const variant = inStock ?? product.variants[0];
             return (
-              <li key={product.id} className="min-w-0">
+              <li
+                key={product.id}
+                className={`min-w-0 ${productEntry.enter}`}
+                style={{ transitionDelay: `${Math.min(index, 5) * 55}ms` }}
+              >
                 <ProductCard
                   href={`/${locale}/products/${encodeURIComponent(product.slug)}`}
                   name={name}
@@ -186,7 +202,9 @@ async function CategoryProductList({
           })}
         </ul>
       ) : (
-        <p className="mt-8 rounded-box border border-base-300 bg-base-100 p-5">
+        <p
+          className={`rounded-box border border-base-300 bg-base-100 p-5 ${productEntry.enter}`}
+        >
           {messages.categories.emptyProducts}
         </p>
       )}
@@ -197,10 +215,10 @@ async function CategoryProductList({
           pathname={`/${locale}/categories/${encodeURIComponent(slug)}`}
           total={total}
           scroll
-          className="mt-8"
+          className={`mt-8 ${productEntry.enter} delay-300`}
         />
       )}
-    </>
+    </StorefrontReady>
   );
 }
 
@@ -209,21 +227,13 @@ export default function CategoryPage(props: CategoryPageProps) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-[calc(100%_-_40px)] flex-1 py-6 outline-none lg:w-[calc(100%_-_64px)] lg:py-8"
+      className="mx-auto w-[calc(100%_-_40px)] flex-1 py-6 outline-none [--storefront-entry-duration:850ms] lg:w-[calc(100%_-_64px)] lg:py-8"
     >
-      <Suspense
-        fallback={
-          <div
-            aria-hidden="true"
-            className="overflow-hidden rounded-box bg-base-100"
-          >
-            <div className="skeleton aspect-[3/1] w-full rounded-none motion-reduce:animate-none" />
-            <div className="h-26 lg:hidden" />
-          </div>
-        }
-      >
-        <CategoryContent {...props} />
-      </Suspense>
+      <StorefrontLoading fallback={<CategoryPageSkeleton />} duration={340}>
+        <Suspense fallback={null}>
+          <CategoryContent {...props} />
+        </Suspense>
+      </StorefrontLoading>
     </main>
   );
 }

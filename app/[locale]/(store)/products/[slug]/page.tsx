@@ -7,10 +7,11 @@ import {
   ProductCard,
 } from '@/components/store/product-card';
 import { ProductDetails } from '@/components/store/product-details';
+import { ProductDetailsSkeleton } from '@/components/store/product-details-skeleton';
 import {
-  ProductDetailsLoading,
-  ProductDetailsReady,
-} from '@/components/store/product-details-skeleton';
+  StorefrontLoading,
+  StorefrontReady,
+} from '@/components/store/storefront-loading';
 import productEntry from '@/components/store/product-entry.module.css';
 import { getDb } from '@/lib/db';
 import en from '@/messages/en.json';
@@ -170,12 +171,16 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
     },
   });
   return (
-    <ProductDetailsReady
-      imageCount={gallery.size}
-      colorCount={colorCount}
-      featureCount={features.length}
-      relatedCount={related.length}
-      hasDescription={Boolean(description)}
+    <StorefrontReady
+      preview={
+        <ProductDetailsSkeleton
+          imageCount={gallery.size}
+          colorCount={colorCount}
+          featureCount={features.length}
+          relatedCount={related.length}
+          hasDescription={Boolean(description)}
+        />
+      }
     >
       <ProductDetails
         key={slug}
@@ -245,7 +250,7 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
           currency: messages.categories.productToman,
         }))}
       />
-    </ProductDetailsReady>
+    </StorefrontReady>
   );
 }
 
@@ -256,11 +261,11 @@ export default function ProductPage({ params }: Props) {
       tabIndex={-1}
       className="mx-auto w-[calc(100%_-_40px)] py-8 outline-none lg:w-[calc(100%_-_64px)] lg:py-10"
     >
-      <ProductDetailsLoading>
+      <StorefrontLoading fallback={<ProductDetailsSkeleton />}>
         <Suspense fallback={null}>
           <ProductContent params={params} />
         </Suspense>
-      </ProductDetailsLoading>
+      </StorefrontLoading>
     </main>
   );
 }

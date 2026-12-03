@@ -32,7 +32,9 @@ export function holdCategoryBanner(locale: 'fa' | 'en') {
     document.querySelectorAll<HTMLElement>(
       'main [data-category-banner-locale]',
     ),
-  ).find((element) => element.getClientRects().length);
+  ).find(
+    (element) => !element.closest('[inert]') && element.getClientRects().length,
+  );
   if (!banner) return;
   const snapshot = holdVisual(banner, '20');
 
@@ -52,6 +54,7 @@ export function holdCategoryBanner(locale: 'fa' | 'en') {
       for (const next of banners) {
         const image = next.querySelector('img');
         if (
+          !next.closest('[inert]') &&
           next.getClientRects().length &&
           image?.complete &&
           image.naturalWidth
@@ -67,7 +70,7 @@ export function holdCategoryBanner(locale: 'fa' | 'en') {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['lang', 'hidden', 'style'],
+      attributeFilter: ['lang', 'hidden', 'inert', 'style'],
     });
     document.addEventListener('load', check, true);
   });

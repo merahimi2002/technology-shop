@@ -126,6 +126,10 @@ The lightweight Vitest setup uses the Node environment and one worker, without p
 
 The published MX Master 3S page was used to verify model and color separation, image and thumbnail selection, pricing, the unavailable stamp and disabled purchase action, and dragging the thumbnail strip without selecting a photo. Verification also covered the staggered entrance, both directions of the development skeleton crossfade, and retaining the light theme on refresh. The pre-commit browser check covered the Persian and English layouts, light and dark themes, and a 390 px viewport with no page-wide horizontal overflow. The three updated Pale Gray images were verified through the public image route. Admin gallery assignment and validation are covered by the catalog tests. Browser saving through the admin form was not verified during that review.
 
+### Storefront category motion review
+
+On 2026-12-03, the Tech Accessories page was checked for the shared title reveal, staggered card entrance, and the development skeleton switch. The category skeleton crossfade was verified at 340 ms. In a fresh browser tab, two round trips between Persian and English completed with the banner and cards visible and no browser errors recorded. A refresh also confirmed that the theme bootstrap was in the document head and the saved dark theme was preserved.
+
 ### Pre-commit UI checks
 
 Run this browser checklist once the affected UI is ready and before committing a substantial set of UI changes, including a new page or flow, changes to shared UI, or significant changes to layout, motion, or loading. Group related edits across messages into one review.

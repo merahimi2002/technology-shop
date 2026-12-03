@@ -114,6 +114,8 @@
     "shortcut": "/"
   },
   "categories": {
+    "loadingCategory": "Loading the category page…",
+    "loadingProducts": "Loading category products…",
     "browseTitle": "Shop by category",
     "browseSubtitle": "Explore tech by what you’re looking for.",
     "loading": "Loading categories…",

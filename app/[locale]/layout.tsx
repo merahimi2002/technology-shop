@@ -2,6 +2,7 @@ import { DevSkeletonPreview } from '@/components/dev-skeleton-preview';
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import { SiteThemeProvider } from '@/components/site-theme-provider';
+import { StoreThemeBootstrap } from '@/components/store-theme-bootstrap';
 import { AuthProvider } from '@/components/auth-provider';
 import '../globals.css';
 import { LocaleProvider } from '@/components/locale-provider';
@@ -36,13 +37,8 @@ export default async function RootLayout({
       data-theme="TechLight"
       suppressHydrationWarning
     >
-      <head>
-        <script
-          id="store-theme-bootstrap"
-          dangerouslySetInnerHTML={{ __html: SITE_THEME_BOOTSTRAP }}
-        />
-      </head>
       <body className="flex min-h-dvh flex-col bg-base-200 text-base-content ltr:[font-family:Arial,sans-serif]">
+        <StoreThemeBootstrap script={SITE_THEME_BOOTSTRAP} />
         <Suspense>
           <SiteThemeProvider>
             <LocaleProvider>

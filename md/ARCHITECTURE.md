@@ -169,7 +169,7 @@ The admin “Site default theme” button calls `setTheme(brand)`; only the loca
 
 The user dialog has six choices: fixed `brand`, four admin themes, and fixed `custom`. `brand` and `custom` map to TechLight/TechDark based on light/dark mode. An official theme appears in its native mode and uses the paired brand theme in the opposite mode; the selected palette does not change. Initial choice is always brand with system mode.
 
-The user's selection, mode, and four custom colors are stored in `tech-shop:theme-choice`. `parseCustomColors` accepts only six-digit hex values, with brand `DEFAULT_CUSTOM_COLORS` as its default. An inline script in the initial document head restores the saved appearance before the body is painted, while the admin theme list streams separately. The provider then validates the restored choice against the admin list and uses it for browser theme updates. A removed official selection falls back to brand; the two fixed choices remain independent of admin settings. Resetting restores the four brand colors. The favicon is fixed, and text is translated on the client.
+The user's selection, mode, and four custom colors are stored in `tech-shop:theme-choice`. `parseCustomColors` accepts only six-digit hex values, with brand `DEFAULT_CUSTOM_COLORS` as its default. The root layout inserts the bootstrap into the initial document head via `useServerInsertedHTML`, outside the streamed theme settings, so the saved appearance is applied before paint. This script belongs to the initial document and stays out of the React tree during client-side locale switches. The provider validates the restored choice against the admin list and uses it for browser theme updates. A removed official selection falls back to brand. Resetting restores the four brand colors. The favicon is fixed, and text is translated on the client.
 
 ### Limitations and appearance reference
 
@@ -180,6 +180,8 @@ Sizing, color, and layout details are in the [design system: header and search](
 ## Home page and product display
 
 The home page carousel and the desktop and mobile storefront menus share the category query in `lib/store-navigation.ts`. It reads category names and images from Prisma and orders records by the name for the current locale. Category edits appear on a fresh request. The image URL carries a revision derived from the saved image reference. Carousel and menu links open the localized `/[locale]/categories/[slug]` page. It paginates active products from that category and shows an empty state when none are published. Storefront product images are served only while the associated product is active. See [Design system](DESIGN_SYSTEM.md#storefront-categories).
+
+Category and product detail routes use the shared `StorefrontLoading` frame around streamed content. The category route has a separate boundary for the paginated products, so database reads for the list do not delay the banner. During locale navigation, the old banner stays visible until the incoming banner has loaded its image and left its inactive layer.
 
 ### Content and controls
 

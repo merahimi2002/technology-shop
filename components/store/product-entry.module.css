@@ -1,7 +1,7 @@
 @media (prefers-reduced-motion: no-preference) {
-  .enter {
+  :global(html:not([data-locale-moving])) .enter {
     transition-property: opacity, translate;
-    transition-duration: 700ms;
+    transition-duration: var(--storefront-entry-duration, 700ms);
     transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 
     @starting-style {

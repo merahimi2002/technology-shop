@@ -3,6 +3,7 @@ import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import { Subtitle } from '@/components/subtitle';
 import { Title } from '@/components/title';
+import productEntry from './product-entry.module.css';
 
 export function CategoryBanner({
   locale,
@@ -28,7 +29,7 @@ export function CategoryBanner({
   return (
     <header
       data-category-banner-locale={locale}
-      className="relative isolate grid overflow-hidden rounded-box bg-base-100 text-base-content"
+      className={`relative isolate grid overflow-hidden rounded-box bg-base-100 text-base-content ${productEntry.enter}`}
     >
       <div className="relative isolate col-start-1 row-start-1 self-start">
         <Image
@@ -65,11 +66,11 @@ export function CategoryBanner({
         <Subtitle
           icon={<LayoutGrid />}
           className="mb-1 text-xs sm:text-sm lg:mb-4"
-          active={false}
+          delay={0.075}
         >
           {label}
         </Subtitle>
-        <Title as="h1" active={false} className="max-lg:leading-tight">
+        <Title as="h1" delay={0.15} className="max-lg:leading-tight">
           {title}
         </Title>
         <p className="mt-3 hidden max-w-md text-sm leading-loose text-base-content sm:text-base lg:block">

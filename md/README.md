@@ -28,6 +28,8 @@ Last documentation review: 2026-12-03. Recent checks and their scope are recorde
 
 Published products open from category cards into localized detail pages. The [catalog architecture](ARCHITECTURE.md#catalog-management) describes publication, variant data, and image storage. The [product details design](DESIGN_SYSTEM.md#storefront-product-details) covers gallery navigation, variant selection, motion, and loading.
 
+Category pages stream the banner and product list separately and share the product page's loading frame. See [category design](DESIGN_SYSTEM.md#storefront-categories) and [browser checks](DEVELOPMENT.md#storefront-category-motion-review).
+
 Global UI rules live in the design system: [required fields and errors](DESIGN_SYSTEM.md#shared-form-conventions), [shared image editing and theme-aware NO IMAGE artwork](DESIGN_SYSTEM.md#shared-image-editing-and-display), and [the shared table](DESIGN_SYSTEM.md#shared-table). These conventions apply to existing areas and future work.
 
 Lists use the shared pagination component. The central contract is in [Design system: shared pagination](DESIGN_SYSTEM.md#shared-pagination).
