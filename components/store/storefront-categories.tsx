@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LayoutGrid } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import { Subtitle } from '@/components/subtitle';
 import { Title } from '@/components/title';
 import { ImagePreview } from '@/components/ui/image-preview';
@@ -50,9 +51,10 @@ export function StorefrontCategories({
 }) {
   const t = useTranslations();
   const track = useRef<HTMLUListElement>(null);
-  const loading = categories === undefined;
+  const skeletonPreview = useSkeletonPreview();
+  const loading = categories === undefined || skeletonPreview;
   const trackDrag = useHorizontalDrag(loading);
-  const itemCount = categories?.length ?? (loading ? 8 : 0);
+  const itemCount = categories?.length || (loading ? 8 : 0);
 
   useEffect(() => {
     const list = track.current;
@@ -93,8 +95,8 @@ export function StorefrontCategories({
   return (
     <div aria-busy={loading}>
       {loading && <p className="sr-only">{t('categories.loading')}</p>}
-      {categories?.length === 0 && <p>{t('categories.empty')}</p>}
-      {categories === null && <p>{t('categories.unavailable')}</p>}
+      {!loading && categories?.length === 0 && <p>{t('categories.empty')}</p>}
+      {!loading && categories === null && <p>{t('categories.unavailable')}</p>}
       {(loading || Boolean(categories?.length)) && (
         <ul
           ref={track}
@@ -104,7 +106,7 @@ export function StorefrontCategories({
           aria-hidden={loading || undefined}
         >
           {loading &&
-            Array.from({ length: 8 }, (_, index) => (
+            Array.from({ length: itemCount }, (_, index) => (
               <li
                 key={index}
                 className="flex snap-start flex-col items-center gap-2"
@@ -115,30 +117,31 @@ export function StorefrontCategories({
                 <div className="skeleton h-3 w-3/5 motion-reduce:animate-none" />
               </li>
             ))}
-          {categories?.map((category) => (
-            <li key={category.id} className="min-w-0 snap-start">
-              <Link
-                href={category.href}
-                prefetch={false}
-                className="btn btn-ghost group h-full w-full flex-col justify-start gap-2 rounded-box border-0 bg-transparent px-1 py-0 text-center whitespace-normal shadow-none hover:bg-transparent hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
-              >
-                <span
-                  className={`block ${photoSizeClass} rounded-full ring-1 ring-base-content/10 motion-safe:transition-transform motion-safe:group-hover:scale-[1.04] [&>span]:bg-base-200 [&>span]:bg-none`}
-                  aria-hidden="true"
+          {!loading &&
+            categories?.map((category) => (
+              <li key={category.id} className="min-w-0 snap-start">
+                <Link
+                  href={category.href}
+                  prefetch={false}
+                  className="btn btn-ghost group h-full w-full flex-col justify-start gap-2 rounded-box border-0 bg-transparent px-1 py-0 text-center whitespace-normal shadow-none hover:bg-transparent hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
                 >
-                  <ImagePreview
-                    image={category.image}
-                    size={208}
-                    round
-                    fallback={<NoImage size={208} />}
-                  />
-                </span>
-                <span className="w-full text-xs leading-snug font-medium wrap-anywhere sm:text-sm">
-                  {category.name}
-                </span>
-              </Link>
-            </li>
-          ))}
+                  <span
+                    className={`block ${photoSizeClass} rounded-full ring-1 ring-base-content/10 motion-safe:transition-transform motion-safe:group-hover:scale-[1.04] [&>span]:bg-base-200 [&>span]:bg-none`}
+                    aria-hidden="true"
+                  >
+                    <ImagePreview
+                      image={category.image}
+                      size={208}
+                      round
+                      fallback={<NoImage size={208} />}
+                    />
+                  </span>
+                  <span className="w-full text-xs leading-snug font-medium wrap-anywhere sm:text-sm">
+                    {category.name}
+                  </span>
+                </Link>
+              </li>
+            ))}
         </ul>
       )}
     </div>

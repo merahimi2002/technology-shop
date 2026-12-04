@@ -179,6 +179,8 @@ Sizing, color, and layout details are in the [design system: header and search](
 
 ## Home page and product display
 
+The home page streams the category carousel through Suspense. The development switch toggles its loading presentation on the client and restores the loaded cards from the same data when disabled.
+
 The home page carousel and the desktop and mobile storefront menus share the category query in `lib/store-navigation.ts`. It reads category names and images from Prisma and orders records by the name for the current locale. Category edits appear on a fresh request. The image URL carries a revision derived from the saved image reference. Carousel and menu links open the localized `/[locale]/categories/[slug]` page. It paginates active products from that category and shows an empty state when none are published. Storefront product images are served only while the associated product is active. See [Design system](DESIGN_SYSTEM.md#storefront-categories).
 
 Category and product detail routes use the shared `StorefrontLoading` frame around streamed content. The category route has a separate boundary for the paginated products, so database reads for the list do not delay the banner. During locale navigation, the old banner stays visible until the incoming banner has loaded its image and left its inactive layer.

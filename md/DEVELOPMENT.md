@@ -275,6 +275,8 @@ The panel top bar also shows skeletons in place of the name and avatar while ini
 
 ### Development skeleton test switch
 
+On the home page, the category carousel uses its loading placeholders with the current category count when available. Turning the preview off restores the loaded cards.
+
 In `npm run dev`, a fixed “Test skeleton (dev)” button appears at the bottom of the page. Clicking it switches the account area, header account icon, panel-bar name and avatar, and user list to skeletons; “Show content (dev)” restores them. The switch changes presentation only; it does not bypass requests or server authorization. Its state is in memory and resets on refresh. In production, the test provider is not installed and the hook always returns false; there is no button or URL parameter to enable it.
 
 Development switch review, 2026-11-20: `npm run check` passed with 68 tests. The account switch and return to real content were checked in both languages and themes; the user list and panel account bar were also checked. The button sits above the Next.js indicator so they do not overlap.

@@ -4,6 +4,8 @@ This is the topic reference for appearance, color, brand identity, typography, m
 
 ## UI and motion rules
 
+On the home page, the hero navigation dots, progress ring, and vertical scrollbar thumb use the active theme's `accent` color. The active dot is fully opaque and the inactive dots are dimmed.
+
 ### Shared form conventions
 
 Product create and edit forms validate with the shared Zod schema on Save. The form uses `noValidate` so browser popups do not intercept submission. Required attributes and asterisks remain. Localized `FormError` messages appear beside invalid fields or in the variants section for cross-field rules, and update as the user corrects the form. An empty stock field stays empty for validation. The server validates the same schema again. A conflicting unique name is shown under its field, and duplicate SKUs are shown under each affected variant's SKU field, including duplicates within the draft and conflicts with saved variants.
@@ -90,6 +92,8 @@ The shared storefront product card uses light and dark surfaces with a category-
 The home page category section uses the same shared `Title` and `Subtitle` as the hero, with a stable heading outside the loading boundary. Its compact horizontal carousel shows circular category images from `ImagePreview` with centered names below. Images fill the circles and use the theme-aware fallback when missing. The subtitle sits above the title and both use the hero entrance timing. Visitors can swipe on touchscreens or drag the row with a mouse. Keyboard focus brings category buttons into view. The row uses the available section width whenever all categories fit. When the row overflows, its visible edge aligns with the center of the next photo. Category item sizes follow the same responsive sizes in both cases. Loading placeholders match the circular images and labels. Hover scaling respects reduced-motion preferences.
 
 The reusable `CategoryBanner` uses the storefront header width and preserves the photo’s intrinsic 3:1 ratio so the complete artwork and logo stay visible. The title and subtitle use the shared text reveal on entry, and the product cards appear in stages. During a locale switch, the existing handoff keeps the banner visible and suppresses a replay of the entrance. On narrower screens, the breadcrumb and description sit below the image. The breadcrumb uses daisyUI Soft Accent (`badge badge-soft badge-accent`). A subtle Primary, Secondary, and Accent tint balances the photo, and a localized directional gradient keeps the text readable. All ten storefront categories use dedicated WebP artwork and localized descriptions mapped by category slug.
+
+On the home page, the development switch replaces the category cards with the same circular image and label placeholders used during initial loading. The preview matches the loaded category count when the carousel has cards. The heading stays visible, and turning the switch off restores the cards.
 
 The category skeleton reserves space for the banner and a responsive row of product cards. The product list streams separately from the banner. The category loading layers fade and ease between their measured heights over 340 ms. The banner and cards use an 850 ms entrance transition. The development skeleton switch previews the full category page, and reduced motion skips the transition and pulse.
 

@@ -18,6 +18,7 @@ export default function Home({ params }: PageProps<'/[locale]'>) {
   return (
     <main
       id="main-content"
+      data-storefront-home
       tabIndex={-1}
       className="min-h-[70vh] flex-1 outline-none"
     >

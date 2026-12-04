@@ -494,7 +494,7 @@ export function ProductHero() {
             {products.map((item, index) => (
               <button
                 key={item.id}
-                className="btn btn-circle btn-ghost hero-dot group [&>span]:-translate-x-1/2 [&>span]:-translate-y-1/2 [&>span]:transition-[opacity,background-color] [&>span]:duration-180 [&>span]:ease-[ease] aria-pressed:[&>span]:bg-secondary aria-pressed:[&>span]:opacity-100 relative w-7 h-7 min-h-7 p-0 [&>_span]:absolute [&>_span]:top-[50%] [&>_span]:left-[50%] [&>_span]:w-[9px] [&>_span]:h-[9px] [&>_span]:rounded-full [&>_span]:bg-base-content [&>_span]:opacity-[0.35]"
+                className="btn btn-circle btn-ghost hero-dot group [&>span]:-translate-x-1/2 [&>span]:-translate-y-1/2 [&>span]:transition-[opacity,background-color] [&>span]:duration-180 [&>span]:ease-[ease] aria-pressed:[&>span]:bg-accent aria-pressed:[&>span]:opacity-100 relative w-7 h-7 min-h-7 p-0 [&>_span]:absolute [&>_span]:top-[50%] [&>_span]:left-[50%] [&>_span]:w-[9px] [&>_span]:h-[9px] [&>_span]:rounded-full [&>_span]:bg-accent [&>_span]:opacity-[0.35]"
                 aria-label={t('hero.showProduct', { product: item.label })}
                 aria-pressed={selected === index}
                 onClick={(event) =>
@@ -508,13 +508,13 @@ export function ProductHero() {
                   focusable="false"
                 >
                   <circle
-                    className="hero-progress-track stroke-base-content opacity-[0.15]"
+                    className="hero-progress-track stroke-accent opacity-[0.15]"
                     cx="20"
                     cy="20"
                     r="15"
                   />
                   <circle
-                    className="hero-progress-value stroke-secondary [stroke-linecap:round]"
+                    className="hero-progress-value stroke-accent [stroke-linecap:round]"
                     cx="20"
                     cy="20"
                     r="15"
