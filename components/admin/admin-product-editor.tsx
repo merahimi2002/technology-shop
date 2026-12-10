@@ -19,8 +19,13 @@ import {
 import { ImagePreview } from '@/components/ui/image-preview';
 import { uniqueNameFromEnglish } from '@/lib/admin/unique-name';
 import {
+  readProductSpecification,
+  writeProductSpecification,
+} from '@/lib/product-specification';
+import {
   productSchema,
   productStatuses,
+  ratingSources,
   MAX_PRODUCT_FEATURES,
   type ProductInput,
 } from '@/lib/admin/product-input';
@@ -28,6 +33,10 @@ import {
   saveProduct,
   type SaveProductResult,
 } from '@/app/[locale]/admin/products/actions';
+import {
+  ProductRecommendationsEditor,
+  type RecommendationOption,
+} from './product-recommendations-editor';
 type Category = { id: string; nameFa: string; nameEn: string };
 type ProductDraft = Omit<
   ProductInput,
@@ -42,7 +51,11 @@ type ProductDraft = Omit<
   })[];
 };
 const featureKeys = ['featuresFa', 'featuresEn'] as const;
-type FeatureRow = Record<(typeof featureKeys)[number], string> & { id: string };
+const specificationFields = ['title', 'value'] as const;
+type FeatureRow = Record<
+  (typeof featureKeys)[number],
+  ReturnType<typeof readProductSpecification>
+> & { id: string };
 const productEditorSection =
   'min-w-0 rounded-box border border-base-content/10 bg-base-100 p-3 sm:p-4';
 const defaultVariantColor = '#000000';
@@ -60,16 +73,23 @@ export function AdminProductEditor({
   product,
   categories,
   imagePaths = [],
+  recommendationOptions,
 }: {
   product?: ProductInput;
   categories: Category[];
   imagePaths?: string[];
+  recommendationOptions: RecommendationOption[];
 }) {
   const t = useTranslations('adminProducts');
+  const productText = useTranslations('productDetails');
   const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
   const statusLabel = useId();
+  const informationId = useId();
+  const [informationTab, setInformationTab] = useState<
+    'overview' | 'technicalReview'
+  >('overview');
   const path = `/${locale}/admin/products`;
   const [draft, setDraft] = useState<ProductDraft>(
     product
@@ -111,8 +131,8 @@ export function AdminProductEditor({
       },
       (_, index) => ({
         id: String(index),
-        featuresFa: product?.featuresFa?.[index] ?? '',
-        featuresEn: product?.featuresEn?.[index] ?? '',
+        featuresFa: readProductSpecification(product?.featuresFa?.[index]),
+        featuresEn: readProductSpecification(product?.featuresEn?.[index]),
       }),
     ),
   );
@@ -123,6 +143,9 @@ export function AdminProductEditor({
   const [result, setResult] = useState<SaveProductResult | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [ratingInput, setRatingInput] = useState(
+    product?.rating?.toString() ?? '',
+  );
   const skeletonPreview = useSkeletonPreview();
   if (skeletonPreview)
     return (
@@ -136,13 +159,32 @@ export function AdminProductEditor({
   const savedImages = images.filter((image) =>
     Boolean(image.crop || (image.crop === undefined && image.path)),
   );
+  const normalizedRating = ratingInput
+    .trim()
+    .replace(/[۰-۹٠-٩]/g, (digit) =>
+      String(digit.charCodeAt(0) - (digit >= '۰' ? '۰' : '٠').charCodeAt(0)),
+    )
+    .replace('٫', '.');
+  const rating =
+    normalizedRating === ''
+      ? null
+      : /^\d+(?:\.\d{1,2})?$/.test(normalizedRating)
+        ? Number(normalizedRating)
+        : Number.NaN;
   const validation = productSchema.safeParse({
     ...draft,
-    featuresFa: featureRows.map((row) => row.featuresFa.trim()).filter(Boolean),
-    featuresEn: featureRows.map((row) => row.featuresEn.trim()).filter(Boolean),
+    rating,
+    ratingIsSample: rating !== null && Boolean(draft.ratingIsSample),
+    featuresFa: featureRows
+      .map((row) => writeProductSpecification(row.featuresFa))
+      .filter(Boolean),
+    featuresEn: featureRows
+      .map((row) => writeProductSpecification(row.featuresEn))
+      .filter(Boolean),
     variants: draft.variants.map(({ imageKeys, ...variant }) => {
       return {
         ...variant,
+        originalPrice: variant.originalPrice?.trim() || null,
         colorFa: variant.colorFa?.trim() || null,
         colorEn: variant.colorEn?.trim() || null,
         colorHex: variant.colorHex?.trim() || null,
@@ -166,11 +208,14 @@ export function AdminProductEditor({
     const invalid = fieldIssues.length > 0 || Boolean(serverError);
     const limit = fieldIssues.find((issue) => issue.code === 'too_big');
     const errorMessage =
-      limit && !path.startsWith('features')
+      limit &&
+      path !== 'rating' &&
+      path !== 'recommendationIds' &&
+      !path.startsWith('features')
         ? t(
             path.endsWith('.stock')
               ? 'validation.stockLimit'
-              : path.endsWith('.price')
+              : path.endsWith('.price') || path.endsWith('.originalPrice')
                 ? 'validation.priceLimit'
                 : 'validation.lengthLimit',
             { max: Number(limit.maximum) },
@@ -190,6 +235,7 @@ export function AdminProductEditor({
       error: invalid ? <FormError id={id}>{errorMessage}</FormError> : null,
     };
   }
+  const ratingFeedback = fieldFeedback('rating', t('validation.rating'));
   function updateVariant(
     index: number,
     patch: Partial<ProductDraft['variants'][number]>,
@@ -283,7 +329,22 @@ export function AdminProductEditor({
             event.preventDefault();
             setSubmitted(true);
             setResult(null);
-            if (!validation.success) return;
+            if (!validation.success) {
+              const invalidInformation = validation.error.issues.find(
+                ({ path: [field] }) =>
+                  typeof field === 'string' &&
+                  (field.startsWith('description') ||
+                    field.startsWith('features')),
+              );
+              if (invalidInformation) {
+                setInformationTab(
+                  String(invalidInformation.path[0]).startsWith('description')
+                    ? 'overview'
+                    : 'technicalReview',
+                );
+              }
+              return;
+            }
             startTransition(async () => {
               const imageForm = new FormData();
               for (const image of savedImages) {
@@ -385,73 +446,232 @@ export function AdminProductEditor({
                   </div>
                 </div>
               </div>
-              {field('descriptionFa')}
-              {field('descriptionEn')}
-            </section>
-            <section className={productEditorSection}>
-              <h3 className="mb-2 font-semibold">{t('features')}</h3>
-              <div className="space-y-2">
-                {featureRows.map((row) => (
-                  <div
-                    key={row.id}
-                    className="grid items-end gap-x-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+              <div className="mt-2 flex flex-wrap items-end gap-x-4">
+                <label className="fieldset w-36 max-w-full">
+                  <span className="fieldset-legend">{t('rating')}</span>
+                  <input
+                    {...ratingFeedback.attributes}
+                    className="input w-full aria-invalid:input-error"
+                    dir="ltr"
+                    inputMode="decimal"
+                    name="rating"
+                    value={ratingInput}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setRatingInput(value);
+                      if (!value.trim())
+                        setDraft((current) => ({
+                          ...current,
+                          ratingIsSample: false,
+                        }));
+                    }}
+                  />
+                </label>
+                <label className="label min-h-10 gap-2 text-base-content sm:mb-1">
+                  <input
+                    type="checkbox"
+                    className="checkbox checkbox-primary checkbox-sm"
+                    checked={Boolean(draft.ratingIsSample)}
+                    disabled={rating === null}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        ratingIsSample: event.target.checked,
+                      })
+                    }
+                  />
+                  {productText('sampleRating')}
+                </label>
+              </div>
+              {ratingFeedback.error}
+              <div className="mt-2 flex flex-wrap items-end gap-x-4">
+                <label className="fieldset w-64 max-w-full">
+                  <span className="fieldset-legend">{t('ratingSource')}</span>
+                  <select
+                    className="select w-full"
+                    value={draft.ratingSource ?? 'AUTO'}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        ratingSource: event.target
+                          .value as (typeof ratingSources)[number],
+                      })
+                    }
                   >
-                    {featureKeys.map((key) => (
-                      <label key={key} className="fieldset min-w-0">
-                        <span className="fieldset-legend">{t(key)}</span>
-                        <input
-                          className="input w-full"
-                          dir={key === 'featuresFa' ? 'rtl' : 'ltr'}
-                          maxLength={160}
-                          value={row[key]}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setFeatureRows((rows) =>
-                              rows.map((item) =>
-                                item.id === row.id
-                                  ? { ...item, [key]: value }
-                                  : item,
-                              ),
-                            );
-                          }}
-                        />
-                      </label>
+                    {ratingSources.map((source) => (
+                      <option key={source} value={source}>
+                        {t(`ratingSources.${source}`)}
+                      </option>
                     ))}
-                    <button
-                      type="button"
-                      className="btn btn-square btn-soft btn-error justify-self-end sm:mb-1"
-                      aria-label={t('removeFeature')}
-                      onClick={() =>
-                        setFeatureRows((rows) =>
-                          rows.filter((item) => item.id !== row.id),
-                        )
-                      }
+                  </select>
+                </label>
+                <label className="label min-h-10 gap-2 text-base-content sm:mb-1">
+                  <input
+                    type="checkbox"
+                    className="checkbox checkbox-primary checkbox-sm"
+                    checked={Boolean(draft.showWhenOutOfStock)}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        showWhenOutOfStock: event.target.checked,
+                      })
+                    }
+                  />
+                  {t('showWhenOutOfStock')}
+                </label>
+              </div>
+            </section>
+            <section
+              aria-label={productText('information')}
+              className={`tabs tabs-border ${productEditorSection}`}
+            >
+              <input
+                type="radio"
+                name={informationId}
+                className="tab font-semibold motion-reduce:before:transition-none"
+                aria-label={productText('overview')}
+                aria-controls={`${informationId}-overview`}
+                checked={informationTab === 'overview'}
+                onChange={() => setInformationTab('overview')}
+              />
+              <div
+                id={`${informationId}-overview`}
+                className="tab-content min-w-0 pt-3"
+              >
+                {field('descriptionFa')}
+                {field('descriptionEn')}
+              </div>
+              <input
+                type="radio"
+                name={informationId}
+                className="tab font-semibold motion-reduce:before:transition-none"
+                aria-label={productText('technicalReview')}
+                aria-controls={`${informationId}-technical-review`}
+                checked={informationTab === 'technicalReview'}
+                onChange={() => setInformationTab('technicalReview')}
+              />
+              <div
+                id={`${informationId}-technical-review`}
+                className="tab-content min-w-0 pt-3"
+              >
+                <p className="mb-2 text-sm text-base-content/70">
+                  {t('specificationHint')}
+                </p>
+                <div className="space-y-2">
+                  {featureRows.map((row) => (
+                    <div
+                      key={row.id}
+                      className="grid items-end gap-x-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
                     >
-                      <X size={16} aria-hidden="true" />
-                    </button>
+                      {featureKeys.map((key) => (
+                        <fieldset
+                          key={key}
+                          className="fieldset grid min-w-0 gap-x-2 lg:grid-cols-2"
+                        >
+                          <legend className="fieldset-legend">{t(key)}</legend>
+                          {specificationFields.map((field) => (
+                            <label key={field} className="min-w-0">
+                              <span className="mb-1 block">
+                                {productText(
+                                  field === 'title'
+                                    ? 'specificationName'
+                                    : 'specificationValue',
+                                )}
+                              </span>
+                              <input
+                                className="input w-full"
+                                dir={key === 'featuresFa' ? 'rtl' : 'ltr'}
+                                value={row[key][field]}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  setFeatureRows((rows) =>
+                                    rows.map((item) =>
+                                      item.id === row.id
+                                        ? {
+                                            ...item,
+                                            [key]: {
+                                              ...item[key],
+                                              [field]: value,
+                                            },
+                                          }
+                                        : item,
+                                    ),
+                                  );
+                                }}
+                              />
+                            </label>
+                          ))}
+                        </fieldset>
+                      ))}
+                      <button
+                        type="button"
+                        className="btn btn-square btn-soft btn-error justify-self-end sm:mb-1"
+                        aria-label={t('removeFeature')}
+                        onClick={() =>
+                          setFeatureRows((rows) =>
+                            rows.filter((item) => item.id !== row.id),
+                          )
+                        }
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {featureKeys.map((key) => (
+                  <div key={key}>
+                    {
+                      fieldFeedback(
+                        key,
+                        t(
+                          issues.some(
+                            (issue) =>
+                              issue.path[0] === key &&
+                              issue.message === 'missingValue',
+                          )
+                            ? 'validation.specificationValue'
+                            : 'validation.features',
+                        ),
+                      ).error
+                    }
                   </div>
                 ))}
+                <button
+                  type="button"
+                  className="btn btn-soft btn-primary btn-sm mt-3"
+                  disabled={featureRows.length >= MAX_PRODUCT_FEATURES}
+                  onClick={() => {
+                    const id = crypto.randomUUID();
+                    setFeatureRows((rows) => [
+                      ...rows,
+                      {
+                        id,
+                        featuresFa: readProductSpecification(),
+                        featuresEn: readProductSpecification(),
+                      },
+                    ]);
+                  }}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  {t('addFeature')}
+                </button>
               </div>
-              {featureKeys.map((key) => (
-                <div key={key}>
-                  {fieldFeedback(key, t('validation.features')).error}
-                </div>
-              ))}
-              <button
-                type="button"
-                className="btn btn-soft btn-primary btn-sm mt-3"
-                disabled={featureRows.length >= MAX_PRODUCT_FEATURES}
-                onClick={() => {
-                  const id = crypto.randomUUID();
-                  setFeatureRows((rows) => [
-                    ...rows,
-                    { id, featuresFa: '', featuresEn: '' },
-                  ]);
-                }}
-              >
-                <Plus size={16} aria-hidden="true" />
-                {t('addFeature')}
-              </button>
+            </section>
+            <section className={productEditorSection}>
+              <h3 className="mb-1 font-semibold">{t('recommendations')}</h3>
+              <ProductRecommendationsEditor
+                products={recommendationOptions}
+                selected={draft.recommendationIds ?? null}
+                onChange={(recommendationIds) =>
+                  setDraft({ ...draft, recommendationIds })
+                }
+              />
+              {
+                fieldFeedback(
+                  'recommendationIds',
+                  t('validation.recommendations'),
+                ).error
+              }
             </section>
             <section className={productEditorSection}>
               <h3 className="font-semibold">{t('variants')}</h3>
@@ -484,7 +704,14 @@ export function AdminProductEditor({
                     </legend>
                     <div className="grid gap-3 sm:grid-cols-3">
                       {(
-                        ['nameFa', 'nameEn', 'sku', 'price', 'stock'] as const
+                        [
+                          'nameFa',
+                          'nameEn',
+                          'sku',
+                          'price',
+                          'originalPrice',
+                          'stock',
+                        ] as const
                       ).map((key) => {
                         const feedback = fieldFeedback(
                           `variants.${index}.${key}`,
@@ -501,15 +728,21 @@ export function AdminProductEditor({
                         return (
                           <label className="fieldset min-w-0" key={key}>
                             <span className="fieldset-legend">
-                              <RequiredFieldLabel>
-                                {t(
-                                  key === 'nameFa'
-                                    ? 'modelFa'
-                                    : key === 'nameEn'
-                                      ? 'modelEn'
-                                      : key,
-                                )}
-                              </RequiredFieldLabel>
+                              {key === 'originalPrice' ? (
+                                t('originalPrice')
+                              ) : (
+                                <RequiredFieldLabel>
+                                  {t(
+                                    key === 'nameFa'
+                                      ? 'modelFa'
+                                      : key === 'nameEn'
+                                        ? 'modelEn'
+                                        : key === 'price'
+                                          ? 'variantPrice'
+                                          : key,
+                                  )}
+                                </RequiredFieldLabel>
+                              )}
                             </span>
                             <input
                               {...feedback.attributes}
@@ -517,16 +750,20 @@ export function AdminProductEditor({
                               dir={key === 'nameFa' ? 'rtl' : 'ltr'}
                               type={key === 'stock' ? 'number' : 'text'}
                               inputMode={
-                                key === 'price' || key === 'stock'
+                                key === 'price' ||
+                                key === 'originalPrice' ||
+                                key === 'stock'
                                   ? 'numeric'
                                   : undefined
                               }
                               min={key === 'stock' ? 0 : undefined}
                               pattern={
-                                key === 'price' ? '[0-9]{1,18}' : undefined
+                                key === 'price' || key === 'originalPrice'
+                                  ? '[0-9]{1,18}'
+                                  : undefined
                               }
-                              required
-                              value={v[key]}
+                              required={key !== 'originalPrice'}
+                              value={v[key] ?? ''}
                               onChange={(e) =>
                                 updateVariant(index, { [key]: e.target.value })
                               }

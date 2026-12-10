@@ -3,17 +3,23 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense, type ComponentProps } from 'react';
 import {
-  formatProductPrice,
-  ProductCard,
-} from '@/components/store/product-card';
+  CatalogProductCard,
+  catalogProductCardSelect,
+} from '@/components/store/catalog-product-card';
+import { formatProductDiscount, formatProductPrice } from '@/lib/product-price';
 import { ProductDetails } from '@/components/store/product-details';
 import { ProductDetailsSkeleton } from '@/components/store/product-details-skeleton';
+import { ProductInformation } from '@/components/store/product-information';
+import { ProductReviews } from '@/components/store/product-reviews';
+import { ProductQuestions } from '@/components/store/product-questions';
 import {
   StorefrontLoading,
   StorefrontReady,
 } from '@/components/store/storefront-loading';
 import productEntry from '@/components/store/product-entry.module.css';
 import { getDb } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth/session';
+import { readProductSpecification } from '@/lib/product-specification';
 import en from '@/messages/en.json';
 import fa from '@/messages/fa.json';
 
@@ -61,52 +67,55 @@ function ProductExtras({
   related,
 }: {
   labels: typeof en.productDetails;
-  related: ComponentProps<typeof ProductCard>[];
+  related: ComponentProps<typeof CatalogProductCard>[];
 }) {
   return (
-    <>
+    related.length > 0 && (
       <section
-        className={`mx-auto mt-10 max-w-[76rem] border-t border-base-300 pt-7 sm:mt-14 ${productEntry.enter} delay-300`}
+        className={`mx-auto mt-10 max-w-[76rem] sm:mt-12 ${productEntry.enter} delay-[350ms]`}
       >
-        <h2 className="mb-3 text-xl font-bold">{labels.reviews}</h2>
-        <p className="rounded-2xl border border-base-300 bg-base-100 px-5 py-5 text-sm text-base-content/70">
-          {labels.noReviews}
-        </p>
+        <h2 className="mb-4 text-xl font-bold">{labels.related}</h2>
+        <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {related.map((product) => (
+            <li key={product.product.id} className="min-w-0">
+              <CatalogProductCard {...product} />
+            </li>
+          ))}
+        </ul>
       </section>
-      {related.length > 0 && (
-        <section
-          className={`mx-auto mt-10 max-w-[76rem] sm:mt-12 ${productEntry.enter} delay-[350ms]`}
-        >
-          <h2 className="mb-4 text-xl font-bold">{labels.related}</h2>
-          <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {related.map((product) => (
-              <li key={product.href} className="min-w-0">
-                <ProductCard {...product} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </>
+    )
   );
 }
 
-async function ProductContent({ params }: Pick<Props, 'params'>) {
-  const { locale, slug } = await params;
+async function ProductContent({ params, searchParams }: Props) {
+  const [{ locale, slug }, query] = await Promise.all([params, searchParams]);
   const persian = locale === 'fa';
   const messages = persian ? fa : en;
 
   await connection();
-  const product = await getDb().product.findUnique({
+  const db = getDb();
+  const product = await db.product.findUnique({
     where: { slug, status: 'ACTIVE' },
     select: {
+      id: true,
       nameFa: true,
       nameEn: true,
       descriptionFa: true,
       descriptionEn: true,
       featuresFa: true,
       featuresEn: true,
-      category: { select: { slug: true, nameFa: true, nameEn: true } },
+      rating: true,
+      ratingIsSample: true,
+      ratingSource: true,
+      showWhenOutOfStock: true,
+      useManualRecommendations: true,
+      recommendations: {
+        orderBy: { position: 'asc' },
+        select: { recommendedProductId: true },
+      },
+      category: {
+        select: { id: true, slug: true, nameFa: true, nameEn: true },
+      },
       images: { orderBy: { position: 'asc' }, select: { path: true } },
       variants: {
         where: { isActive: true },
@@ -121,17 +130,28 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
           coverImagePath: true,
           alternateImagePaths: true,
           price: true,
+          originalPrice: true,
           stock: true,
         },
       },
     },
   });
-  if (!product?.variants.some(({ stock }) => stock > 0)) notFound();
+  if (
+    !product?.variants.length ||
+    (!product.showWhenOutOfStock &&
+      !product.variants.some(({ stock }) => stock > 0))
+  )
+    notFound();
   const category = persian ? product.category.nameFa : product.category.nameEn;
   const name = persian ? product.nameFa : product.nameEn;
   const description = persian ? product.descriptionFa : product.descriptionEn;
   const features = persian ? product.featuresFa : product.featuresEn;
-  const initialVariant = product.variants.find(({ stock }) => stock > 0);
+  const highlights = features
+    .map(readProductSpecification)
+    .filter(({ title }) => !title)
+    .map(({ value }) => value);
+  const initialVariant =
+    product.variants.find(({ stock }) => stock > 0) ?? product.variants[0];
   const colorCount = product.variants.filter(
     (variant) =>
       variant.nameFa.trim() === initialVariant?.nameFa.trim() &&
@@ -146,47 +166,109 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
       `/api/products/images/${encodeURIComponent(path)}`,
     ]),
   );
-  const related = await getDb().product.findMany({
-    where: {
-      slug: { not: slug },
-      category: { slug: product.category.slug },
-      status: 'ACTIVE',
-      variants: { some: { isActive: true, stock: { gt: 0 } } },
-    },
-    take: 4,
-    orderBy: [{ createdAt: 'desc' }, { slug: 'asc' }],
-    select: {
-      slug: true,
-      nameFa: true,
-      nameEn: true,
-      descriptionFa: true,
-      descriptionEn: true,
-      images: { orderBy: { position: 'asc' }, take: 1, select: { path: true } },
-      variants: {
-        where: { isActive: true, stock: { gt: 0 } },
-        orderBy: { price: 'asc' },
-        take: 1,
-        select: { price: true },
+  const recommendationIds = product.recommendations.map(
+    ({ recommendedProductId }) => recommendedProductId,
+  );
+  const [relatedCandidates, reviews, questions, user] = await Promise.all([
+    db.product.findMany({
+      where: {
+        slug: { not: slug },
+        status: 'ACTIVE',
+        ...(product.useManualRecommendations
+          ? {
+              id: { in: recommendationIds },
+              variants: { some: { isActive: true } },
+              OR: [
+                { showWhenOutOfStock: true },
+                { variants: { some: { isActive: true, stock: { gt: 0 } } } },
+              ],
+            }
+          : {
+              categoryId: product.category.id,
+              variants: { some: { isActive: true, stock: { gt: 0 } } },
+            }),
       },
-    },
-  });
+      take: 4,
+      orderBy: [{ createdAt: 'desc' }, { slug: 'asc' }],
+      select: {
+        ...catalogProductCardSelect,
+        category: { select: { slug: true, nameFa: true, nameEn: true } },
+      },
+    }),
+    db.productReview.findMany({
+      where: { productId: product.id, approvedAt: { not: null } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        rating: true,
+        body: true,
+        title: true,
+        createdAt: true,
+        user: { select: { name: true, image: true, disabledAt: true } },
+      },
+    }),
+    db.productQuestion.findMany({
+      where: { productId: product.id, approvedAt: { not: null } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        title: true,
+        body: true,
+        details: true,
+        createdAt: true,
+        approvedAt: true,
+        rejectedAt: true,
+        answer: true,
+        user: { select: { name: true, image: true, disabledAt: true } },
+      },
+    }),
+    getCurrentUser(),
+  ]);
+  const related = product.useManualRecommendations
+    ? recommendationIds.flatMap((id) =>
+        relatedCandidates.filter((candidate) => candidate.id === id),
+      )
+    : relatedCandidates;
+  const ownReview = user?.id
+    ? await db.productReview.findUnique({
+        where: { productId_userId: { productId: product.id, userId: user.id } },
+        select: { approvedAt: true, rejectedAt: true },
+      })
+    : null;
+  const customerRating = reviews.length
+    ? Math.round(
+        (reviews.reduce((sum, review) => sum + review.rating, 0) * 100) /
+          reviews.length,
+      ) / 100
+    : undefined;
+  const manualRating = product.ratingIsSample
+    ? undefined
+    : product.rating?.toNumber();
+  const rating =
+    product.ratingSource === 'MANUAL'
+      ? manualRating
+      : product.ratingSource === 'CUSTOMER'
+        ? customerRating
+        : (customerRating ?? manualRating);
+  const accountUrl = (tab: 'reviews' | 'questions') =>
+    `/${locale}/account?${new URLSearchParams({ callbackUrl: `/${locale}/products/${encodeURIComponent(slug)}?tab=${tab}#customer-reviews` })}`;
   return (
     <StorefrontReady
       preview={
         <ProductDetailsSkeleton
           imageCount={gallery.size}
           colorCount={colorCount}
-          featureCount={features.length}
+          featureCount={highlights.length}
           relatedCount={related.length}
-          hasDescription={Boolean(description)}
         />
       }
     >
       <ProductDetails
         key={slug}
+        href={`/${locale}/products/${encodeURIComponent(slug)}`}
         name={name}
-        description={description}
-        features={features}
+        rating={rating}
+        features={highlights}
         images={Array.from(gallery.values())}
         variants={product.variants.map(
           ({
@@ -194,6 +276,7 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
             nameFa,
             nameEn,
             price,
+            originalPrice,
             stock,
             colorFa,
             colorEn,
@@ -202,6 +285,10 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
             alternateImagePaths,
           }) => {
             const colorName = persian ? colorFa : colorEn;
+            const priceRials = BigInt(price.toFixed(0));
+            const originalPriceRials = originalPrice
+              ? BigInt(originalPrice.toFixed(0))
+              : null;
             const variantImages = [coverImagePath, ...alternateImagePaths]
               .map((path) => (path ? gallery.get(path) : undefined))
               .filter((url): url is string => Boolean(url));
@@ -209,8 +296,21 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
               id,
               modelKey: JSON.stringify([nameFa.trim(), nameEn.trim()]),
               name: persian ? nameFa : nameEn,
-              price: formatProductPrice(BigInt(price.toFixed(0)), locale),
+              price: formatProductPrice(priceRials, locale),
+              originalPrice:
+                originalPriceRials === null
+                  ? undefined
+                  : formatProductPrice(originalPriceRials, locale),
+              discount:
+                originalPriceRials === null
+                  ? undefined
+                  : formatProductDiscount(
+                      priceRials,
+                      originalPriceRials,
+                      locale,
+                    ),
               available: stock > 0,
+              colorName,
               color:
                 colorName && colorHex && /^#[0-9a-f]{6}$/i.test(colorHex)
                   ? { name: colorName, hex: colorHex }
@@ -230,31 +330,76 @@ async function ProductContent({ params }: Pick<Props, 'params'>) {
           />
         }
       />
+      <ProductInformation
+        key={`information-${slug}`}
+        description={description}
+        features={features}
+        labels={messages.productDetails}
+        initialTab={
+          query.tab === 'questions' || query.tab === 'reviews'
+            ? query.tab
+            : 'overview'
+        }
+        reviews={
+          <ProductReviews
+            locale={locale}
+            productId={product.id}
+            reviews={reviews.map(({ user, ...review }) => ({
+              ...review,
+              user: {
+                name: user.name,
+                image:
+                  !user.disabledAt &&
+                  user.image?.startsWith('data:image/webp;base64,')
+                    ? `/api/products/reviews/${encodeURIComponent(review.id)}/avatar`
+                    : null,
+              },
+            }))}
+            ownReview={
+              ownReview
+                ? ownReview.approvedAt
+                  ? 'approved'
+                  : ownReview.rejectedAt
+                    ? 'rejected'
+                    : 'pending'
+                : null
+            }
+            accountHref={user?.id ? undefined : accountUrl('reviews')}
+          />
+        }
+        questions={
+          <ProductQuestions
+            locale={locale}
+            productId={product.id}
+            questions={questions.map(({ user, ...question }) => ({
+              ...question,
+              user: {
+                name: user.name,
+                image:
+                  !user.disabledAt &&
+                  user.image?.startsWith('data:image/webp;base64,')
+                    ? `/api/products/questions/${encodeURIComponent(question.id)}/avatar`
+                    : null,
+              },
+            }))}
+            accountHref={user?.id ? undefined : accountUrl('questions')}
+          />
+        }
+      />
       <ProductExtras
         labels={messages.productDetails}
         related={related.map((item) => ({
-          href: `/${locale}/products/${encodeURIComponent(item.slug)}`,
-          name: persian ? item.nameFa : item.nameEn,
-          category,
-          categorySlug: product.category.slug,
-          description: persian ? item.descriptionFa : item.descriptionEn,
-          image: item.images[0]
-            ? `/api/products/images/${encodeURIComponent(item.images[0].path)}`
-            : undefined,
-          price: item.variants[0]
-            ? formatProductPrice(
-                BigInt(item.variants[0].price.toFixed(0)),
-                locale,
-              )
-            : undefined,
-          currency: messages.categories.productToman,
+          product: item,
+          locale,
+          category: persian ? item.category.nameFa : item.category.nameEn,
+          categorySlug: item.category.slug,
         }))}
       />
     </StorefrontReady>
   );
 }
 
-export default function ProductPage({ params }: Props) {
+export default function ProductPage({ params, searchParams }: Props) {
   return (
     <main
       id="main-content"
@@ -263,7 +408,7 @@ export default function ProductPage({ params }: Props) {
     >
       <StorefrontLoading fallback={<ProductDetailsSkeleton />}>
         <Suspense fallback={null}>
-          <ProductContent params={params} />
+          <ProductContent params={params} searchParams={searchParams} />
         </Suspense>
       </StorefrontLoading>
     </main>

@@ -4,14 +4,13 @@ import { useTranslations } from 'next-intl';
 import { ProductCardSkeleton } from './product-card-skeleton';
 
 export const productDetailsGrid =
-  'grid items-start gap-7 lg:grid-cols-[minmax(0,1.14fr)_minmax(0,1fr)] lg:gap-10';
+  'grid items-start gap-7 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[minmax(0,min(39rem,48%))_minmax(0,1fr)]';
 
 type SkeletonProps = {
   imageCount?: number;
   colorCount?: number;
   featureCount?: number;
   relatedCount?: number;
-  hasDescription?: boolean;
 };
 
 export function ProductDetailsSkeleton({
@@ -19,7 +18,6 @@ export function ProductDetailsSkeleton({
   colorCount = 2,
   featureCount = 3,
   relatedCount = 4,
-  hasDescription = true,
 }: SkeletonProps) {
   const t = useTranslations('productDetails');
 
@@ -52,13 +50,8 @@ export function ProductDetailsSkeleton({
               <div className="skeleton h-4 w-32" />
             </div>
             <div className="skeleton h-10 w-4/5 lg:h-12" />
+            <div className="skeleton mt-4 h-6 w-28 rounded-full" />
             <div className="skeleton mt-4 h-6 w-40 sm:h-8" />
-            {hasDescription && (
-              <div className="mt-5 space-y-3 py-1">
-                <div className="skeleton h-4 w-full" />
-                <div className="skeleton h-4 w-2/3" />
-              </div>
-            )}
             {colorCount > 0 && (
               <div className="mt-6">
                 <div className="skeleton h-5 w-10" />
@@ -93,8 +86,13 @@ export function ProductDetailsSkeleton({
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-10 max-w-[76rem] border-t border-base-300 pt-7 sm:mt-14">
-          <div className="skeleton mb-3 h-7 w-40" />
+        <div className="mx-auto mt-10 max-w-[76rem] rounded-3xl border border-base-300 bg-base-200/50 p-2 sm:mt-14 sm:p-4">
+          <div className="mb-2 flex h-[4.25rem] items-center justify-around gap-2 rounded-2xl border border-base-content/10 bg-base-100/85 p-1 sm:mb-3 sm:h-16">
+            <div className="skeleton h-5 w-20" />
+            <div className="skeleton h-5 w-24" />
+            <div className="skeleton h-5 w-28" />
+            <div className="skeleton h-5 w-20" />
+          </div>
           <div className="skeleton h-16 w-full rounded-2xl" />
         </div>
         {relatedCount > 0 && (

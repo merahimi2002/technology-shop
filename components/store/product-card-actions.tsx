@@ -1,11 +1,15 @@
 'use client';
 
 import { Heart } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PiShoppingCartFill, PiShoppingCartLight } from 'react-icons/pi';
 import { TbScale, TbScaleFilled } from 'react-icons/tb';
 import { cn } from '@/lib/utils';
+import {
+  selectionKey,
+  useStorefrontSelections,
+  type StorefrontSelection,
+} from './storefront-selections';
 
 const controls = [
   {
@@ -23,13 +27,17 @@ const controls = [
   { key: 'favorite', Icon: Heart, SelectedIcon: Heart, color: 'text-error' },
 ] as const;
 
-export function ProductCardActions({ soldOut }: { soldOut: boolean }) {
+export function ProductCardActions({
+  product,
+  cartVariant,
+  soldOut,
+}: {
+  product: StorefrontSelection;
+  cartVariant?: Pick<StorefrontSelection, 'variant' | 'image'>;
+  soldOut: boolean;
+}) {
   const t = useTranslations('categories.productActions');
-  const [selected, setSelected] = useState({
-    compare: false,
-    cart: false,
-    favorite: false,
-  });
+  const { selections, toggle, pending } = useStorefrontSelections();
 
   return (
     <div
@@ -39,7 +47,12 @@ export function ProductCardActions({ soldOut }: { soldOut: boolean }) {
       )}
     >
       {controls.map(({ key, Icon, SelectedIcon, color }) => {
-        const StateIcon = selected[key] ? SelectedIcon : Icon;
+        const selection =
+          key === 'cart' ? { ...product, ...cartVariant } : product;
+        const selected = selections[key].some(
+          (item) => selectionKey(key, item) === selectionKey(key, selection),
+        );
+        const StateIcon = selected ? SelectedIcon : Icon;
         return (
           <button
             key={key}
@@ -48,22 +61,17 @@ export function ProductCardActions({ soldOut }: { soldOut: boolean }) {
               'btn btn-ghost btn-square relative size-10 border-0! bg-transparent! shadow-none! enabled:hover:opacity-75 disabled:opacity-40',
               color,
             )}
-            aria-label={t(selected[key] ? `${key}Selected` : key)}
-            aria-pressed={selected[key]}
-            disabled={soldOut}
-            title={t(selected[key] ? `${key}Selected` : key)}
-            onClick={() =>
-              setSelected((previous) => ({
-                ...previous,
-                [key]: !previous[key],
-              }))
-            }
+            aria-label={t(selected ? `${key}Selected` : key)}
+            aria-pressed={selected}
+            disabled={soldOut || pending}
+            title={t(selected ? `${key}Selected` : key)}
+            onClick={() => toggle(key, selection)}
           >
             <StateIcon
               aria-hidden="true"
               size={19}
               className={
-                key === 'favorite' && selected[key] ? 'fill-current' : undefined
+                key === 'favorite' && selected ? 'fill-current' : undefined
               }
             />
           </button>

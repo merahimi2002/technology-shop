@@ -77,8 +77,25 @@ export function ProductEditorSkeleton({
             </div>
           </div>
         </div>
+        <div className="mt-2 flex items-end gap-4">
+          <div className="w-36">
+            <FieldSkeleton />
+          </div>
+          <div className="skeleton mb-3 h-4 w-24" />
+        </div>
+        <div className="mt-4 flex h-10 items-center gap-3">
+          <div className="skeleton h-9 w-36" />
+          <div className="skeleton h-5 w-28" />
+        </div>
+        <div className="mt-4 flex h-10 items-center gap-3">
+          <div className="skeleton h-5 w-24" />
+          <div className="skeleton h-5 w-28" />
+        </div>
         <FieldSkeleton multiline />
         <FieldSkeleton multiline />
+        <div className="mt-4 max-w-64">
+          <FieldSkeleton />
+        </div>
         <div className="skeleton mt-5 h-6 w-20" />
         <div className="my-2 flex h-6 items-center">
           <span className="skeleton h-3 w-96 max-w-full" />
@@ -93,7 +110,7 @@ export function ProductEditorSkeleton({
                 <span className="skeleton inline-block h-4 w-16" />
               </legend>
               <div className="grid gap-3 sm:grid-cols-3">
-                {Array.from({ length: 5 }, (_, field) => (
+                {Array.from({ length: 6 }, (_, field) => (
                   <FieldSkeleton key={field} />
                 ))}
                 <div className="flex min-h-10 items-center gap-2 sm:mb-1 sm:self-end">

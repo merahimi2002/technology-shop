@@ -1,6 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { productSchema, parseProductFilters } from '@/lib/admin/product-input';
 import {
+  readProductSpecification,
+  writeProductSpecification,
+} from '@/lib/product-specification';
+
+import {
   saveProduct,
   saveCategory,
   deleteProduct,
@@ -25,6 +30,9 @@ const mocks = vi.hoisted(() => ({
   removeImage: vi.fn(),
   findProductBySlug: vi.fn(),
   findVariantsBySku: vi.fn(),
+  countRecommendedProducts: vi.fn(),
+  createRecommendations: vi.fn(),
+  deleteRecommendations: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/session', () => ({ getCurrentUser: mocks.actor }));
@@ -47,6 +55,7 @@ vi.mock('@/lib/db', () => ({
           findUnique: mocks.find,
           updateMany: mocks.update,
           delete: mocks.deleteProduct,
+          count: mocks.countRecommendedProducts,
         },
         productVariant: {
           update: mocks.variantUpdate,
@@ -58,6 +67,10 @@ vi.mock('@/lib/db', () => ({
           findMany: mocks.listImages,
           deleteMany: mocks.deleteImages,
           createMany: mocks.createImages,
+        },
+        productRecommendation: {
+          createMany: mocks.createRecommendations,
+          deleteMany: mocks.deleteRecommendations,
         },
       }),
   }),
@@ -122,12 +135,102 @@ const input = () => ({
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.actor.mockResolvedValue({ role: 'ADMIN' });
+  mocks.create.mockResolvedValue({ id: 'product' });
   mocks.update.mockResolvedValue({ count: 1 });
   mocks.find.mockResolvedValue({
     updatedAt: new Date(version),
     variants: [{ id: 'v1' }],
     images: [],
   });
+});
+
+it('saves ordered recommendations and validates the original price against the sale price', async () => {
+  const product = input();
+  const edit = {
+    ...product,
+    id: 'product',
+    updatedAt: new Date(version).toISOString(),
+    recommendationIds: ['second', 'first'],
+    ratingSource: 'MANUAL',
+    showWhenOutOfStock: true,
+    variants: [
+      {
+        ...product.variants[0],
+        id: 'v1',
+        price: '80000',
+        originalPrice: '100000',
+      },
+    ],
+  };
+  mocks.countRecommendedProducts.mockResolvedValue(2);
+  expect(await saveProduct(edit)).toBe('saved');
+  expect(mocks.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({
+        ratingSource: 'MANUAL',
+        showWhenOutOfStock: true,
+        useManualRecommendations: true,
+      }),
+    }),
+  );
+  expect(mocks.createRecommendations).toHaveBeenCalledWith({
+    data: [
+      { productId: 'product', recommendedProductId: 'second', position: 0 },
+      { productId: 'product', recommendedProductId: 'first', position: 1 },
+    ],
+  });
+  expect(mocks.variantUpdate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({
+        price: '80000',
+        originalPrice: '100000',
+      }),
+    }),
+  );
+  expect(await saveProduct({ ...edit, recommendationIds: ['product'] })).toBe(
+    'invalid',
+  );
+  expect(
+    await saveProduct({
+      ...edit,
+      variants: [{ ...edit.variants[0], originalPrice: '80000' }],
+    }),
+  ).toBe('invalid');
+  expect(await saveProduct({ ...edit, recommendationIds: null })).toBe('saved');
+  expect(mocks.deleteRecommendations).toHaveBeenCalledWith({
+    where: { productId: 'product' },
+  });
+  expect(mocks.update).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({ useManualRecommendations: false }),
+    }),
+  );
+});
+
+it('saves a decimal rating and clears its sample flag when removed', async () => {
+  const product = input();
+  const edit = {
+    ...product,
+    id: 'product',
+    updatedAt: new Date(version).toISOString(),
+    variants: [{ ...product.variants[0], id: 'v1' }],
+  };
+  expect(
+    await saveProduct({ ...edit, rating: 3.71, ratingIsSample: true }),
+  ).toBe('saved');
+  expect(mocks.update).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({ rating: 3.71, ratingIsSample: true }),
+    }),
+  );
+  expect(await saveProduct({ ...edit, rating: null })).toBe('saved');
+  expect(mocks.update).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({ rating: null, ratingIsSample: false }),
+    }),
+  );
+  expect(await saveProduct({ ...edit, rating: 5.01 })).toBe('invalid');
+  expect(await saveProduct({ ...edit, rating: 3.711 })).toBe('invalid');
 });
 
 it('saves multiple uploaded product images in order', async () => {
@@ -402,4 +505,24 @@ it('reports uniqueness and storage failures without leaking database details', a
   expect(
     await saveCategory({ slug: 'test', nameFa: 'تست', nameEn: 'Test' }),
   ).toBe('saved');
+});
+
+it('preserves separate specification fields, literal colons, and legacy rows', () => {
+  const pair = { title: 'Sensor: maximum', value: '8,000 DPI' };
+  const highlight = { title: '', value: 'Aspect ratio 16:9' };
+  for (const row of [pair, highlight]) {
+    expect(readProductSpecification(writeProductSpecification(row))).toEqual(
+      row,
+    );
+  }
+  expect(readProductSpecification('Color: Black')).toEqual({
+    title: 'Color',
+    value: 'Black',
+  });
+  expect(
+    productSchema.safeParse({
+      ...input(),
+      featuresEn: [writeProductSpecification({ title: 'Color', value: '' })],
+    }).success,
+  ).toBe(false);
 });

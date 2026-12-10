@@ -65,6 +65,16 @@ The page aligns with the storefront header width. A square gallery and an open i
 
 Selecting a gallery thumbnail assigned to exactly one variant also selects that variant and updates its price and availability.
 
+The Overview, Technical review, Customer reviews, and Questions tabs sit above related products. The tab strip uses the active theme's primary color to identify the selected tab. Overview opens by default and shows the product description. Technical review uses the shared name-and-value table, with wrapping cells and all rows in the normal page scroll. The panels transition in height and opacity when selected. Reduced motion switches panels immediately.
+
+Review and question cards share the author row, title placement, and empty-state layout. The author avatar shows the uploaded profile photo when available, with an initial or account icon as the fallback.
+
+The admin feedback cards show pending, approved, and rejected states with distinct badges. Moderation changes take effect after saving. Approved questions may display a store answer below their text. The storefront shows the selected variant's crossed-out original price when set and calculates the discount badge from the current price.
+
+The borderless five-star rating sits above the price, with each star filled in proportion to the score. Unrated products display five outlines and a localized label. The gallery uses a desktop column capped at 39 rem on extra-large screens. The Customer reviews tab shows approved comments, a localized sign-in link for guests, and a form or submission status for signed-in customers. The form uses the five-star daisyUI rating with native radio buttons. The admin product list links to pending reviews in each product editor.
+
+An unavailable color keeps the add-to-bag control disabled and unselected. Choosing it never changes the existing bag selection.
+
 The model selector uses the same daisyUI radio filter and soft error reset as admin lists, with soft secondary model options. Reset reveals all models while preserving the active variant and its price.
 
 Variants with the same Persian and English model names share one model option. A single model appears as a label. Color options belong to the selected model, and selecting a color updates its gallery image, price, and availability.
@@ -118,6 +128,8 @@ Every project table, including users, products, categories, and future tables, m
 Category table cells and headers follow locale direction: Persian is right-aligned, English left-aligned. The operation column has a primary pencil and error-colored trash button with matching tooltips. Edit opens the same form with existing data; delete has a separate confirmation modal. Category form buttons follow profile editing: cancel with an X using `btn-soft btn-error rounded-full`, then confirm with a check using `btn-success rounded-full`. The group is at the inline end (left in Persian, right in English). Name and slug fields are at most 18 rem wide; three columns on wide screens, two at medium widths, and one on mobile. Delete button and tooltip text simply say “Delete.”
 
 ### Admin panel
+
+The product editor groups the bilingual descriptions under Overview and the bilingual feature rows under Technical review. Switching tabs preserves the draft. Saving opens the relevant tab when validation finds an error in its fields.
 
 In product forms, center the status radios vertically against the category select and the active variant toggle against the stock input when they share a row. Cancel uses `btn-soft btn-error rounded-full` with an X icon. Save uses `btn-success rounded-full` with a check icon and shows a spinner while saving. The action group aligns to the inline end.
 

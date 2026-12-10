@@ -16,6 +16,8 @@ Use the shared [Title component](components/title.tsx) for page titles throughou
 
 Use npm only. Keep package-lock.json. Read md/README.md and md/TECH_STACK.md before changes. Use stable compatible releases, NextAuth (not Better Auth), Oxlint, and a lightweight Vitest setup. Keep project documentation in root md/.
 
+Get the project owner's explicit permission before modifying `package.json`, including changes made indirectly through npm commands.
+
 Organize documentation by topic: development, architecture, design system, technology stack, and security. Update the relevant existing document instead of creating a Markdown file per component or page. Keep md/README.md as the documentation index and maintain internal links when reorganizing files.
 
 Use daisyUI themes and standard component classes. Keep only brand color overrides in styles/brand-themes.css. Do not recreate a parallel token generator or global input/button styles.
@@ -26,6 +28,7 @@ For all UI changes, follow the [design system rules](md/DESIGN_SYSTEM.md#ui-and-
 
 - Follow the page locale by default. Persian uses RTL and right alignment. English uses LTR and left alignment. Use logical Tailwind utilities so layout follows the locale. Keep email addresses readable left to right in both languages.
 - Support light and dark modes with semantic daisyUI theme colors.
+- Include entrance motion for product lists and card skeletons for their asynchronous loading states. Reuse the storefront loading frame, card skeletons, and entrance motion. Support the development skeleton preview and respect reduced-motion preferences.
 - Reuse shared project components and standard daisyUI components first. When a needed component is not covered, use shadcn components that follow the project's direction and daisyUI theme colors.
 
 Run the [pre-commit UI checks](md/DEVELOPMENT.md#pre-commit-ui-checks) in the browser once the affected UI is ready and before committing a substantial set of UI changes. Group related edits across messages into one review.

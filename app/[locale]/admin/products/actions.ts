@@ -151,7 +151,15 @@ export async function saveProduct(
     const parsed = productSchema.safeParse(input);
     if (!parsed.success) return 'invalid';
     validated = parsed.data;
-    const { id, updatedAt, variants, ...data } = parsed.data;
+    const { id, updatedAt, variants, recommendationIds, ...fields } =
+      parsed.data;
+    const data = {
+      ...fields,
+      ...(recommendationIds !== undefined && {
+        useManualRecommendations: recommendationIds !== null,
+      }),
+    };
+    if (data.rating === null) data.ratingIsSample = false;
     if (imageForm !== undefined && !(imageForm instanceof FormData))
       return 'invalidImage';
     const images = imageForm?.getAll('image');
@@ -190,6 +198,12 @@ export async function saveProduct(
     }
     const result = await getDb().$transaction(async (tx) => {
       let productId = id;
+      if (recommendationIds?.length) {
+        const count = await tx.product.count({
+          where: { id: { in: recommendationIds } },
+        });
+        if (count !== recommendationIds.length) return 'invalid' as const;
+      }
       if (id) {
         const existing = await tx.product.findUnique({
           where: { id },
@@ -289,7 +303,20 @@ export async function saveProduct(
             },
           },
         });
-        if (paths.length) productId = created.id;
+        productId = created.id;
+      }
+      if (recommendationIds !== undefined) {
+        if (id)
+          await tx.productRecommendation.deleteMany({ where: { productId } });
+        if (recommendationIds?.length) {
+          await tx.productRecommendation.createMany({
+            data: recommendationIds.map((recommendedProductId, position) => ({
+              productId,
+              recommendedProductId,
+              position,
+            })),
+          });
+        }
       }
       if (images) {
         if (id) await tx.productImage.deleteMany({ where: { productId } });

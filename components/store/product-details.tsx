@@ -5,7 +5,6 @@ import {
   ChevronRight,
   CircleCheck,
   Heart,
-  ShoppingCart,
   Star,
   X,
   ZoomIn,
@@ -18,11 +17,17 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
+import { PiShoppingCartFill, PiShoppingCartLight } from 'react-icons/pi';
 import { GradientButton } from '@/components/gradient-button';
 import { Title } from '@/components/title';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { SoldOutStamp } from './sold-out-stamp';
+import {
+  selectionKey,
+  selectionPath,
+  useStorefrontSelections,
+} from './storefront-selections';
 import { productDetailsGrid } from './product-details-skeleton';
 import { useHorizontalDrag } from './use-horizontal-drag';
 import productEntry from './product-entry.module.css';
@@ -32,8 +37,11 @@ type Variant = {
   modelKey: string;
   name: string;
   price: string;
+  originalPrice?: string;
+  discount?: string;
   available: boolean;
   color?: { name: string; hex: string };
+  colorName?: string | null;
   images?: string[];
 };
 const galleryArrowClass =
@@ -42,28 +50,40 @@ const variantTextTransition =
   'motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:starting:opacity-60';
 
 export function ProductDetails({
+  href,
   name,
-  description,
   images: productImages,
   variants,
   currency,
   rating,
-  discount,
   features = [],
   breadcrumb,
 }: {
+  href: string;
   name: string;
-  description: string;
   images: string[];
   variants: Variant[];
   currency: string;
-  rating?: { score: number; value: string; label: string };
-  discount?: string;
+  rating?: number;
   features?: readonly string[];
   breadcrumb: ReactNode;
 }) {
   const t = useTranslations('productDetails');
+  const format = useFormatter();
+  const ratingScore =
+    rating !== undefined && Number.isFinite(rating)
+      ? Math.max(1, Math.min(5, rating))
+      : null;
+  const ratingNumber =
+    ratingScore === null
+      ? null
+      : format.number(ratingScore, { maximumFractionDigits: 2 });
   const catalog = useTranslations('categories');
+  const {
+    selections,
+    toggle,
+    pending: selectionsPending,
+  } = useStorefrontSelections();
   const zoom = useRef<HTMLDialogElement>(null);
   const thumbnails = useRef<HTMLUListElement>(null);
   const thumbnailDrag = useHorizontalDrag(false, true);
@@ -94,8 +114,6 @@ export function ProductDetails({
   const [variantId, setVariantId] = useState(initialVariant?.id);
   const [filterModels, setFilterModels] = useState(false);
   const modelFilterName = useId();
-  const [bag, setBag] = useState<string[]>([]);
-  const [favorite, setFavorite] = useState(false);
   const variant = variants.find(({ id }) => id === variantId);
   const unavailable = !variant?.available;
   const productSoldOut = !variants.some(({ available }) => available);
@@ -108,7 +126,35 @@ export function ProductDetails({
   const colorVariants = variants.filter(
     (option) => option.modelKey === variant?.modelKey && option.color,
   );
-  const inBag = variant ? bag.includes(variant.id) : false;
+  const path = selectionPath(href);
+  const selection = {
+    href,
+    name,
+    image: variant?.images?.[0] ?? productImages[0],
+  };
+  const cartSelection = variant
+    ? {
+        ...selection,
+        image:
+          variant.images?.[0] ?? (variant.colorName ? null : productImages[0]),
+        variant: {
+          id: variant.id,
+          model: variant.name,
+          color: variant.colorName,
+        },
+      }
+    : null;
+  const inBag =
+    !unavailable &&
+    cartSelection !== null &&
+    selections.cart.some(
+      (item) =>
+        selectionKey('cart', item) === selectionKey('cart', cartSelection),
+    );
+  const favorite = selections.favorite.some(
+    (item) => selectionPath(item.href) === path,
+  );
+  const CartIcon = inBag ? PiShoppingCartFill : PiShoppingCartLight;
   const image = images[photo];
   const multipleImages = images.length > 1;
 
@@ -287,9 +333,9 @@ export function ProductDetails({
                 </div>
               )}
             </div>
-            {discount && (
+            {variant?.discount && (
               <span className="absolute start-5 top-0 min-w-16 rounded-b-xl bg-linear-to-br from-[color-mix(in_srgb,var(--color-accent)_78%,black)] to-[color-mix(in_srgb,var(--color-accent)_44%,black)] px-4 py-2 text-center text-sm font-bold text-white">
-                {discount}
+                {variant.discount}
               </span>
             )}
             {image && (
@@ -510,31 +556,40 @@ export function ProductDetails({
         <Title as="h1" delay={0.075} className="wrap-anywhere">
           {name}
         </Title>
-        {rating && (
-          <p
-            className={`mt-4 flex items-center gap-2 text-sm font-bold ${productEntry.enter} delay-100`}
-          >
-            <span className="inline-flex gap-0.5" dir="ltr" aria-hidden="true">
-              {Array.from({ length: 5 }, (_, index) => (
+        <p
+          className={`mt-4 flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm ${productEntry.enter} delay-100`}
+        >
+          <span className="inline-flex gap-0.5" dir="ltr" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, index) => (
+              <span
+                key={index}
+                className="relative block size-4 text-base-content/45"
+              >
+                <Star size={16} />
                 <span
-                  key={index}
-                  className="relative block size-5 text-base-content/35"
+                  className="absolute inset-y-0 left-0 overflow-hidden text-warning"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (ratingScore ?? 0) * 100 - index * 100))}%`,
+                  }}
                 >
-                  <Star size={20} />
-                  <span
-                    className="absolute inset-y-0 left-0 overflow-hidden text-warning"
-                    style={{
-                      width: `${Math.max(0, Math.min(1, rating.score - index)) * 100}%`,
-                    }}
-                  >
-                    <Star size={20} className="fill-current" />
-                  </span>
+                  <Star size={16} className="fill-current" />
                 </span>
-              ))}
-            </span>
-            <span className="sr-only">{rating.label}</span>
-          </p>
-        )}
+              </span>
+            ))}
+          </span>
+          {ratingNumber === null ? (
+            <span className="text-base-content/75">{t('noRating')}</span>
+          ) : (
+            <>
+              <span className="sr-only">
+                {t('ratingLabel', { score: ratingNumber })}
+              </span>
+              <bdi aria-hidden="true" className="font-bold tabular-nums">
+                {ratingNumber}
+              </bdi>
+            </>
+          )}
+        </p>
         <div
           className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 ${productEntry.enter} delay-150`}
           aria-live="polite"
@@ -548,17 +603,17 @@ export function ProductDetails({
                 {variant.price}
               </bdi>
               <span className="text-sm font-medium">{currency}</span>
+              {variant.originalPrice && (
+                <span className="ms-2 text-sm text-base-content/65">
+                  <span className="sr-only">{t('originalPrice')}</span>
+                  <del>
+                    <bdi>{variant.originalPrice}</bdi> {currency}
+                  </del>
+                </span>
+              )}
             </p>
           )}
         </div>
-        {description && (
-          <p
-            className={`mt-5 text-sm leading-loose whitespace-pre-line text-base-content/75 sm:text-base ${productEntry.enter} delay-150`}
-          >
-            {description}
-          </p>
-        )}
-
         {colorVariants.length > 0 && (
           <fieldset className={`mt-6 ${productEntry.enter} delay-200`}>
             <legend className="text-sm font-bold">{t('color')}</legend>
@@ -695,16 +750,11 @@ export function ProductDetails({
         >
           <GradientButton
             className="h-12 w-fit"
-            icon={<ShoppingCart />}
-            disabled={!variant?.available}
+            icon={<CartIcon />}
+            disabled={unavailable || selectionsPending}
             aria-pressed={inBag}
             onClick={() => {
-              if (!variant?.available) return;
-              setBag((items) =>
-                items.includes(variant.id)
-                  ? items.filter((id) => id !== variant.id)
-                  : [...items, variant.id],
-              );
+              if (!unavailable && cartSelection) toggle('cart', cartSelection);
             }}
           >
             {catalog(
@@ -714,14 +764,14 @@ export function ProductDetails({
           <button
             type="button"
             className="btn btn-square btn-outline btn-accent size-12 rounded-full aria-pressed:bg-accent/10 aria-pressed:text-accent"
-            disabled={unavailable}
+            disabled={unavailable || selectionsPending}
             aria-label={catalog(
               favorite
                 ? 'productActions.favoriteSelected'
                 : 'productActions.favorite',
             )}
             aria-pressed={favorite}
-            onClick={() => setFavorite((previous) => !previous)}
+            onClick={() => toggle('favorite', selection)}
           >
             <Heart
               size={20}

@@ -28,7 +28,11 @@ type Category = { id: string; slug: string; nameFa: string; nameEn: string };
 type Props = {
   filters: ReturnType<typeof parseProductFilters>;
   categories: Category[];
-  products: (ProductInput & { coverPath: string | null })[];
+  products: (ProductInput & {
+    coverPath: string | null;
+    pendingReviewCount: number;
+    pendingQuestionCount: number;
+  })[];
   total?: number;
   loading?: boolean;
   page: number;
@@ -45,6 +49,7 @@ export function AdminProducts({
   loading = false,
 }: Props) {
   const t = useTranslations('adminProducts');
+  const productText = useTranslations('productDetails');
   const locale = useLocale();
   const format = useFormatter();
   const router = useRouter();
@@ -201,7 +206,7 @@ export function AdminProducts({
         <Table
           aria-label={t('heading')}
           aria-hidden={skeleton || undefined}
-          className="min-w-[52rem]"
+          className="min-w-[59rem]"
         >
           <TableHeader>
             <TableRow>
@@ -211,6 +216,7 @@ export function AdminProducts({
               <TableHead>{t('category')}</TableHead>
               <TableHead>{t('status')}</TableHead>
               <TableHead>{t('price')}</TableHead>
+              <TableHead>{t('rating')}</TableHead>
               <TableHead>{t('stock')}</TableHead>
               <TableHead>{t('variants')}</TableHead>
               <TableHead className="w-28">{t('productOperations')}</TableHead>
@@ -235,13 +241,18 @@ export function AdminProducts({
                           </div>
                         </div>
                       </th>
-                      {['category', 'status', 'price', 'stock', 'variants'].map(
-                        (column) => (
-                          <TableCell key={column}>
-                            <span className="skeleton block h-5 w-16 max-w-full" />
-                          </TableCell>
-                        ),
-                      )}
+                      {[
+                        'category',
+                        'status',
+                        'price',
+                        'rating',
+                        'stock',
+                        'variants',
+                      ].map((column) => (
+                        <TableCell key={column}>
+                          <span className="skeleton block h-5 w-16 max-w-full" />
+                        </TableCell>
+                      ))}
                       <TableCell>
                         <div className="flex gap-2">
                           <span className="skeleton size-8 rounded-field" />
@@ -290,6 +301,26 @@ export function AdminProducts({
                             >
                               {product.slug}
                             </span>
+                            {product.pendingReviewCount > 0 && (
+                              <Link
+                                href={`/${locale}/admin/products/${product.id}#customer-reviews`}
+                                className="link link-primary mt-1 block text-xs font-medium"
+                              >
+                                {t('pendingReviews', {
+                                  count: product.pendingReviewCount,
+                                })}
+                              </Link>
+                            )}
+                            {product.pendingQuestionCount > 0 && (
+                              <Link
+                                href={`/${locale}/admin/products/${product.id}#product-questions`}
+                                className="link link-primary mt-1 block text-xs font-medium"
+                              >
+                                {t('pendingQuestions', {
+                                  count: product.pendingQuestionCount,
+                                })}
+                              </Link>
+                            )}
                           </div>
                         </div>
                       </th>
@@ -312,6 +343,26 @@ export function AdminProducts({
                             <span className="text-xs text-base-content/60">
                               {t('irr')}
                             </span>
+                          </>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {product.rating == null ? (
+                          <span className="text-xs text-base-content/65">
+                            {productText('noRating')}
+                          </span>
+                        ) : (
+                          <>
+                            <bdi className="font-semibold tabular-nums">
+                              {format.number(product.rating, {
+                                maximumFractionDigits: 2,
+                              })}
+                            </bdi>
+                            {product.ratingIsSample && (
+                              <span className="mt-1 block text-xs text-base-content/65">
+                                {productText('sampleRating')}
+                              </span>
+                            )}
                           </>
                         )}
                       </TableCell>

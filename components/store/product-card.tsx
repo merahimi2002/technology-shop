@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { ProductCardActions } from './product-card-actions';
 import { SoldOutStamp } from './sold-out-stamp';
+import type { StorefrontSelection } from './storefront-selections';
 
 const categoryLights: Record<string, string> = {
   'tech-accessories': 'var(--color-info)',
@@ -25,6 +26,8 @@ type ProductCardProps = {
   rating?: { value: string; label: string };
   currency: string;
   soldOutLabel?: string;
+  allowSoldOutLink?: boolean;
+  cartVariant?: Pick<StorefrontSelection, 'variant' | 'image'>;
 };
 
 export function ProductCard({
@@ -39,6 +42,8 @@ export function ProductCard({
   rating,
   currency,
   soldOutLabel,
+  allowSoldOutLink,
+  cartVariant,
 }: ProductCardProps) {
   const light = Object.hasOwn(categoryLights, categorySlug)
     ? categoryLights[categorySlug]
@@ -49,7 +54,7 @@ export function ProductCard({
       style={{ '--product-light': light } as CSSProperties}
       className={`card relative h-full overflow-hidden rounded-3xl border border-base-300 text-base-content shadow-lg shadow-base-content/8 dark:border-white/10 dark:text-white dark:shadow-black/25 ${soldOutLabel ? '' : 'group/card motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1'}`}
     >
-      {!soldOutLabel && (
+      {(!soldOutLabel || allowSoldOutLink) && (
         <Link
           href={href}
           className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
@@ -128,7 +133,11 @@ export function ProductCard({
           )}
         </div>
       </div>
-      <ProductCardActions soldOut={Boolean(soldOutLabel)} />
+      <ProductCardActions
+        product={{ href, name, image }}
+        cartVariant={cartVariant}
+        soldOut={Boolean(soldOutLabel)}
+      />
       {soldOutLabel && (
         <div className="pointer-events-none absolute inset-x-0 top-0 grid aspect-[5/4] place-items-center px-5">
           <SoldOutStamp label={soldOutLabel} />
@@ -138,14 +147,4 @@ export function ProductCard({
   );
 }
 
-export function formatProductPrice(rials: bigint, locale: string) {
-  const format = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en');
-  const conversionRate = BigInt(10);
-  const tomans = format.format(rials / conversionRate);
-  const fraction = rials % conversionRate;
-  if (fraction === BigInt(0)) return tomans;
-  const decimal =
-    format.formatToParts(1.1).find((part) => part.type === 'decimal')?.value ??
-    '.';
-  return tomans + decimal + format.format(fraction);
-}
+export { formatProductPrice } from '@/lib/product-price';

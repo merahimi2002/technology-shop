@@ -36,6 +36,12 @@ export default async function Page({
     include: {
       variants: { orderBy: { createdAt: 'asc' } },
       images: { orderBy: { position: 'asc' }, take: 1, select: { path: true } },
+      _count: {
+        select: {
+          reviews: { where: { approvedAt: null, rejectedAt: null } },
+          questions: { where: { approvedAt: null, rejectedAt: null } },
+        },
+      },
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     skip: (page - 1) * filters.pageSize,
@@ -48,8 +54,11 @@ export default async function Page({
       total={total}
       page={page}
       pages={pages}
-      products={products.map(({ images, ...p }) => ({
+      products={products.map(({ images, _count, ...p }) => ({
         ...p,
+        pendingReviewCount: _count.reviews,
+        pendingQuestionCount: _count.questions,
+        rating: p.rating?.toNumber() ?? null,
         updatedAt: p.updatedAt.toISOString(),
         createdAt: undefined,
         coverPath: images[0]?.path ?? null,
@@ -59,6 +68,7 @@ export default async function Page({
           nameFa: v.nameFa,
           nameEn: v.nameEn,
           price: v.price.toString(),
+          originalPrice: v.originalPrice?.toString() ?? null,
           stock: v.stock,
           isActive: v.isActive,
         })),

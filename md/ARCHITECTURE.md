@@ -8,7 +8,19 @@ This document describes the application structure, component responsibilities, i
 
 Published product details read bilingual feature lists from the product and optional bilingual color labels, a swatch, a cover path, and alternate image paths from its active variants. The storefront uses variant images only when they belong to the product’s saved gallery. Models use the existing localized variant names.
 
-The storefront product detail route at `/[locale]/products/[slug]` requires an active product with at least one active variant in stock. It loads ordered gallery images and active variants and initially selects the lowest-priced available variant. Models are grouped by their bilingual names, and a model can have multiple colors. A photo assigned to a single variant selects that variant when opened in the gallery. The bag and wishlist controls store their selected states locally and are disabled for unavailable variants. The related section uses up to four other active, in-stock products from the same category. The review section uses the empty state while review data is unavailable.
+The product information tabs use the catalog description and feature list for the current locale. The editor accepts separate specification names and values in each language and stores the pair in the existing catalog array. The storefront also reads older colon-delimited rows. Plain feature text appears as highlights and fills the table only when the product has no named specifications.
+
+Signed-in customers can submit one review per active product with a score from 1 to 5. The database enforces uniqueness per account and product. Reviews and questions start pending. Admins and owners can approve, reject, or return them to pending from the product editor. The product list links to pending submissions. Only approved reviews contribute to the customer average. The product editor selects automatic (customer average with manual fallback), customer average only, or manual rating only. Sample ratings remain in the editor.
+
+The public review and question avatar routes serve the uploaded WebP only for approved entries on active products and enabled accounts. Review moderation uses the existing authenticated admin avatar route.
+
+New reviews store a required title of up to 120 characters. Reviews saved before titles were introduced still display with their existing text.
+
+The Questions tab accepts a title, question text, and optional additional details from signed-in customers. Questions are stored separately from reviews and do not affect ratings. A saved store answer is public when its question is approved. Clearing the answer field and saving removes the public answer.
+
+The storefront product detail route at `/[locale]/products/[slug]` requires an active product with at least one active variant. By default an in-stock variant is required, and the product editor can keep the page accessible when every variant is sold out. It initially selects the lowest-priced available variant, or the lowest-priced active variant if sold out. Purchase controls remain disabled for unavailable variants. An optional original price must exceed the current price. The storefront derives the discount from the two prices and checkout continues to use the current price.
+
+Recommendations default to up to four active, in-stock products from the same category. Manual recommendations are saved in order, can include products from other categories, and display only products with an accessible storefront page. An empty manual list hides the section.
 
 The public image route `/api/products/images/[path]` reads WebP objects from the private `product-images` bucket only for saved images of active products. The product page reads the published catalog directly. The old development preview routes and their local gallery assets were removed.
 
