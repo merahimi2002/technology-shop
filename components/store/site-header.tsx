@@ -46,7 +46,7 @@ import { useStorefrontSelections } from './storefront-selections';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { useRouter } from 'next/navigation';
 
-const favoritePreviewLimit = 3;
+const selectionPreviewLimit = 3;
 
 const actionButtonClass =
   'btn btn-ghost btn-circle h-8 min-h-8 w-8 border-0 bg-base-content/7 p-0 shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[conic-gradient(from_90deg,var(--color-primary)_0%,var(--color-secondary)_50%,var(--color-primary)_100%)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-primary-content';
@@ -679,13 +679,13 @@ export function SiteHeader({
           {selections.favorite.length ? (
             <StorefrontSelectionList
               collection="favorite"
-              limit={favoritePreviewLimit}
+              limit={selectionPreviewLimit}
               onNavigate={() => wishlistDialog.current?.close()}
             />
           ) : (
             <p className="mt-4">{t('wishlist.empty')}</p>
           )}
-          {selections.favorite.length > favoritePreviewLimit && (
+          {selections.favorite.length > selectionPreviewLimit && (
             <div className="flex items-center justify-between gap-3 border-t border-base-300 py-3">
               <span
                 aria-hidden="true"
@@ -715,13 +715,28 @@ export function SiteHeader({
           {selections.compare.length ? (
             <StorefrontSelectionList
               collection="compare"
+              limit={selectionPreviewLimit}
               onNavigate={() => comparisonDialog.current?.close()}
             />
           ) : (
             <p className="mt-4">{t('comparison.empty')}</p>
           )}
           {selections.compare.length > 0 && (
-            <div className="mt-4 flex justify-end">
+            <div
+              className={
+                selections.compare.length > selectionPreviewLimit
+                  ? 'flex items-center justify-between gap-3 border-t border-base-300 py-3'
+                  : 'mt-4 flex justify-end'
+              }
+            >
+              {selections.compare.length > selectionPreviewLimit && (
+                <span
+                  aria-hidden="true"
+                  className="rounded-box grid size-12 shrink-0 place-items-center bg-base-200 text-base-content/60"
+                >
+                  <Ellipsis size={24} />
+                </span>
+              )}
               {selections.compare.length >= minimumComparisonProducts ? (
                 <GradientButton
                   href={`/${locale}/compare`}

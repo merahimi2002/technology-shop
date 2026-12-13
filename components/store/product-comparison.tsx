@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, LayoutGrid, Trash2 } from 'lucide-react';
+import { Eye, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -376,15 +376,6 @@ export function ProductComparison() {
             </p>
           </div>
         )}
-        <div className="mt-4 flex justify-end">
-          <Link
-            href={`/${locale}/products`}
-            className="btn btn-primary btn-soft rounded-full"
-          >
-            <LayoutGrid size={18} aria-hidden="true" />
-            {t('navigation.allProducts')}
-          </Link>
-        </div>
       </section>
     </>
   );
