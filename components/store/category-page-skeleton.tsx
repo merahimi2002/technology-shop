@@ -35,7 +35,7 @@ export function CategoryPageSkeleton() {
     >
       <span className="sr-only">{t('loadingCategory')}</span>
       <div aria-hidden="true">
-        <div className="relative overflow-hidden rounded-box bg-base-100">
+        <div className="relative mx-auto w-[calc(100%_-_64px)] overflow-hidden rounded-box bg-base-100 [@media(max-width:1023px)]:w-[calc(100%_-_40px)]">
           <div className="skeleton aspect-[3/1] w-full rounded-none" />
           <div className="absolute inset-x-5 bottom-28 space-y-3 sm:inset-x-8 lg:inset-x-10 lg:bottom-8">
             <div className="skeleton h-4 w-20 bg-base-content/10" />
@@ -47,7 +47,7 @@ export function CategoryPageSkeleton() {
             <div className="skeleton h-4 w-3/5" />
           </div>
         </div>
-        <div className="mt-8">
+        <div className="mx-auto mt-6 max-w-[90rem] px-5 pb-16 sm:px-8 lg:mt-8 lg:px-16 lg:pb-24">
           <CategoryProductsSkeleton embedded />
         </div>
       </div>

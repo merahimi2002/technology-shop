@@ -15,9 +15,9 @@ import {
 } from '@/components/store/storefront-loading';
 import productEntry from '@/components/store/product-entry.module.css';
 import {
-  formatProductPrice,
-  ProductCard,
-} from '@/components/store/product-card';
+  CatalogProductCard,
+  catalogProductCardSelect,
+} from '@/components/store/catalog-product-card';
 import { Title } from '@/components/title';
 import { getDb } from '@/lib/db';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
@@ -67,32 +67,37 @@ async function CategoryContent({ params, searchParams }: CategoryPageProps) {
 
   return (
     <StorefrontReady>
-      {bannerKey ? (
-        <CategoryBanner
-          locale={locale}
-          title={title}
-          label={messages.navigation.categories}
-          description={messages.categories.bannerDescriptions[bannerKey]}
-          image={categoryBanners[bannerKey]}
-          homeHref={`/${locale}`}
-          homeLabel={messages.brand.homeLabel}
-          breadcrumbsLabel={messages.categories.breadcrumbs}
-          brandLabel={messages.brand.name}
-        />
-      ) : (
-        <>
-          <Link
-            href={`/${locale}`}
-            className={`link link-hover text-sm text-secondary ${productEntry.enter}`}
-          >
-            {messages.brand.homeLabel}
-          </Link>
-          <Title as="h1" delay={0.075} className="mt-3">
-            {title}
-          </Title>
-        </>
-      )}
-      <div className="mt-8">
+      <div className="mx-auto w-[calc(100%_-_64px)] [@media(max-width:1023px)]:w-[calc(100%_-_40px)]">
+        {bannerKey ? (
+          <CategoryBanner
+            locale={locale}
+            title={title}
+            label={messages.navigation.categories}
+            description={messages.categories.bannerDescriptions[bannerKey]}
+            image={categoryBanners[bannerKey]}
+            homeHref={`/${locale}`}
+            homeLabel={messages.brand.homeLabel}
+            breadcrumbsLabel={messages.categories.breadcrumbs}
+            brandLabel={messages.brand.name}
+          />
+        ) : (
+          <>
+            <Link
+              href={`/${locale}`}
+              className={`link link-hover text-sm text-secondary ${productEntry.enter}`}
+            >
+              {messages.brand.homeLabel}
+            </Link>
+            <Title as="h1" delay={0.075} className="mt-3">
+              {title}
+            </Title>
+          </>
+        )}
+      </div>
+      <section
+        aria-label={title}
+        className="mx-auto mt-6 max-w-[90rem] px-5 pb-16 text-start sm:px-8 lg:mt-8 lg:px-16 lg:pb-24"
+      >
         <StorefrontLoading
           key={typeof page === 'string' ? page : '1'}
           fallback={<CategoryProductsSkeleton />}
@@ -109,7 +114,7 @@ async function CategoryContent({ params, searchParams }: CategoryPageProps) {
             />
           </Suspense>
         </StorefrontLoading>
-      </div>
+      </section>
     </StorefrontReady>
   );
 }
@@ -140,66 +145,27 @@ async function CategoryProductList({
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     skip: (current - 1) * DEFAULT_PAGE_SIZE,
     take: DEFAULT_PAGE_SIZE,
-    select: {
-      id: true,
-      slug: true,
-      nameFa: true,
-      nameEn: true,
-      descriptionFa: true,
-      descriptionEn: true,
-      images: { orderBy: { position: 'asc' }, take: 1, select: { path: true } },
-      variants: {
-        where: { isActive: true },
-        orderBy: { price: 'asc' },
-        select: { price: true, stock: true },
-      },
-    },
+    select: catalogProductCardSelect,
   });
 
   return (
     <StorefrontReady>
       {products.length ? (
         <ul className={productCardGrid}>
-          {products.map((product, index) => {
-            const name = locale === 'fa' ? product.nameFa : product.nameEn;
-            const description =
-              locale === 'fa' ? product.descriptionFa : product.descriptionEn;
-            const path = product.images[0]?.path;
-            const inStock = product.variants.find(({ stock }) => stock > 0);
-            const variant = inStock ?? product.variants[0];
-            return (
-              <li
-                key={product.id}
-                className={`min-w-0 ${productEntry.enter}`}
-                style={{ transitionDelay: `${Math.min(index, 5) * 55}ms` }}
-              >
-                <ProductCard
-                  href={`/${locale}/products/${encodeURIComponent(product.slug)}`}
-                  name={name}
-                  category={categoryName}
-                  categorySlug={slug}
-                  description={description}
-                  image={
-                    path
-                      ? `/api/products/images/${encodeURIComponent(path)}`
-                      : null
-                  }
-                  price={
-                    variant
-                      ? formatProductPrice(
-                          BigInt(variant.price.toFixed(0)),
-                          locale,
-                        )
-                      : undefined
-                  }
-                  currency={messages.categories.productToman}
-                  soldOutLabel={
-                    inStock ? undefined : messages.categories.productOutOfStock
-                  }
-                />
-              </li>
-            );
-          })}
+          {products.map((product, index) => (
+            <li
+              key={product.id}
+              className={`min-w-0 ${productEntry.enter}`}
+              style={{ transitionDelay: `${Math.min(index, 5) * 55}ms` }}
+            >
+              <CatalogProductCard
+                product={product}
+                category={categoryName}
+                categorySlug={slug}
+                locale={locale}
+              />
+            </li>
+          ))}
         </ul>
       ) : (
         <p
@@ -227,7 +193,7 @@ export default function CategoryPage(props: CategoryPageProps) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-[calc(100%_-_40px)] flex-1 py-6 outline-none [--storefront-entry-duration:850ms] lg:w-[calc(100%_-_64px)] lg:py-8"
+      className="w-full min-w-0 flex-1 py-6 outline-none [--storefront-entry-duration:850ms] lg:py-8"
     >
       <StorefrontLoading fallback={<CategoryPageSkeleton />} duration={340}>
         <Suspense fallback={null}>
