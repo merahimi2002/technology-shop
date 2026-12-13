@@ -386,7 +386,14 @@ export function SiteHeader({
                 type="button"
                 className={`cart-button ${actionButtonClass}`}
                 onClick={() => cart.current?.showModal()}
-                aria-label={t('cart.emptyLabel')}
+                aria-label={
+                  selections.cart.length
+                    ? t('productSelections.countLabel', {
+                        label: t('cart.title'),
+                        count: selections.cart.length,
+                      })
+                    : t('cart.emptyLabel')
+                }
                 title={t('cart.title')}
               >
                 <ShoppingBag size={18} strokeWidth={1.7} />
@@ -634,20 +641,36 @@ export function SiteHeader({
       <dialog ref={cart} className="modal" aria-labelledby="cart-title">
         <div className="modal-box">
           <DialogHeading id="cart-title" title={t('cart.title')} />
-          <div className="empty-state [&_p]:text-base-content/65 flex items-center flex-col gap-3.5 [padding:36px_10px_20px] text-center [&_h3]:text-lg [&_h3]:font-semibold [&_p]:text-sm [&_p]:leading-[1.8]">
-            <ShoppingBag
-              size={42}
-              strokeWidth={1.3}
-              className="text-secondary"
-            />
-            <h3>{t('cart.emptyTitle')}</h3>
-            <p>{t('cart.emptyDescription')}</p>
-            <form method="dialog">
-              <button className="btn btn-primary mt-2">
-                {t('common.keepExploring')}
-              </button>
-            </form>
-          </div>
+          {selections.cart.length ? (
+            <>
+              <StorefrontSelectionList
+                collection="cart"
+                onNavigate={() => cart.current?.close()}
+                limit={selectionPreviewLimit}
+              />
+              <SelectionOverflow
+                overflow={selections.cart.length > selectionPreviewLimit}
+              >
+                <GradientButton
+                  href={`/${locale}/cart`}
+                  icon={<ShoppingBag />}
+                  onNavigate={() => cart.current?.close()}
+                >
+                  {t('cart.viewAll')}
+                </GradientButton>
+              </SelectionOverflow>
+            </>
+          ) : (
+            <div className="empty-state [&_p]:text-base-content/65 flex items-center flex-col gap-3.5 [padding:36px_10px_20px] text-center [&_h3]:text-lg [&_h3]:font-semibold [&_p]:text-sm [&_p]:leading-[1.8]">
+              <ShoppingBag
+                size={38}
+                strokeWidth={1.3}
+                className="text-primary"
+                aria-hidden="true"
+              />
+              <p>{t('cart.emptyDescription')}</p>
+            </div>
+          )}
         </div>
         <Backdrop />
       </dialog>
@@ -758,6 +781,34 @@ export function SiteHeader({
         <Backdrop />
       </dialog>
     </>
+  );
+}
+
+function SelectionOverflow({
+  children,
+  overflow = true,
+}: {
+  children: React.ReactNode;
+  overflow?: boolean;
+}) {
+  return (
+    <div
+      className={
+        overflow
+          ? 'flex items-center justify-between gap-3 border-t border-base-300 py-3'
+          : 'mt-4 flex justify-end'
+      }
+    >
+      {overflow && (
+        <span
+          aria-hidden="true"
+          className="rounded-box grid size-12 shrink-0 place-items-center bg-base-200 text-base-content/60"
+        >
+          <Ellipsis size={24} />
+        </span>
+      )}
+      {children}
+    </div>
   );
 }
 
