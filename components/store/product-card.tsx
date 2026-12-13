@@ -22,6 +22,7 @@ type ProductCardProps = {
   description: string;
   image?: string | null;
   price?: string;
+  originalPrice?: string;
   discount?: string;
   rating?: { value: string; label: string };
   currency: string;
@@ -38,6 +39,7 @@ export function ProductCard({
   description,
   image,
   price,
+  originalPrice,
   discount,
   rating,
   currency,
@@ -109,14 +111,21 @@ export function ProductCard({
           {(price || rating) && (
             <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-3">
               {price && (
-                <p className="flex min-w-0 grow-0 flex-wrap items-center gap-x-1.5 text-primary">
-                  <bdi className="text-xl leading-none font-extrabold wrap-anywhere tabular-nums">
-                    {price}
-                  </bdi>
-                  <span className="text-xs leading-none font-medium">
-                    {currency}
-                  </span>
-                </p>
+                <div className="min-w-0 space-y-1">
+                  {originalPrice && (
+                    <del className="block text-xs font-medium text-base-content/65 tabular-nums dark:text-white/65">
+                      <bdi>{originalPrice}</bdi> {currency}
+                    </del>
+                  )}
+                  <p className="flex min-w-0 grow-0 flex-wrap items-center gap-x-1.5 text-primary">
+                    <bdi className="text-xl leading-none font-extrabold wrap-anywhere tabular-nums">
+                      {price}
+                    </bdi>
+                    <span className="text-xs leading-none font-medium">
+                      {currency}
+                    </span>
+                  </p>
+                </div>
               )}
               {rating && (
                 <span className="ms-auto inline-flex items-center gap-1 text-sm leading-none font-bold tabular-nums">

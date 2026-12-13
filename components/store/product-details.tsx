@@ -595,23 +595,25 @@ export function ProductDetails({
           aria-live="polite"
         >
           {variant && (
-            <p className="flex flex-wrap items-center gap-1.5 text-primary">
-              <bdi
-                key={variant.price}
-                className={`text-2xl leading-none font-extrabold tabular-nums sm:text-3xl ${variantTextTransition}`}
-              >
-                {variant.price}
-              </bdi>
-              <span className="text-sm font-medium">{currency}</span>
+            <div className="space-y-1">
               {variant.originalPrice && (
-                <span className="ms-2 text-sm text-base-content/65">
+                <p className="text-sm text-base-content/65">
                   <span className="sr-only">{t('originalPrice')}</span>
                   <del>
                     <bdi>{variant.originalPrice}</bdi> {currency}
                   </del>
-                </span>
+                </p>
               )}
-            </p>
+              <p className="flex flex-wrap items-center gap-1.5 text-primary">
+                <bdi
+                  key={variant.price}
+                  className={`text-2xl leading-none font-extrabold tabular-nums sm:text-3xl ${variantTextTransition}`}
+                >
+                  {variant.price}
+                </bdi>
+                <span className="text-sm font-medium">{currency}</span>
+              </p>
+            </div>
           )}
         </div>
         {colorVariants.length > 0 && (

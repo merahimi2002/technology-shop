@@ -76,13 +76,12 @@ export function getCatalogProductCardProps({
   const path = product.images[0]?.path;
   const inStock = product.variants.find(({ stock }) => stock > 0);
   const variant = inStock ?? product.variants[0];
-  const discount = variant?.originalPrice
-    ? formatProductDiscount(
-        BigInt(variant.price.toFixed(0)),
-        BigInt(variant.originalPrice.toFixed(0)),
-        locale,
-      )
+  const price = variant ? BigInt(variant.price.toFixed(0)) : undefined;
+  const originalPrice = variant?.originalPrice
+    ? BigInt(variant.originalPrice.toFixed(0))
     : undefined;
+  const hasDiscount =
+    price !== undefined && originalPrice !== undefined && originalPrice > price;
 
   return {
     href: `/${locale}/products/${encodeURIComponent(product.slug)}`,
@@ -91,11 +90,14 @@ export function getCatalogProductCardProps({
     category,
     categorySlug,
     image: path ? `/api/products/images/${encodeURIComponent(path)}` : null,
-    price: variant
-      ? formatProductPrice(BigInt(variant.price.toFixed(0)), locale)
+    price: price === undefined ? undefined : formatProductPrice(price, locale),
+    originalPrice: hasDiscount
+      ? formatProductPrice(originalPrice, locale)
       : undefined,
     currency: productToman,
-    discount,
+    discount: hasDiscount
+      ? formatProductDiscount(price, originalPrice, locale)
+      : undefined,
     cartVariant: inStock
       ? getCatalogCartVariant(inStock, locale, path)
       : undefined,
