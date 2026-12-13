@@ -1,12 +1,12 @@
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Pagination } from '@/components/pagination';
-import { Title } from '@/components/title';
 import {
   CatalogProductCard,
   catalogProductCardSelect,
 } from '@/components/store/catalog-product-card';
 import { CategoryProductsSkeleton } from '@/components/store/category-page-skeleton';
+import { CategoryBanner } from '@/components/store/category-banner';
 import { productCardGrid } from '@/components/store/product-card-skeleton';
 import productEntry from '@/components/store/product-entry.module.css';
 import {
@@ -17,6 +17,7 @@ import { getDb } from '@/lib/db';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import en from '@/messages/en.json';
 import fa from '@/messages/fa.json';
+import catalogBanner from '@/public/products/laptops-desktops-banner.webp';
 
 type Props = PageProps<'/[locale]/products'>;
 
@@ -89,24 +90,52 @@ async function ProductList({
   );
 }
 
+async function CatalogList({
+  locale,
+  searchParams,
+}: Pick<Props, 'searchParams'> & { locale: string }) {
+  const { page } = await searchParams;
+
+  return (
+    <StorefrontLoading
+      key={typeof page === 'string' ? page : '1'}
+      fallback={<CategoryProductsSkeleton />}
+    >
+      <Suspense fallback={null}>
+        <ProductList locale={locale} page={page} />
+      </Suspense>
+    </StorefrontLoading>
+  );
+}
+
 async function CatalogContent({ params, searchParams }: Props) {
   const { locale } = await params;
-  const { page } = await searchParams;
   const messages = locale === 'fa' ? fa : en;
+  const title = messages.navigation.allProducts;
 
   return (
     <>
-      <Title as="h1" className="mb-6">
-        {messages.navigation.allProducts}
-      </Title>
-      <StorefrontLoading
-        key={typeof page === 'string' ? page : '1'}
-        fallback={<CategoryProductsSkeleton />}
+      <div className="mx-auto w-[calc(100%_-_64px)] [@media(max-width:1023px)]:w-[calc(100%_-_40px)]">
+        <CategoryBanner
+          locale={locale}
+          title={title}
+          label={messages.brand.name}
+          description={messages.latestProducts.catalogBannerDescription}
+          image={catalogBanner}
+          homeHref={`/${locale}`}
+          homeLabel={messages.brand.homeLabel}
+          breadcrumbsLabel={messages.categories.breadcrumbs}
+          brandLabel={messages.brand.name}
+        />
+      </div>
+      <section
+        aria-label={title}
+        className="mx-auto mt-6 max-w-[90rem] px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:mt-8 lg:px-16 lg:pb-24"
       >
-        <Suspense fallback={null}>
-          <ProductList locale={locale} page={page} />
+        <Suspense fallback={<CategoryProductsSkeleton />}>
+          <CatalogList locale={locale} searchParams={searchParams} />
         </Suspense>
-      </StorefrontLoading>
+      </section>
     </>
   );
 }
@@ -116,7 +145,7 @@ export default function CatalogPage(props: Props) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-[calc(100%_-_40px)] flex-1 py-6 outline-none [--storefront-entry-duration:280ms] lg:w-[calc(100%_-_64px)] lg:py-8"
+      className="w-full min-w-0 flex-1 py-6 outline-none lg:py-8"
     >
       <Suspense fallback={<CategoryProductsSkeleton />}>
         <CatalogContent {...props} />

@@ -675,6 +675,7 @@
     "removeProduct": "Remove {name}"
   },
   "latestProducts": {
+    "catalogBannerDescription": "Browse all products and find the right gear for work, play, and everyday use.",
     "title": "Latest products",
     "loading": "Loading latest products…",
     "empty": "No products have been published yet.",

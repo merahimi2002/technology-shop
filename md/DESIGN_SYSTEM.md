@@ -99,7 +99,7 @@ On desktop, hovering over the main photo reveals a local magnification lens. The
 
 ### Storefront product comparison
 
-The comparison link appears on selected product cards and in the header comparison dialog when at least two products are selected. The comparison page uses the shared title and a side-by-side table with product images, prices, availability, and aligned specifications. On narrow screens the table scrolls horizontally while the specification column stays at inline start. The comparison skeleton uses the selected column count and the shared loading frame and entrance motion.
+The comparison link appears in the header comparison dialog when at least two products are selected. The comparison page uses the shared title and a side-by-side table with product images, prices, availability, and aligned specifications. On narrow screens the table scrolls horizontally while the specification column stays at inline start. The comparison skeleton uses the selected column count and the shared loading frame and entrance motion.
 
 ### Storefront categories
 
