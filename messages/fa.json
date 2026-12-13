@@ -652,5 +652,32 @@
     "save": "ذخیره",
     "cancel": "انصراف",
     "noImage": "عکسی موجود نیست"
+  },
+  "comparison": {
+    "title": "مقایسه محصولات",
+    "bannerDescription": "قیمت، موجودی و مشخصات محصولات را کنار هم ببینید.",
+    "empty": "محصولی برای مقایسه وجود ندارد.",
+    "open": "مشاهدهٔ مقایسه",
+    "viewDetails": "مشاهدهٔ جزئیات {name}",
+    "minimum": "برای مقایسهٔ کنار هم، دست‌کم {count, number} محصول را انتخاب کنید.",
+    "loading": "در حال بارگذاری مقایسهٔ محصولات…",
+    "category": "دسته‌بندی",
+    "price": "قیمت",
+    "availability": "موجودی",
+    "inStock": "موجود",
+    "unavailable": "این محصول دیگر در دسترس نیست.",
+    "noValue": "ثبت نشده"
+  },
+  "productSelections": {
+    "model": "مدل: {model}",
+    "color": "رنگ: {color}",
+    "countLabel": "{label}، {count, number} محصول",
+    "removeProduct": "حذف {name}"
+  },
+  "latestProducts": {
+    "title": "جدیدترین محصولات",
+    "loading": "در حال بارگیری جدیدترین محصولات…",
+    "empty": "هنوز محصولی منتشر نشده است.",
+    "unavailable": "محصولات موقتاً در دسترس نیستند."
   }
 }

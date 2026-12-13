@@ -26,12 +26,17 @@ export function TableViewport({
   );
 }
 
-export function Table({ className, ...props }: ComponentProps<'table'>) {
+export function Table({
+  className,
+  pinColumns = true,
+  ...props
+}: ComponentProps<'table'> & { pinColumns?: boolean }) {
   return (
     <table
       {...props}
       className={cn(
-        'table table-pin-cols table-fixed w-full text-start max-md:min-w-[40rem] [&_tbody_:is(th,td)]:border-base-content/8 [&_tbody_:is(th,td)]:py-5 [&_tbody_th]:text-start',
+        'table table-fixed w-full text-start max-md:min-w-[40rem] [&_tbody_:is(th,td)]:border-base-content/8 [&_tbody_:is(th,td)]:py-5 [&_tbody_th]:text-start',
+        pinColumns && 'table-pin-cols',
         className,
       )}
     />

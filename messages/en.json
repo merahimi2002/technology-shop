@@ -652,5 +652,32 @@
     "save": "Save",
     "cancel": "Cancel",
     "noImage": "No image available"
+  },
+  "comparison": {
+    "title": "Product comparison",
+    "bannerDescription": "See prices, availability, and specifications side by side.",
+    "empty": "There are no products to compare.",
+    "open": "View comparison",
+    "viewDetails": "View details for {name}",
+    "minimum": "Select at least {count, number} products to compare them side by side.",
+    "loading": "Loading product comparison…",
+    "category": "Category",
+    "price": "Price",
+    "availability": "Availability",
+    "inStock": "In stock",
+    "unavailable": "This product is no longer available.",
+    "noValue": "Unspecified"
+  },
+  "productSelections": {
+    "model": "Model: {model}",
+    "color": "Color: {color}",
+    "countLabel": "{label}, {count, plural, one {# product} other {# products}}",
+    "removeProduct": "Remove {name}"
+  },
+  "latestProducts": {
+    "title": "Latest products",
+    "loading": "Loading latest products…",
+    "empty": "No products have been published yet.",
+    "unavailable": "Products are temporarily unavailable."
   }
 }

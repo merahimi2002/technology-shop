@@ -33,11 +33,15 @@ import { ModalCloseButton } from '@/components/modal-close-button';
 import { AccountAvatar } from '@/components/store/account-avatar';
 import { AccountRoleBadge } from '@/components/store/account-role-badge';
 import { canAccessAdmin } from '@/lib/auth/admin-access';
+import { minimumComparisonProducts } from '@/lib/product-comparison';
 import { GradientButton } from '@/components/gradient-button';
 import { Logo } from '@/components/logo';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { TbScale, TbScaleFilled } from 'react-icons/tb';
+import { StorefrontSelectionList } from './storefront-selection-list';
+import { useStorefrontSelections } from './storefront-selections';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { useRouter } from 'next/navigation';
 
@@ -143,6 +147,9 @@ export function SiteHeader({
 }) {
   const locale = useLocale();
   const t = useTranslations();
+  const { selections } = useStorefrontSelections();
+  const comparisonDialog = useRef<HTMLDialogElement>(null);
+  const CompareIcon = selections.compare.length ? TbScaleFilled : TbScale;
   const skeletonPreview = useSkeletonPreview();
   const { data: session, status } = useSession();
   const accountUser =
@@ -379,6 +386,18 @@ export function SiteHeader({
                 title={t('cart.title')}
               >
                 <ShoppingBag size={18} strokeWidth={1.7} />
+              </button>
+              <button
+                type="button"
+                className={`compare-button ${actionButtonClass}`}
+                aria-label={t('productSelections.countLabel', {
+                  label: t('comparison.title'),
+                  count: selections.compare.length,
+                })}
+                title={t('comparison.title')}
+                onClick={() => comparisonDialog.current?.showModal()}
+              >
+                <CompareIcon size={19} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -645,6 +664,43 @@ export function SiteHeader({
             <Search size={38} strokeWidth={1.3} className="text-secondary" />
             <p>{result.detail}</p>
           </div>
+        </div>
+        <Backdrop />
+      </dialog>
+      <dialog
+        ref={comparisonDialog}
+        className="modal"
+        aria-labelledby="comparison-title"
+      >
+        <div className="modal-box">
+          <DialogHeading id="comparison-title" title={t('comparison.title')} />
+          {selections.compare.length ? (
+            <StorefrontSelectionList
+              collection="compare"
+              onNavigate={() => comparisonDialog.current?.close()}
+            />
+          ) : (
+            <p className="mt-4">{t('comparison.empty')}</p>
+          )}
+          {selections.compare.length > 0 && (
+            <div className="mt-4 flex justify-end">
+              {selections.compare.length >= minimumComparisonProducts ? (
+                <GradientButton
+                  href={`/${locale}/compare`}
+                  icon={<TbScale />}
+                  onNavigate={() => comparisonDialog.current?.close()}
+                >
+                  {t('comparison.open')}
+                </GradientButton>
+              ) : (
+                <p className="text-sm text-base-content/70">
+                  {t('comparison.minimum', {
+                    count: minimumComparisonProducts,
+                  })}
+                </p>
+              )}
+            </div>
+          )}
         </div>
         <Backdrop />
       </dialog>

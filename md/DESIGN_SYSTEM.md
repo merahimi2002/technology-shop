@@ -44,6 +44,8 @@ This document describes the current implementation; earlier experiments have bee
 
 ### Core rules
 
+Start every storefront page with a banner as the first section of the main content. Reuse the shared storefront banner and Title, and align both edges of the banner with the storefront menu. Give each following section its own centered container with responsive gutters through the final section.
+
 - In category forms, place the image input below the name fields. Do not show generic notes about asterisks or automatic unique-name generation; keep behavior in documentation. Shared errors use content-fit `w-fit` and `max-w-full`, not a full-width bar; long text wraps inside the same container.
 - Names shown in lists depend only on the current locale: Persian uses `nameFa` and English uses `nameEn`. Do not show the other-language name below it or in a duplicate column. Keep both name inputs in admin forms for bilingual content.
 - Mark required fields with `RequiredFieldLabel` and a primary-colored asterisk, and use the native `required` attribute. In categories, Persian name, English name, and unique name are required; image is optional. In products, names, unique name, category, status, and each variant's name/code/price/stock are required; descriptions are optional.
@@ -94,6 +96,10 @@ The gallery includes images for all available color options. Selecting a variant
 The gallery shows additional views below the main image and highlights the selected thumbnail. The initial catalog photos were sourced from [Logitech mouse](https://www.logitech.com/en-us/shop/p/mx-master-3s.910-006556), [Logitech keyboard](https://www.logitech.com/en-us/shop/p/mx-keys-s.920-011558), [iSpot](https://ispot.sk/produkt/apple-airpods-max-usb-c-midnight/), [El Corte Inglés](https://www.elcorteingles.es/electronica/A52961956-auriculares-de-diadema-apple-airpods-max-2024-usb-c/), [iDevice](https://www.idevice.ru/catalog/apple/apple-air-pods/airpods-max-usb-c-2024/naushniki-apple-airpods-max-usb-c-2024-midnight), [MTA](https://mta.ua/ru/plansheti/827280-planshet-samsung-galaxy-x510-tab-s9-fe-wifi-6-128gb-gray), [Bechtle](https://www.bechtle.com/de-en/shop/samsung-galaxy-tab-s9-fe-128gb-grey--4758331--p), [Nintendo](https://www.nintendo.com/us/store/products/nintendo-switch-oled-model-white-set/), and [LDLC](https://www.ldlc.com/en/product/PB00536713.html).
 
 On desktop, hovering over the main photo reveals a local magnification lens. The zoom dialog fits the photo without internal padding. Its soft-error close button and soft-primary arrows sit outside the photo. The left arrow advances and the right arrow goes back. At either end, the unavailable arrow is visibly dimmed. On touchscreens, the photo follows a horizontal swipe into the next or previous photo. The image and frame size ease between photos.
+
+### Storefront product comparison
+
+The comparison link appears on selected product cards and in the header comparison dialog when at least two products are selected. The comparison page uses the shared title and a side-by-side table with product images, prices, availability, and aligned specifications. On narrow screens the table scrolls horizontally while the specification column stays at inline start. The comparison skeleton uses the selected column count and the shared loading frame and entrance motion.
 
 ### Storefront categories
 

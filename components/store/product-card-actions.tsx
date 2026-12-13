@@ -1,12 +1,15 @@
 'use client';
 
 import { Heart } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { PiShoppingCartFill, PiShoppingCartLight } from 'react-icons/pi';
 import { TbScale, TbScaleFilled } from 'react-icons/tb';
+import { GradientButton } from '@/components/gradient-button';
+import { minimumComparisonProducts } from '@/lib/product-comparison';
 import { cn } from '@/lib/utils';
 import {
   selectionKey,
+  selectionPath,
   useStorefrontSelections,
   type StorefrontSelection,
 } from './storefront-selections';
@@ -26,6 +29,29 @@ const controls = [
   },
   { key: 'favorite', Icon: Heart, SelectedIcon: Heart, color: 'text-error' },
 ] as const;
+
+export function ProductCardComparisonLink({ href }: { href: string }) {
+  const locale = useLocale();
+  const t = useTranslations('comparison');
+  const {
+    selections: { compare },
+  } = useStorefrontSelections();
+  const selected = compare.some(
+    ({ href: selectedHref }) =>
+      selectionPath(selectedHref) === selectionPath(href),
+  );
+  if (!selected || compare.length < minimumComparisonProducts) return null;
+
+  return (
+    <GradientButton
+      href={`/${locale}/compare`}
+      className="z-20 mt-1 self-start"
+      icon={<TbScale />}
+    >
+      {t('open')}
+    </GradientButton>
+  );
+}
 
 export function ProductCardActions({
   product,

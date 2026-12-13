@@ -2,7 +2,10 @@ import type { CSSProperties } from 'react';
 import { Star } from 'lucide-react';
 import Link from 'next/link';
 import { ImagePreview } from '@/components/ui/image-preview';
-import { ProductCardActions } from './product-card-actions';
+import {
+  ProductCardActions,
+  ProductCardComparisonLink,
+} from './product-card-actions';
 import { SoldOutStamp } from './sold-out-stamp';
 import type { StorefrontSelection } from './storefront-selections';
 
@@ -131,6 +134,7 @@ export function ProductCard({
               )}
             </div>
           )}
+          <ProductCardComparisonLink href={href} />
         </div>
       </div>
       <ProductCardActions

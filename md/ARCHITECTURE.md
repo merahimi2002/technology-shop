@@ -147,6 +147,8 @@ Site users are the first admin area. Prisma returns the list with name/email sea
 
 ## Navigation and shell
 
+The comparison page at `/[locale]/compare` uses that same selection list. With two or more selections it fetches current public catalog data in the requested language, keeps the selection order, and aligns named specifications across products. Removing a product updates the shared comparison list. Going below two selections replaces the table with guidance for adding products.
+
 The shared frame for users and theme settings is `components/admin/admin-page-frame.tsx`; their layouts install it. Heading, subtitle, and static description are outside the data-loading boundary. Suspense swaps only the content below the header between skeleton and data. Filter, sorting, and pagination updates do not remount the header. Motion rules and reserved space are documented in the [admin panel design](DESIGN_SYSTEM.md#admin-panel).
 
 Admin sidebar items are defined as a tree. An item with children controls a group and has no page destination; only leaf items are links. The legacy `/[locale]/admin/settings` route redirects to `/[locale]/admin/settings/theme`, and the standalone settings view was removed. Access checks remain on the theme destination.
