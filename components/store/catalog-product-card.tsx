@@ -58,7 +58,7 @@ export const catalogProductCardSelect = {
   },
 } satisfies Prisma.ProductSelect;
 
-export function CatalogProductCard({
+export function getCatalogProductCardProps({
   product,
   category,
   categorySlug,
@@ -84,26 +84,28 @@ export function CatalogProductCard({
       )
     : undefined;
 
-  return (
-    <ProductCard
-      href={`/${locale}/products/${encodeURIComponent(product.slug)}`}
-      name={isPersian ? product.nameFa : product.nameEn}
-      description={isPersian ? product.descriptionFa : product.descriptionEn}
-      category={category}
-      categorySlug={categorySlug}
-      image={path ? `/api/products/images/${encodeURIComponent(path)}` : null}
-      price={
-        variant
-          ? formatProductPrice(BigInt(variant.price.toFixed(0)), locale)
-          : undefined
-      }
-      currency={productToman}
-      discount={discount}
-      cartVariant={
-        inStock ? getCatalogCartVariant(inStock, locale, path) : undefined
-      }
-      soldOutLabel={inStock ? undefined : productOutOfStock}
-      allowSoldOutLink={product.showWhenOutOfStock && Boolean(variant)}
-    />
-  );
+  return {
+    href: `/${locale}/products/${encodeURIComponent(product.slug)}`,
+    name: isPersian ? product.nameFa : product.nameEn,
+    description: isPersian ? product.descriptionFa : product.descriptionEn,
+    category,
+    categorySlug,
+    image: path ? `/api/products/images/${encodeURIComponent(path)}` : null,
+    price: variant
+      ? formatProductPrice(BigInt(variant.price.toFixed(0)), locale)
+      : undefined,
+    currency: productToman,
+    discount,
+    cartVariant: inStock
+      ? getCatalogCartVariant(inStock, locale, path)
+      : undefined,
+    soldOutLabel: inStock ? undefined : productOutOfStock,
+    allowSoldOutLink: product.showWhenOutOfStock && Boolean(variant),
+  };
+}
+
+export function CatalogProductCard(
+  props: Parameters<typeof getCatalogProductCardProps>[0],
+) {
+  return <ProductCard {...getCatalogProductCardProps(props)} />;
 }

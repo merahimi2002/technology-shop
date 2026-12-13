@@ -18,6 +18,7 @@ import {
 import {
   ArrowUpLeft,
   ChevronDown,
+  Ellipsis,
   UserRound,
   Heart,
   LayoutDashboard,
@@ -44,6 +45,8 @@ import { StorefrontSelectionList } from './storefront-selection-list';
 import { useStorefrontSelections } from './storefront-selections';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { useRouter } from 'next/navigation';
+
+const favoritePreviewLimit = 3;
 
 const actionButtonClass =
   'btn btn-ghost btn-circle h-8 min-h-8 w-8 border-0 bg-base-content/7 p-0 shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[conic-gradient(from_90deg,var(--color-primary)_0%,var(--color-secondary)_50%,var(--color-primary)_100%)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-primary-content';
@@ -148,6 +151,7 @@ export function SiteHeader({
   const locale = useLocale();
   const t = useTranslations();
   const { selections } = useStorefrontSelections();
+  const wishlistDialog = useRef<HTMLDialogElement>(null);
   const comparisonDialog = useRef<HTMLDialogElement>(null);
   const CompareIcon = selections.compare.length ? TbScaleFilled : TbScale;
   const skeletonPreview = useSkeletonPreview();
@@ -402,9 +406,7 @@ export function SiteHeader({
               <button
                 type="button"
                 className={`favorites-button ${actionButtonClass}`}
-                onClick={() =>
-                  showResults(t('wishlist.title'), t('wishlist.empty'))
-                }
+                onClick={() => wishlistDialog.current?.showModal()}
                 aria-label={t('wishlist.title')}
                 title={t('wishlist.title')}
               >
@@ -664,6 +666,42 @@ export function SiteHeader({
             <Search size={38} strokeWidth={1.3} className="text-secondary" />
             <p>{result.detail}</p>
           </div>
+        </div>
+        <Backdrop />
+      </dialog>
+      <dialog
+        ref={wishlistDialog}
+        className="modal"
+        aria-labelledby="wishlist-title"
+      >
+        <div className="modal-box">
+          <DialogHeading id="wishlist-title" title={t('wishlist.title')} />
+          {selections.favorite.length ? (
+            <StorefrontSelectionList
+              collection="favorite"
+              limit={favoritePreviewLimit}
+              onNavigate={() => wishlistDialog.current?.close()}
+            />
+          ) : (
+            <p className="mt-4">{t('wishlist.empty')}</p>
+          )}
+          {selections.favorite.length > favoritePreviewLimit && (
+            <div className="flex items-center justify-between gap-3 border-t border-base-300 py-3">
+              <span
+                aria-hidden="true"
+                className="rounded-box grid size-12 shrink-0 place-items-center bg-base-200 text-base-content/60"
+              >
+                <Ellipsis size={24} />
+              </span>
+              <GradientButton
+                href={`/${locale}/wishlist`}
+                icon={<Heart />}
+                onNavigate={() => wishlistDialog.current?.close()}
+              >
+                {t('wishlist.viewAll')}
+              </GradientButton>
+            </div>
+          )}
         </div>
         <Backdrop />
       </dialog>

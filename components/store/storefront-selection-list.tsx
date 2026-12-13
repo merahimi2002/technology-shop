@@ -13,9 +13,11 @@ import {
 export function StorefrontSelectionList({
   collection,
   onNavigate,
+  limit,
 }: {
   collection: StorefrontCollection;
   onNavigate: () => void;
+  limit?: number;
 }) {
   const { selections, remove } = useStorefrontSelections();
   const locale = useLocale();
@@ -23,7 +25,7 @@ export function StorefrontSelectionList({
 
   return (
     <ul className="mt-4 divide-y divide-base-300">
-      {selections[collection].map(({ href, name, image }) => (
+      {selections[collection].slice(0, limit).map(({ href, name, image }) => (
         <li key={href} className="flex items-center gap-3 py-3">
           <Link
             href={`/${locale}${selectionPath(href)}`}

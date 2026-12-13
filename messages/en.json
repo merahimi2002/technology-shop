@@ -219,6 +219,8 @@
     "related": "You may also like"
   },
   "wishlist": {
+    "viewAll": "View all favorites",
+    "bannerDescription": "Find the products you saved and revisit them any time.",
     "title": "Wishlist",
     "empty": "Your wishlist is empty."
   },
