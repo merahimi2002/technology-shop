@@ -684,6 +684,14 @@
     "unavailable": "این محصول دیگر در دسترس نیست.",
     "noValue": "ثبت نشده"
   },
+  "adminSelections": {
+    "customer": "کاربر",
+    "title": "انتخاب‌های کاربران",
+    "cart": "سبد خرید",
+    "favorite": "علاقه‌مندی‌ها",
+    "compare": "مقایسه",
+    "empty": "هنوز موردی ثبت نشده است."
+  },
   "productSelections": {
     "model": "مدل: {model}",
     "color": "رنگ: {color}",

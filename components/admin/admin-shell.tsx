@@ -9,6 +9,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   ShoppingBag,
+  ListChecks,
   FolderTree,
   Users,
   Settings,
@@ -34,6 +35,7 @@ type SidebarSection = {
     | 'admin.heading'
     | 'adminProducts.heading'
     | 'adminProducts.categories'
+    | 'adminSelections.title'
     | 'siteSettings.title'
     | 'siteSettings.theme';
   Icon: LucideIcon;
@@ -44,6 +46,7 @@ const sections: readonly SidebarSection[] = [
   { path: '', labelKey: 'admin.dashboard', Icon: LayoutDashboard },
   { path: '/users', labelKey: 'admin.heading', Icon: Users },
   { path: '/products', labelKey: 'adminProducts.heading', Icon: ShoppingBag },
+  { path: '/selections', labelKey: 'adminSelections.title', Icon: ListChecks },
   {
     path: '/categories',
     labelKey: 'adminProducts.categories',

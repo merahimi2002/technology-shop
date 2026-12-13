@@ -15,7 +15,7 @@ export function AdminPageFrame({
   page,
   children,
 }: {
-  page: 'users' | 'theme' | 'products' | 'categories';
+  page: 'users' | 'theme' | 'products' | 'categories' | 'selections';
   children: ReactNode;
 }) {
   const t = useTranslations();
@@ -38,6 +38,7 @@ export function AdminPageFrame({
           ? 'adminProducts.editPage'
           : 'adminProducts.heading';
   const users = page === 'users';
+  const selections = page === 'selections';
   const products = page === 'products' || page === 'categories';
   return (
     <main className="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 lg:p-0">
@@ -45,9 +46,11 @@ export function AdminPageFrame({
         aria-label={t(
           products
             ? headingKey
-            : users
-              ? 'admin.heading'
-              : 'siteSettings.theme',
+            : selections
+              ? 'adminSelections.title'
+              : users
+                ? 'admin.heading'
+                : 'siteSettings.theme',
         )}
         className="glass-header min-w-0 overflow-hidden rounded-[20px]"
       >
@@ -60,7 +63,7 @@ export function AdminPageFrame({
             {t(
               products
                 ? 'adminProducts.subtitle'
-                : users
+                : users || selections
                   ? 'admin.pageSubtitle'
                   : 'siteSettings.title',
             )}
@@ -70,9 +73,11 @@ export function AdminPageFrame({
               {t(
                 products
                   ? headingKey
-                  : users
-                    ? 'admin.pageTitle'
-                    : 'siteSettings.theme',
+                  : selections
+                    ? 'adminSelections.title'
+                    : users
+                      ? 'admin.pageTitle'
+                      : 'siteSettings.theme',
               )}
             </Title>
             {catalogList && (

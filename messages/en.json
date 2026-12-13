@@ -684,6 +684,14 @@
     "unavailable": "This product is no longer available.",
     "noValue": "Unspecified"
   },
+  "adminSelections": {
+    "customer": "Customer",
+    "title": "Customer selections",
+    "cart": "Shopping bag",
+    "favorite": "Wishlist",
+    "compare": "Comparison",
+    "empty": "No items yet."
+  },
   "productSelections": {
     "model": "Model: {model}",
     "color": "Color: {color}",

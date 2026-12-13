@@ -141,6 +141,8 @@ Category table cells and headers follow locale direction: Persian is right-align
 
 ### Admin panel
 
+The Customer selections page uses the same admin heading, table frame, user avatar, and pagination as Site users. Its cart, wishlist, and comparison columns use primary, error, and secondary accents respectively. The table keeps emails left to right and uses the same column layout while loading.
+
 The product editor groups the bilingual descriptions under Overview and the bilingual feature rows under Technical review. Switching tabs preserves the draft. Saving opens the relevant tab when validation finds an error in its fields.
 
 In product forms, center the status radios vertically against the category select and the active variant toggle against the stock input when they share a row. Cancel uses `btn-soft btn-error rounded-full` with an X icon. Save uses `btn-success rounded-full` with a check icon and shows a spinner while saving. The action group aligns to the inline end.
