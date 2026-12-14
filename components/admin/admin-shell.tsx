@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   ListChecks,
   MessageCircle,
+  MessageCircleQuestionMark,
   FolderTree,
   Users,
   Contact,
@@ -38,6 +39,7 @@ type SidebarSection = {
     | 'admin.sidebarUsers'
     | 'admin.sidebarSelections'
     | 'admin.sidebarReviews'
+    | 'productDetails.questions'
     | 'adminProducts.heading'
     | 'adminProducts.categories'
     | 'siteSettings.title'
@@ -69,6 +71,11 @@ const sections: readonly SidebarSection[] = [
         path: '/reviews',
         labelKey: 'admin.sidebarReviews',
         Icon: MessageCircle,
+      },
+      {
+        path: '/questions',
+        labelKey: 'productDetails.questions',
+        Icon: MessageCircleQuestionMark,
       },
     ],
   },

@@ -214,10 +214,7 @@ async function ProductContent({ params, searchParams }: Props) {
         id: true,
         title: true,
         body: true,
-        details: true,
         createdAt: true,
-        approvedAt: true,
-        rejectedAt: true,
         answer: true,
         user: { select: { name: true, image: true, disabledAt: true } },
       },
@@ -229,12 +226,21 @@ async function ProductContent({ params, searchParams }: Props) {
         relatedCandidates.filter((candidate) => candidate.id === id),
       )
     : relatedCandidates;
-  const ownReview = user?.id
-    ? await db.productReview.findUnique({
-        where: { productId_userId: { productId: product.id, userId: user.id } },
-        select: { approvedAt: true, rejectedAt: true },
-      })
-    : null;
+  const [ownReview, ownQuestion] = user?.id
+    ? await Promise.all([
+        db.productReview.findUnique({
+          where: {
+            productId_userId: { productId: product.id, userId: user.id },
+          },
+          select: { approvedAt: true, rejectedAt: true },
+        }),
+        db.productQuestion.findFirst({
+          where: { productId: product.id, userId: user.id },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          select: { id: true, approvedAt: true, rejectedAt: true },
+        }),
+      ])
+    : [null, null];
   const customerRating = reviews.length
     ? Math.round(
         (reviews.reduce((sum, review) => sum + review.rating, 0) * 100) /
@@ -371,6 +377,18 @@ async function ProductContent({ params, searchParams }: Props) {
           <ProductQuestions
             locale={locale}
             productId={product.id}
+            ownQuestion={
+              ownQuestion
+                ? {
+                    id: ownQuestion.id,
+                    status: ownQuestion.approvedAt
+                      ? 'approved'
+                      : ownQuestion.rejectedAt
+                        ? 'rejected'
+                        : 'pending',
+                  }
+                : null
+            }
             questions={questions.map(({ user, ...question }) => ({
               ...question,
               user: {

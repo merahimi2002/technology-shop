@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { submitProductQuestion } from '@/app/[locale]/(store)/products/[slug]/question-actions';
 import { FormError } from '@/components/ui/form-error';
+import { ProductFeedbackStatus } from './product-feedback-display';
 import { RequiredFieldLabel } from './required-field-label';
 
 export function ProductQuestionForm({ productId }: { productId: string }) {
@@ -14,13 +15,13 @@ export function ProductQuestionForm({ productId }: { productId: string }) {
   );
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [details, setDetails] = useState('');
 
   if (result === 'submitted') {
     return (
-      <p role="status" className="alert alert-info">
-        {t('questionSubmitted')}
-      </p>
+      <ProductFeedbackStatus
+        status="pending"
+        message={t('questionSubmitted')}
+      />
     );
   }
   return (
@@ -58,17 +59,6 @@ export function ProductQuestionForm({ productId }: { productId: string }) {
             maxLength={2000}
             value={body}
             onChange={(event) => setBody(event.target.value)}
-          />
-        </label>
-        <label className="fieldset">
-          <span className="fieldset-legend">{t('questionDetails')}</span>
-          <textarea
-            name="details"
-            className="textarea w-full"
-            rows={3}
-            maxLength={2000}
-            value={details}
-            onChange={(event) => setDetails(event.target.value)}
           />
         </label>
         {result && (

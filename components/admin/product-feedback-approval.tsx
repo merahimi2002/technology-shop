@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useActionState, type ReactNode } from 'react';
+import { useActionState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Check, Clock, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -56,114 +56,76 @@ export function ProductFeedbackApproval({
   entryId,
   kind,
   status,
+  currentAction,
 }: {
   productId: string;
   entryId: string;
   kind: 'review' | 'question';
   status: Status;
+  currentAction?: ReactNode;
 }) {
   const t = useTranslations('adminProducts');
   const [result, action, pending] = useActionState(
     moderateProductFeedback.bind(null, kind, productId, entryId, status),
     null,
   );
-  const orderedStatuses = [...reviewStatuses].sort(
-    (left, right) =>
-      Number(right.value === status) - Number(left.value === status),
-  );
+  const current = reviewStatuses.find(({ value }) => value === status)!;
+  const CurrentIcon = current.Icon;
 
   return (
-    <form action={action} className={kind === 'question' ? 'mt-2' : undefined}>
-      <fieldset
-        disabled={pending}
-        aria-label={t('status')}
-        className="flex flex-wrap gap-2"
-      >
-        {kind === 'review' &&
-          orderedStatuses.map(
-            ({ value, labelKey, color, text, tooltip, Icon }) => {
-              const current = value === status;
-              return (
-                <Fragment key={value}>
-                  <span
-                    className={`tooltip tooltip-top ${tooltip} focus-within:tooltip-open`}
-                    data-tip={t(labelKey)}
-                  >
-                    {current ? (
-                      <span
-                        role="img"
-                        aria-label={t(labelKey)}
-                        tabIndex={0}
-                        className={`grid size-8 place-items-center rounded-field focus-visible:outline-2 ${text}`}
-                      >
-                        <Icon size={18} aria-hidden="true" />
-                      </span>
-                    ) : (
-                      <button
-                        type="submit"
-                        name="decision"
-                        value={value}
-                        aria-label={t(labelKey)}
-                        className={`btn btn-square btn-sm btn-soft ${color}`}
-                      >
-                        <ReviewDecisionIcon value={value}>
-                          <Icon size={18} aria-hidden="true" />
-                        </ReviewDecisionIcon>
-                      </button>
-                    )}
-                  </span>
-                  {current && (
-                    <span
-                      aria-hidden="true"
-                      className="divider divider-horizontal divider-secondary mx-0 my-0 self-stretch"
-                    />
-                  )}
-                </Fragment>
-              );
-            },
-          )}
-        {kind === 'question' && status !== 'approved' && (
-          <button
-            type="submit"
-            name="decision"
-            value="approved"
-            className="btn btn-soft btn-success btn-sm"
-          >
-            {t('approveQuestion')}
-          </button>
-        )}
-        {kind === 'question' && status !== 'rejected' && (
-          <button
-            type="submit"
-            name="decision"
-            value="rejected"
-            className="btn btn-soft btn-error btn-sm"
-          >
-            {t('rejectFeedback')}
-          </button>
-        )}
-        {kind === 'question' && status !== 'pending' && (
-          <button
-            type="submit"
-            name="decision"
-            value="pending"
-            className="btn btn-soft btn-sm"
-          >
-            {t(
-              status === 'approved'
-                ? 'revokeFeedbackApproval'
-                : 'returnFeedbackToPending',
-            )}
-          </button>
-        )}
-        {kind === 'question' && pending && (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
+          {currentAction}
           <span
-            className="loading loading-spinner loading-xs self-center"
-            aria-hidden="true"
-          />
-        )}
-      </fieldset>
+            className={`tooltip tooltip-top ${current.tooltip} focus-within:tooltip-open`}
+            data-tip={t(current.labelKey)}
+          >
+            <span
+              role="img"
+              aria-label={t(current.labelKey)}
+              tabIndex={0}
+              className={`grid size-8 place-items-center rounded-field focus-visible:outline-2 ${current.text}`}
+            >
+              <CurrentIcon size={18} aria-hidden="true" />
+            </span>
+          </span>
+        </div>
+        <span
+          aria-hidden="true"
+          className="divider divider-horizontal divider-secondary mx-0 my-0 self-stretch"
+        />
+        <form action={action}>
+          <fieldset
+            disabled={pending}
+            aria-label={t('status')}
+            className="flex gap-2"
+          >
+            {reviewStatuses
+              .filter(({ value }) => value !== status)
+              .map(({ value, labelKey, color, tooltip, Icon }) => (
+                <span
+                  key={value}
+                  className={`tooltip tooltip-top ${tooltip} focus-within:tooltip-open`}
+                  data-tip={t(labelKey)}
+                >
+                  <button
+                    type="submit"
+                    name="decision"
+                    value={value}
+                    aria-label={t(labelKey)}
+                    className={`btn btn-square btn-sm btn-soft ${color}`}
+                  >
+                    <ReviewDecisionIcon value={value}>
+                      <Icon size={18} aria-hidden="true" />
+                    </ReviewDecisionIcon>
+                  </button>
+                </span>
+              ))}
+          </fieldset>
+        </form>
+      </div>
       {result === 'failed' && <FormError>{t('moderationFailed')}</FormError>}
-    </form>
+    </div>
   );
 }

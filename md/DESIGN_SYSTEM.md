@@ -71,6 +71,8 @@ The Overview, Technical review, Customer reviews, and Questions tabs sit above r
 
 Review and question cards share the author row, title placement, and empty-state layout. The author avatar shows the uploaded profile photo when available, with an initial or account icon as the fallback.
 
+The Questions tab uses the same soft status alerts as Customer reviews. Signed-in customers see the status of their latest question and can submit another question from the same tab.
+
 Approved questions may display a store answer below their text. The storefront shows the selected variant's crossed-out original price when set and calculates the discount badge from the current price.
 
 The borderless five-star rating sits above the price, with each star filled in proportion to the score. Unrated products display five outlines and a localized label. The gallery uses a desktop column capped at 39 rem on extra-large screens. The Customer reviews tab shows approved comments, a localized sign-in link for guests, and a form or submission status for signed-in customers. The form uses the five-star daisyUI rating with native radio buttons. Customers see the status of their own review as a soft daisyUI alert with warning for pending, success for approved, and error for rejected. A successful submission immediately shows the pending alert.
@@ -151,6 +153,8 @@ The Customer reviews page uses the shared admin table and pagination. The table 
 The current review status appears first as a colored icon, followed by a vertical divider and soft icon buttons for the other statuses. Approved uses a success check, pending uses a warning clock, and rejected uses an error cross. Each icon has a status tooltip on hover and keyboard focus. While a moderation change saves, the selected action's icon becomes a spinner.
 
 Review filters follow the product list's rounded search and radio groups, with individual resets and a clear-all control. The loading skeleton keeps the same table columns. The development preview preserves the visible row count. The list defaults to five reviews per page and uses normal page scrolling.
+
+The Questions page shares the review table, filters, skeleton, and icon-based moderation controls. Its answer status column uses soft success and warning badges for answered and unanswered questions. The reply icon or edit icon sits beside the current moderation status, before the divider, and opens the store answer form in its own dialog. The notes button opens a separate dialog with the full question title and text.
 
 
 The product create and edit routes use the same skeleton as the development preview. It follows the responsive layout of the name fields, category, status radios, descriptions, variant controls, and action buttons. Route loading shows one variant. The development preview preserves the current number of variants. A translated loading message is available to screen readers, and reduced-motion mode disables the skeleton animation.

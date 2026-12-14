@@ -18,6 +18,7 @@ const moderationSchema = z.object({
 function refreshFeedback() {
   revalidatePath('/[locale]/admin/products', 'layout');
   revalidatePath('/[locale]/admin/reviews', 'page');
+  revalidatePath('/[locale]/admin/questions', 'page');
   revalidatePath('/[locale]/(store)/products/[slug]', 'page');
 }
 

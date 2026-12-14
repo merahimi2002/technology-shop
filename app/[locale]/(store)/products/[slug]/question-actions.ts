@@ -9,11 +9,6 @@ const questionInput = z.object({
   productId: z.string().min(1).max(128),
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().min(1).max(2000),
-  details: z
-    .string()
-    .trim()
-    .max(2000)
-    .transform((value) => value || null),
 });
 
 export async function submitProductQuestion(
@@ -26,7 +21,6 @@ export async function submitProductQuestion(
     productId,
     title: formData.get('title'),
     body: formData.get('body'),
-    details: formData.get('details') ?? '',
   });
   if (!parsed.success) return 'invalid' as const;
   const user = await getCurrentUser();
@@ -47,6 +41,8 @@ export async function submitProductQuestion(
     });
     if (outcome === 'submitted') {
       revalidatePath('/[locale]/admin/products', 'layout');
+      revalidatePath('/[locale]/admin/questions', 'page');
+      revalidatePath('/[locale]/(store)/products/[slug]', 'page');
     }
     return outcome;
   } catch {

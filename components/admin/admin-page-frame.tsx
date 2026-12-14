@@ -16,7 +16,13 @@ export function AdminPageFrame({
   children,
 }: {
   page:
-    'users' | 'theme' | 'products' | 'categories' | 'selections' | 'reviews';
+    | 'users'
+    | 'theme'
+    | 'products'
+    | 'categories'
+    | 'selections'
+    | 'reviews'
+    | 'questions';
   children: ReactNode;
 }) {
   const t = useTranslations();
@@ -40,21 +46,25 @@ export function AdminPageFrame({
           : 'adminProducts.heading';
   const users = page === 'users';
   const selections = page === 'selections';
-  const reviews = page === 'reviews';
+  const feedbackHeading =
+    page === 'reviews'
+      ? 'productDetails.reviews'
+      : page === 'questions'
+        ? 'productDetails.questions'
+        : null;
   const products = page === 'products' || page === 'categories';
   return (
     <main className="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 lg:p-0">
       <section
         aria-label={t(
-          reviews
-            ? 'productDetails.reviews'
-            : products
+          feedbackHeading ??
+            (products
               ? headingKey
               : selections
                 ? 'adminSelections.title'
                 : users
                   ? 'admin.heading'
-                  : 'siteSettings.theme',
+                  : 'siteSettings.theme'),
         )}
         className="glass-header min-w-0 overflow-hidden rounded-[20px]"
       >
@@ -65,7 +75,7 @@ export function AdminPageFrame({
         >
           <Subtitle icon={<LayoutDashboard />} className="mb-1">
             {t(
-              products || reviews
+              products || feedbackHeading
                 ? 'adminProducts.subtitle'
                 : users || selections
                   ? 'admin.pageSubtitle'
@@ -75,15 +85,14 @@ export function AdminPageFrame({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Title as="h1">
               {t(
-                reviews
-                  ? 'productDetails.reviews'
-                  : products
+                feedbackHeading ??
+                  (products
                     ? headingKey
                     : selections
                       ? 'adminSelections.title'
                       : users
                         ? 'admin.pageTitle'
-                        : 'siteSettings.theme',
+                        : 'siteSettings.theme'),
               )}
             </Title>
             {catalogList && (

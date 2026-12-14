@@ -14,22 +14,30 @@ function preview(value: string) {
     : value;
 }
 
-export function AdminReviewText({
+export function AdminFeedbackText({
   title,
   body,
+  kind,
 }: {
   title: string | null;
   body: string;
+  kind: 'review' | 'question';
 }) {
   const t = useTranslations();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const shortTitle = title && preview(title);
   const shortBody = preview(body);
-  const truncated = shortTitle !== title || shortBody !== body;
-  const fullTextLabel = t('adminProducts.fullReview');
+  const truncatedTitle = shortTitle !== title;
+  const truncatedBody = shortBody !== body;
+  const openable = truncatedTitle || truncatedBody || kind === 'question';
+  const fullTextLabel = t(
+    kind === 'question'
+      ? 'adminProducts.fullQuestion'
+      : 'adminProducts.fullReview',
+  );
 
-  const showFullReview = (
+  const showFullText = (
     <span
       className="tooltip tooltip-top tooltip-primary ms-1 inline-flex align-middle focus-within:tooltip-open"
       data-tip={fullTextLabel}
@@ -51,7 +59,7 @@ export function AdminReviewText({
       {title && (
         <p dir="auto" className="text-start font-bold wrap-anywhere">
           {shortTitle}
-          {shortTitle !== title && shortBody === body && showFullReview}
+          {truncatedTitle && !truncatedBody && showFullText}
         </p>
       )}
       <p
@@ -59,9 +67,9 @@ export function AdminReviewText({
         className="mt-1 text-start text-sm leading-loose whitespace-pre-line text-base-content/80 wrap-anywhere"
       >
         {shortBody}
-        {shortBody !== body && showFullReview}
+        {openable && (!truncatedTitle || truncatedBody) && showFullText}
       </p>
-      {truncated && (
+      {openable && (
         <>
           <dialog ref={dialog} className="modal" aria-labelledby={titleId}>
             <div className="modal-box glass-header rounded-3xl text-start">

@@ -313,7 +313,7 @@ export function AdminProducts({
                             )}
                             {product.pendingQuestionCount > 0 && (
                               <Link
-                                href={`/${locale}/admin/products/${product.id}#product-questions`}
+                                href={`/${locale}/admin/questions?product=${encodeURIComponent(product.id)}`}
                                 className="link link-primary mt-1 block text-xs font-medium"
                               >
                                 {t('pendingQuestions', {

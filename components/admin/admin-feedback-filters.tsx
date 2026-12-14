@@ -6,13 +6,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 
-export function AdminReviewFilters({
+export function AdminFeedbackFilters({
+  kind = 'review',
   pathname,
   query,
   pageSize,
   products,
   authors,
 }: {
+  kind?: 'review' | 'question';
   pathname: string;
   query: string;
   pageSize: number;
@@ -21,6 +23,9 @@ export function AdminReviewFilters({
 }) {
   const t = useTranslations('adminProducts');
   const format = useFormatter();
+  const searchLabel = t(
+    kind === 'review' ? 'searchReviews' : 'searchQuestions',
+  );
   const router = useRouter();
   const filters = new URLSearchParams(query);
   filters.set('pageSize', String(pageSize));
@@ -38,15 +43,25 @@ export function AdminReviewFilters({
         { value: 'rejected', label: t('feedbackRejected') },
       ],
     },
-    {
-      field: 'rating',
-      label: t('rating'),
-      reset: t('allReviewRatings'),
-      options: [5, 4, 3, 2, 1].map((value) => ({
-        value: String(value),
-        label: format.number(value),
-      })),
-    },
+    kind === 'question'
+      ? {
+          field: 'reply',
+          label: t('questionAnswerStatus'),
+          reset: t('allQuestionAnswers'),
+          options: [
+            { value: 'answered', label: t('questionAnswered') },
+            { value: 'unanswered', label: t('questionUnanswered') },
+          ],
+        }
+      : {
+          field: 'rating',
+          label: t('rating'),
+          reset: t('allReviewRatings'),
+          options: [5, 4, 3, 2, 1].map((value) => ({
+            value: String(value),
+            label: format.number(value),
+          })),
+        },
     {
       field: 'product',
       label: t('product'),
@@ -70,12 +85,12 @@ export function AdminReviewFilters({
         action={pathname}
         scroll={false}
         role="search"
-        aria-label={t('searchReviews')}
+        aria-label={searchLabel}
         className="input w-full rounded-full bg-base-200/80 sm:max-w-md"
       >
         <button
           type="submit"
-          aria-label={t('searchReviews')}
+          aria-label={searchLabel}
           className="btn btn-ghost btn-circle btn-xs shrink-0 text-primary"
         >
           <Search size={18} aria-hidden="true" />
@@ -87,8 +102,12 @@ export function AdminReviewFilters({
           defaultValue={search}
           maxLength={120}
           className="text-start"
-          aria-label={t('searchReviews')}
-          placeholder={t('reviewSearchPlaceholder')}
+          aria-label={searchLabel}
+          placeholder={t(
+            kind === 'review'
+              ? 'reviewSearchPlaceholder'
+              : 'questionSearchPlaceholder',
+          )}
         />
         {Array.from(searchParams, ([key, value]) => (
           <input key={key} type="hidden" name={key} value={value} />

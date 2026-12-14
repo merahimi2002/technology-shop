@@ -1,5 +1,29 @@
-import { MessageCircle } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, MessageCircle } from 'lucide-react';
 import { AccountAvatar } from './account-avatar';
+
+const feedbackStatuses = {
+  pending: { icon: Clock, color: 'alert-warning' },
+  approved: { icon: CircleCheck, color: 'alert-success' },
+  rejected: { icon: CircleX, color: 'alert-error' },
+} as const;
+
+export type FeedbackStatus = keyof typeof feedbackStatuses;
+
+export function ProductFeedbackStatus({
+  status,
+  message,
+}: {
+  status: FeedbackStatus;
+  message: string;
+}) {
+  const { icon: Icon, color } = feedbackStatuses[status];
+  return (
+    <p role="status" className={`alert alert-soft ${color}`}>
+      <Icon size={18} aria-hidden="true" />
+      <span>{message}</span>
+    </p>
+  );
+}
 
 export function ProductFeedbackAuthor({
   name,

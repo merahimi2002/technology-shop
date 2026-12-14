@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
-import { AdminReviewFilters } from '@/components/admin/admin-review-filters';
-import { AdminReviewsTable } from '@/components/admin/admin-reviews-table';
-import { ProductReviewModeration } from '@/components/admin/product-review-moderation';
+import { AdminFeedbackFilters } from '@/components/admin/admin-feedback-filters';
+import { AdminFeedbackTable } from '@/components/admin/admin-feedback-table';
+import { ProductFeedbackModeration } from '@/components/admin/product-feedback-moderation';
 import { Pagination } from '@/components/pagination';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
@@ -125,7 +125,7 @@ async function Reviews({ params, searchParams }: Props) {
   const pathname = `/${locale}/admin/reviews`;
   return (
     <>
-      <AdminReviewFilters
+      <AdminFeedbackFilters
         pathname={pathname}
         query={query}
         pageSize={size}
@@ -138,9 +138,9 @@ async function Reviews({ params, searchParams }: Props) {
           label: name?.trim() || email,
         }))}
       />
-      <ProductReviewModeration
+      <ProductFeedbackModeration
         locale={locale}
-        reviews={reviews.map(({ product, user, ...review }) => ({
+        entries={reviews.map(({ product, user, ...review }) => ({
           ...review,
           product: {
             id: product.id,
@@ -173,7 +173,7 @@ async function Reviews({ params, searchParams }: Props) {
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<AdminReviewsTable />}>
+    <Suspense fallback={<AdminFeedbackTable />}>
       <Reviews {...props} />
     </Suspense>
   );

@@ -2,6 +2,7 @@
 
 import {
   MessageCircle,
+  Reply,
   Package,
   ShieldCheck,
   Star,
@@ -21,10 +22,12 @@ import {
 } from '@/components/ui/table';
 import { DEFAULT_ADMIN_PAGE_SIZE } from '@/lib/pagination';
 
-export function AdminReviewsTable({
+export function AdminFeedbackTable({
+  kind = 'review',
   children,
   rowCount = DEFAULT_ADMIN_PAGE_SIZE,
 }: {
+  kind?: 'review' | 'question';
   children?: ReactNode;
   rowCount?: number;
 }) {
@@ -32,6 +35,42 @@ export function AdminReviewsTable({
   const labels = useTranslations('productDetails');
   const preview = useSkeletonPreview();
   const loading = !children || preview;
+  const questions = kind === 'question';
+
+  const textHeading = (
+    <TableHead className={questions ? 'w-[23%]' : 'w-[30%]'}>
+      <span className="flex items-center gap-2">
+        <MessageCircle size={16} aria-hidden="true" />
+        {labels(kind === 'review' ? 'reviews' : 'questions')}
+      </span>
+    </TableHead>
+  );
+  const statusHeading = (
+    <TableHead className={questions ? 'w-[30%]' : 'w-[17%]'}>
+      <span className="flex items-center gap-2">
+        <ShieldCheck size={16} aria-hidden="true" />
+        {t('status')}
+      </span>
+    </TableHead>
+  );
+  const textSkeleton = (
+    <TableCell>
+      <div className="space-y-2">
+        <div className="skeleton h-3 w-full" />
+        <div className="skeleton h-3 w-2/3" />
+      </div>
+    </TableCell>
+  );
+  const statusSkeleton = (
+    <TableCell>
+      <div className="flex gap-2">
+        <div className="skeleton size-8 rounded-box" />
+        {questions && <div className="skeleton size-8 rounded-box" />}
+        <div className="skeleton size-8 rounded-box" />
+        <div className="skeleton size-8 rounded-box" />
+      </div>
+    </TableCell>
+  );
 
   return (
     <TableViewport
@@ -40,42 +79,43 @@ export function AdminReviewsTable({
     >
       {loading && (
         <span role="status" className="sr-only">
-          {t('loadingReviews')}
+          {t(kind === 'review' ? 'loadingReviews' : 'loadingQuestions')}
         </span>
       )}
-      <Table className="min-w-[54rem] max-md:min-w-[54rem]">
+      <Table
+        className={
+          questions
+            ? 'min-w-[60rem] max-md:min-w-[60rem]'
+            : 'min-w-[54rem] max-md:min-w-[54rem]'
+        }
+      >
         <TableHeader>
           <tr>
-            <TableHead className="w-[21%]">
+            <TableHead className={questions ? 'w-[18%]' : 'w-[21%]'}>
               <span className="flex items-center gap-2">
                 <Package size={16} aria-hidden="true" />
                 {t('product')}
               </span>
             </TableHead>
-            <TableHead className="w-[18%]">
+            <TableHead className={questions ? 'w-[16%]' : 'w-[18%]'}>
               <span className="flex items-center gap-2">
                 <UserRound size={16} aria-hidden="true" />
                 {labels('reviewAuthor')}
               </span>
             </TableHead>
-            <TableHead className="w-[14%]">
+            {questions && textHeading}
+            <TableHead className={questions ? 'w-[13%]' : 'w-[14%]'}>
               <span className="flex items-center gap-2">
-                <Star size={16} aria-hidden="true" />
-                {t('rating')}
+                {kind === 'review' ? (
+                  <Star size={16} aria-hidden="true" />
+                ) : (
+                  <Reply size={16} aria-hidden="true" />
+                )}
+                {t(questions ? 'questionAnswerStatus' : 'rating')}
               </span>
             </TableHead>
-            <TableHead className="w-[30%]">
-              <span className="flex items-center gap-2">
-                <MessageCircle size={16} aria-hidden="true" />
-                {labels('reviews')}
-              </span>
-            </TableHead>
-            <TableHead className="w-[17%]">
-              <span className="flex items-center gap-2">
-                <ShieldCheck size={16} aria-hidden="true" />
-                {t('status')}
-              </span>
-            </TableHead>
+            {questions ? statusHeading : textHeading}
+            {!questions && statusHeading}
           </tr>
         </TableHeader>
         <TableBody>
@@ -100,22 +140,12 @@ export function AdminReviewsTable({
                       </div>
                     </div>
                   </TableCell>
+                  {questions && textSkeleton}
                   <TableCell>
                     <div className="skeleton h-5 w-20 max-w-full rounded-full" />
                   </TableCell>
-                  <TableCell>
-                    <div className="space-y-2">
-                      <div className="skeleton h-3 w-full" />
-                      <div className="skeleton h-3 w-2/3" />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <div className="skeleton h-8 w-1/3 rounded-box" />
-                      <div className="skeleton h-8 w-1/3 rounded-box" />
-                      <div className="skeleton h-8 w-1/3 rounded-box" />
-                    </div>
-                  </TableCell>
+                  {questions ? statusSkeleton : textSkeleton}
+                  {!questions && statusSkeleton}
                 </TableRow>
               ))
             : children}
