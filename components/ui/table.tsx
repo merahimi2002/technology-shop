@@ -13,7 +13,7 @@ export function TableViewport({
       {...props}
       data-admin-table-viewport
       className={cn(
-        'group/table max-h-[70dvh] min-h-[max(min(70dvh,30rem),var(--admin-results-height,0px))] min-w-0 overflow-auto overscroll-contain rounded-2xl border border-base-content/8',
+        'group/table min-h-[max(min(70dvh,30rem),var(--admin-results-height,0px))] min-w-0 overflow-x-auto overscroll-x-contain rounded-2xl border border-base-content/8',
         className,
       )}
       onScroll={(event) => {

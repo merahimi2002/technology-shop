@@ -19,7 +19,10 @@ export function ProductReviewForm({ productId }: { productId: string }) {
 
   if (result === 'submitted' || result === 'duplicate') {
     return (
-      <p role="status" className="alert alert-info">
+      <p
+        role="status"
+        className={`alert alert-soft ${result === 'submitted' ? 'alert-warning' : 'alert-info'}`}
+      >
         {t(result === 'submitted' ? 'reviewPending' : 'reviewAlreadySubmitted')}
       </p>
     );

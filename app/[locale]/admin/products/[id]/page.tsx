@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
 import { AdminProductEditor } from '@/components/admin/admin-product-editor';
-import { ProductReviewModeration } from '@/components/admin/product-review-moderation';
 import { ProductQuestions } from '@/components/store/product-questions';
 import en from '@/messages/en.json';
 import fa from '@/messages/fa.json';
@@ -13,7 +12,7 @@ export default async function Page({
   const { locale, id } = await params;
   await requireAdminUser(locale, `/products/${id}`);
   const db = getDb();
-  const [product, categories, reviews, questions, recommendationOptions] =
+  const [product, categories, questions, recommendationOptions] =
     await Promise.all([
       db.product.findUnique({
         where: { id },
@@ -27,25 +26,6 @@ export default async function Page({
         },
       }),
       db.category.findMany({ orderBy: { slug: 'asc' } }),
-      db.productReview.findMany({
-        where: { productId: id },
-        orderBy: [
-          { approvedAt: { sort: 'asc', nulls: 'first' } },
-          { rejectedAt: { sort: 'asc', nulls: 'first' } },
-          { createdAt: 'desc' },
-          { id: 'asc' },
-        ],
-        select: {
-          id: true,
-          rating: true,
-          body: true,
-          title: true,
-          createdAt: true,
-          approvedAt: true,
-          rejectedAt: true,
-          user: { select: { id: true, name: true, image: true } },
-        },
-      }),
       db.productQuestion.findMany({
         where: { productId: id },
         orderBy: [
@@ -108,19 +88,6 @@ export default async function Page({
             isActive: v.isActive,
           })),
         }}
-      />
-      <ProductReviewModeration
-        locale={locale}
-        productId={id}
-        reviews={reviews.map(({ user, ...review }) => ({
-          ...review,
-          user: {
-            name: user.name,
-            image: user.image?.startsWith('data:image/webp;base64,')
-              ? `/api/admin/users/${encodeURIComponent(user.id)}/avatar`
-              : null,
-          },
-        }))}
       />
       <section
         id="product-questions"

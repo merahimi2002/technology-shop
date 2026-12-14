@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Star } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, Star } from 'lucide-react';
 import { createFormatter, createTranslator } from 'next-intl';
 import en from '@/messages/en.json';
 import fa from '@/messages/fa.json';
@@ -8,6 +8,16 @@ import {
   ProductFeedbackEmpty,
 } from './product-feedback-display';
 import { ProductReviewForm } from './product-review-form';
+
+const reviewStatus = {
+  pending: { icon: Clock, color: 'alert-warning', message: 'reviewPending' },
+  approved: {
+    icon: CircleCheck,
+    color: 'alert-success',
+    message: 'reviewPublished',
+  },
+  rejected: { icon: CircleX, color: 'alert-error', message: 'reviewRejected' },
+} as const;
 
 export function ProductReviews({
   locale: routeLocale,
@@ -33,6 +43,8 @@ export function ProductReviews({
   const messages = locale === 'fa' ? fa : en;
   const t = createTranslator({ locale, messages, namespace: 'productDetails' });
   const format = createFormatter({ locale, timeZone: 'UTC' });
+  const status = ownReview ? reviewStatus[ownReview] : null;
+  const StatusIcon = status?.icon;
 
   return (
     <div className="space-y-3">
@@ -84,15 +96,10 @@ export function ProductReviews({
         <Link href={accountHref} className="btn btn-soft btn-primary btn-sm">
           {t('reviewSignIn')}
         </Link>
-      ) : ownReview ? (
-        <p role="status" className="alert alert-info">
-          {t(
-            ownReview === 'pending'
-              ? 'reviewPending'
-              : ownReview === 'rejected'
-                ? 'reviewRejected'
-                : 'reviewAlreadySubmitted',
-          )}
+      ) : status && StatusIcon ? (
+        <p role="status" className={`alert alert-soft ${status.color}`}>
+          <StatusIcon size={18} aria-hidden="true" />
+          <span>{t(status.message)}</span>
         </p>
       ) : (
         <ProductReviewForm productId={productId} />

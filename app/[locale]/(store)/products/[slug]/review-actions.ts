@@ -42,6 +42,7 @@ export async function submitProductReview(
     });
     if (outcome === 'submitted') {
       revalidatePath('/[locale]/admin/products', 'layout');
+      revalidatePath('/[locale]/admin/reviews', 'page');
     }
     return outcome;
   } catch {

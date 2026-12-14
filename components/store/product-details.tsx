@@ -5,7 +5,6 @@ import {
   ChevronRight,
   CircleCheck,
   Heart,
-  Star,
   X,
   ZoomIn,
 } from 'lucide-react';
@@ -30,6 +29,7 @@ import {
 } from './storefront-selections';
 import { productDetailsGrid } from './product-details-skeleton';
 import { useHorizontalDrag } from './use-horizontal-drag';
+import { ProductRatingStars } from './product-rating-stars';
 import productEntry from './product-entry.module.css';
 
 type Variant = {
@@ -559,24 +559,7 @@ export function ProductDetails({
         <p
           className={`mt-4 flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm ${productEntry.enter} delay-100`}
         >
-          <span className="inline-flex gap-0.5" dir="ltr" aria-hidden="true">
-            {Array.from({ length: 5 }, (_, index) => (
-              <span
-                key={index}
-                className="relative block size-4 text-base-content/45"
-              >
-                <Star size={16} />
-                <span
-                  className="absolute inset-y-0 left-0 overflow-hidden text-warning"
-                  style={{
-                    width: `${Math.max(0, Math.min(100, (ratingScore ?? 0) * 100 - index * 100))}%`,
-                  }}
-                >
-                  <Star size={16} className="fill-current" />
-                </span>
-              </span>
-            ))}
-          </span>
+          <ProductRatingStars score={ratingScore ?? 0} />
           {ratingNumber === null ? (
             <span className="text-base-content/75">{t('noRating')}</span>
           ) : (

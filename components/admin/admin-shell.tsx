@@ -10,8 +10,10 @@ import {
   ChevronsRight,
   ShoppingBag,
   ListChecks,
+  MessageCircle,
   FolderTree,
   Users,
+  Contact,
   Settings,
   Palette,
   type LucideIcon,
@@ -32,10 +34,12 @@ type SidebarSection = {
   path: string;
   labelKey:
     | 'admin.dashboard'
-    | 'admin.heading'
+    | 'admin.customers'
+    | 'admin.sidebarUsers'
+    | 'admin.sidebarSelections'
+    | 'admin.sidebarReviews'
     | 'adminProducts.heading'
     | 'adminProducts.categories'
-    | 'adminSelections.title'
     | 'siteSettings.title'
     | 'siteSettings.theme';
   Icon: LucideIcon;
@@ -44,13 +48,29 @@ type SidebarSection = {
 
 const sections: readonly SidebarSection[] = [
   { path: '', labelKey: 'admin.dashboard', Icon: LayoutDashboard },
-  { path: '/users', labelKey: 'admin.heading', Icon: Users },
   { path: '/products', labelKey: 'adminProducts.heading', Icon: ShoppingBag },
-  { path: '/selections', labelKey: 'adminSelections.title', Icon: ListChecks },
   {
     path: '/categories',
     labelKey: 'adminProducts.categories',
     Icon: FolderTree,
+  },
+  {
+    path: '/customers',
+    labelKey: 'admin.customers',
+    Icon: Contact,
+    children: [
+      { path: '/users', labelKey: 'admin.sidebarUsers', Icon: Users },
+      {
+        path: '/selections',
+        labelKey: 'admin.sidebarSelections',
+        Icon: ListChecks,
+      },
+      {
+        path: '/reviews',
+        labelKey: 'admin.sidebarReviews',
+        Icon: MessageCircle,
+      },
+    ],
   },
   {
     path: '/settings',
@@ -80,7 +100,9 @@ function SidebarEntry({
   const t = useTranslations();
   const { path, labelKey, Icon, children } = section;
   const href = `/${locale}/admin${path}`;
-  const active = children ? pathname.startsWith(`${href}/`) : pathname === href;
+  const active = children
+    ? children.some((child) => pathname === `/${locale}/admin${child.path}`)
+    : pathname === href;
   const group = useRef<HTMLDetailsElement>(null);
   const tooltip = `tooltip tooltip-primary ${locale === 'fa' ? 'tooltip-left' : 'tooltip-right'}`;
   useEffect(() => {

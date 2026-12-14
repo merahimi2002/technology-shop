@@ -303,7 +303,7 @@ export function AdminProducts({
                             </span>
                             {product.pendingReviewCount > 0 && (
                               <Link
-                                href={`/${locale}/admin/products/${product.id}#customer-reviews`}
+                                href={`/${locale}/admin/reviews?product=${encodeURIComponent(product.id)}`}
                                 className="link link-primary mt-1 block text-xs font-medium"
                               >
                                 {t('pendingReviews', {

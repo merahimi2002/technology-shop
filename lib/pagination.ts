@@ -1,6 +1,14 @@
 export type PaginationItem = number | 'start-gap' | 'end-gap';
-export const PAGE_SIZE_OPTIONS = [1, 10, 20, 50, 100] as const;
+export const PAGE_SIZE_OPTIONS = [1, 5, 10, 20, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 20;
+export const DEFAULT_ADMIN_PAGE_SIZE = 5;
+
+export function parseAdminPageSize(value: string | string[] | undefined) {
+  return (
+    PAGE_SIZE_OPTIONS.find((size) => String(size) === value) ??
+    DEFAULT_ADMIN_PAGE_SIZE
+  );
+}
 
 export function getPaginationItems(
   page: number,
