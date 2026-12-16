@@ -9,21 +9,27 @@ import { RequiredFieldLabel } from './required-field-label';
 
 export function ProductQuestionForm({ productId }: { productId: string }) {
   const t = useTranslations('productDetails');
-  const [result, action, pending] = useActionState(
-    submitProductQuestion.bind(null, productId),
-    null,
-  );
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [result, action, pending] = useActionState(
+    async (
+      previous: Awaited<ReturnType<typeof submitProductQuestion>> | null,
+      formData: FormData,
+    ) => {
+      const outcome = await submitProductQuestion(
+        productId,
+        previous,
+        formData,
+      );
+      if (outcome === 'submitted') {
+        setTitle('');
+        setBody('');
+      }
+      return outcome;
+    },
+    null,
+  );
 
-  if (result === 'submitted') {
-    return (
-      <ProductFeedbackStatus
-        status="pending"
-        message={t('questionSubmitted')}
-      />
-    );
-  }
   return (
     <form
       action={action}
@@ -61,16 +67,23 @@ export function ProductQuestionForm({ productId }: { productId: string }) {
             onChange={(event) => setBody(event.target.value)}
           />
         </label>
-        {result && (
-          <FormError>
-            {t(
-              result === 'invalid'
-                ? 'questionInvalid'
-                : result === 'signIn'
-                  ? 'questionSignIn'
-                  : 'questionFailed',
-            )}
-          </FormError>
+        {result === 'submitted' ? (
+          <ProductFeedbackStatus
+            status="pending"
+            message={t('questionSubmitted')}
+          />
+        ) : (
+          result && (
+            <FormError>
+              {t(
+                result === 'invalid'
+                  ? 'questionInvalid'
+                  : result === 'signIn'
+                    ? 'questionSignIn'
+                    : 'questionFailed',
+              )}
+            </FormError>
+          )
         )}
         <button
           type="submit"

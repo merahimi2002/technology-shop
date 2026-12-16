@@ -12,7 +12,9 @@ The product information tabs use the catalog description and feature list for th
 
 Signed-in customers can submit one review per active product with a score from 1 to 5. The database enforces uniqueness per account and product. Reviews and questions start pending. Only approved reviews are public and contribute to the customer average. The product editor selects automatic (customer average with manual fallback), customer average only, or manual rating only. Sample ratings remain in the editor.
 
-The storefront lists approved questions. For a signed-in customer, it also reads the moderation status of that customer's latest question for the current product. This lookup uses the session account ID.
+The storefront lists approved questions and includes all questions submitted by the signed-in customer for the current product. The query uses the session account ID to include the customer's pending and rejected questions. Each of the customer's questions shows its moderation status.
+
+The storefront filters question cards by the predominant Persian or English script in the question body, then the title, then the published answer if needed. A question and its reply stay together. Cards with no detectable language appear in both locales. The original text and moderation records are shared by both locales.
 
 Admins and owners moderate reviews and questions on dedicated pages under Customers (`/[locale]/admin/reviews` and `/[locale]/admin/questions`). The pending counts on the product list open the corresponding pages filtered by product. Both pages combine URL filters for product, author, moderation status, and text search, with options drawn from products and authors with matching feedback types. Search matches the product name in either language, the author's name, the title, or the body. Reviews filter by exact star rating, and questions filter by whether a store answer is saved. Pagination and page-size changes preserve active filters. Saving a store answer and approving its question are independent actions. The storefront shows the answer once the question is approved.
 

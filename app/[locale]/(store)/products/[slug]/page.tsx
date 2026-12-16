@@ -94,7 +94,7 @@ async function ProductContent({ params, searchParams }: Props) {
 
   await connection();
   const db = getDb();
-  const product = await db.product.findUnique({
+  const productQuery = db.product.findUnique({
     where: { slug, status: 'ACTIVE' },
     select: {
       id: true,
@@ -136,6 +136,7 @@ async function ProductContent({ params, searchParams }: Props) {
       },
     },
   });
+  const [product, user] = await Promise.all([productQuery, getCurrentUser()]);
   if (
     !product?.variants.length ||
     (!product.showWhenOutOfStock &&
@@ -169,7 +170,8 @@ async function ProductContent({ params, searchParams }: Props) {
   const recommendationIds = product.recommendations.map(
     ({ recommendedProductId }) => recommendedProductId,
   );
-  const [relatedCandidates, reviews, questions, user] = await Promise.all([
+  const userId = user?.id;
+  const [relatedCandidates, reviews, questions, ownReview] = await Promise.all([
     db.product.findMany({
       where: {
         slug: { not: slug },
@@ -208,7 +210,10 @@ async function ProductContent({ params, searchParams }: Props) {
       },
     }),
     db.productQuestion.findMany({
-      where: { productId: product.id, approvedAt: { not: null } },
+      where: {
+        productId: product.id,
+        OR: [{ approvedAt: { not: null } }, ...(userId ? [{ userId }] : [])],
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       select: {
         id: true,
@@ -216,31 +221,24 @@ async function ProductContent({ params, searchParams }: Props) {
         body: true,
         createdAt: true,
         answer: true,
+        userId: true,
+        approvedAt: true,
+        rejectedAt: true,
         user: { select: { name: true, image: true, disabledAt: true } },
       },
     }),
-    getCurrentUser(),
+    userId
+      ? db.productReview.findUnique({
+          where: { productId_userId: { productId: product.id, userId } },
+          select: { approvedAt: true, rejectedAt: true },
+        })
+      : null,
   ]);
   const related = product.useManualRecommendations
     ? recommendationIds.flatMap((id) =>
         relatedCandidates.filter((candidate) => candidate.id === id),
       )
     : relatedCandidates;
-  const [ownReview, ownQuestion] = user?.id
-    ? await Promise.all([
-        db.productReview.findUnique({
-          where: {
-            productId_userId: { productId: product.id, userId: user.id },
-          },
-          select: { approvedAt: true, rejectedAt: true },
-        }),
-        db.productQuestion.findFirst({
-          where: { productId: product.id, userId: user.id },
-          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-          select: { id: true, approvedAt: true, rejectedAt: true },
-        }),
-      ])
-    : [null, null];
   const customerRating = reviews.length
     ? Math.round(
         (reviews.reduce((sum, review) => sum + review.rating, 0) * 100) /
@@ -377,30 +375,37 @@ async function ProductContent({ params, searchParams }: Props) {
           <ProductQuestions
             locale={locale}
             productId={product.id}
-            ownQuestion={
-              ownQuestion
-                ? {
-                    id: ownQuestion.id,
-                    status: ownQuestion.approvedAt
+            questions={questions.map(
+              ({
+                user,
+                userId: authorId,
+                approvedAt,
+                rejectedAt,
+                answer,
+                ...question
+              }) => ({
+                ...question,
+                answer: approvedAt ? answer : null,
+                status:
+                  authorId === userId
+                    ? approvedAt
                       ? 'approved'
-                      : ownQuestion.rejectedAt
+                      : rejectedAt
                         ? 'rejected'
-                        : 'pending',
-                  }
-                : null
-            }
-            questions={questions.map(({ user, ...question }) => ({
-              ...question,
-              user: {
-                name: user.name,
-                image:
-                  !user.disabledAt &&
-                  user.image?.startsWith('data:image/webp;base64,')
-                    ? `/api/products/questions/${encodeURIComponent(question.id)}/avatar`
-                    : null,
-              },
-            }))}
-            accountHref={user?.id ? undefined : accountUrl('questions')}
+                        : 'pending'
+                    : undefined,
+                user: {
+                  name: user.name,
+                  image:
+                    approvedAt &&
+                    !user.disabledAt &&
+                    user.image?.startsWith('data:image/webp;base64,')
+                      ? `/api/products/questions/${encodeURIComponent(question.id)}/avatar`
+                      : null,
+                },
+              }),
+            )}
+            accountHref={userId ? undefined : accountUrl('questions')}
           />
         }
       />

@@ -204,15 +204,14 @@
     "noFeatures": "No features are available for this product yet.",
     "reviews": "Customer reviews",
     "questions": "Questions",
-    "noQuestions": "No questions have been published for this product yet.",
+    "noQuestions": "No questions are available for this product in this language yet.",
     "askQuestion": "Ask a question",
-    "questionHint": "Your question will appear after an admin approves it.",
+    "questionHint": "Once approved, your question appears in the storefront language that matches what you wrote.",
     "questionTitle": "Question title",
     "questionBody": "Question",
-    "storeAnswer": "Store answer",
     "submitQuestion": "Submit question",
     "questionSignIn": "Sign in to ask a question",
-    "questionSubmitted": "Your question was submitted and is awaiting approval.",
+    "questionSubmitted": "Your question was submitted and is awaiting approval. Only you can see this question on the storefront.",
     "questionInvalid": "Enter a title of up to 120 characters and use up to 2,000 characters each for the question and details.",
     "questionFailed": "Your question could not be submitted. Try again.",
     "noReviews": "There are no reviews for this product yet.",
@@ -236,7 +235,7 @@
     "sampleRating": "Sample rating",
     "related": "You may also like",
     "questionPublished": "Your question was approved and published.",
-    "questionRejected": "Your question was not approved for publication."
+    "questionRejected": "Your question was not approved for publication. Only you can see this question on the storefront."
   },
   "wishlist": {
     "viewAll": "View all favorites",

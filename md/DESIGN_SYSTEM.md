@@ -71,9 +71,9 @@ The Overview, Technical review, Customer reviews, and Questions tabs sit above r
 
 Review and question cards share the author row, title placement, and empty-state layout. The author avatar shows the uploaded profile photo when available, with an initial or account icon as the fallback.
 
-The Questions tab uses the same soft status alerts as Customer reviews. Signed-in customers see the status of their latest question and can submit another question from the same tab.
+The Questions tab lists cards for the current storefront language. Signed-in customers see a soft status alert at the bottom of each of their own question cards, below the store answer when present, and can submit another question from the same tab. Pending and rejected alerts explain that only the author can see the question on the storefront.
 
-Approved questions may display a store answer below their text. The storefront shows the selected variant's crossed-out original price when set and calculates the discount badge from the current price.
+Each published answer is indented from the card's leading edge and shows the Tech Shop logo and name below the question text. The storefront shows the selected variant's crossed-out original price when set and calculates the discount badge from the current price.
 
 The borderless five-star rating sits above the price, with each star filled in proportion to the score. Unrated products display five outlines and a localized label. The gallery uses a desktop column capped at 39 rem on extra-large screens. The Customer reviews tab shows approved comments, a localized sign-in link for guests, and a form or submission status for signed-in customers. The form uses the five-star daisyUI rating with native radio buttons. Customers see the status of their own review as a soft daisyUI alert with warning for pending, success for approved, and error for rejected. A successful submission immediately shows the pending alert.
 
