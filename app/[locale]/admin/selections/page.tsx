@@ -3,7 +3,7 @@ import { Pagination } from '@/components/pagination';
 import { AdminSelectionsTable } from '@/components/admin/admin-selections-table';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
-import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
+import { parseAdminPageSize } from '@/lib/pagination';
 
 type Props = PageProps<'/[locale]/admin/selections'>;
 
@@ -11,13 +11,14 @@ async function Selections({ params, searchParams }: Props) {
   const { locale } = await params;
   await requireAdminUser(locale, '/selections');
   const persian = locale === 'fa';
-  const { page } = await searchParams;
+  const { page, pageSize } = await searchParams;
+  const size = parseAdminPageSize(pageSize);
   const db = getDb();
   const where = {
     OR: [{ cart: { items: { some: {} } } }, { savedProducts: { some: {} } }],
   };
   const total = await db.user.count({ where });
-  const pageCount = Math.max(1, Math.ceil(total / DEFAULT_PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(total / size));
   const requested =
     typeof page === 'string' && /^\d+$/.test(page) ? Number(page) : 1;
   const current = Math.max(1, Math.min(pageCount, requested));
@@ -31,8 +32,8 @@ async function Selections({ params, searchParams }: Props) {
   const users = await db.user.findMany({
     where,
     orderBy: { id: 'asc' },
-    skip: (current - 1) * DEFAULT_PAGE_SIZE,
-    take: DEFAULT_PAGE_SIZE,
+    skip: (current - 1) * size,
+    take: size,
     select: {
       id: true,
       email: true,
@@ -110,16 +111,15 @@ async function Selections({ params, searchParams }: Props) {
   return (
     <>
       <AdminSelectionsTable rows={rows} />
-      {pageCount > 1 && (
-        <div className="border-t border-base-content/10 px-6 py-4 sm:px-8">
-          <Pagination
-            page={current}
-            pageCount={pageCount}
-            pathname={`/${locale}/admin/selections`}
-            total={total}
-          />
-        </div>
-      )}
+      <div className="border-t border-base-content/10 px-6 py-4 sm:px-8">
+        <Pagination
+          page={current}
+          pageCount={pageCount}
+          pageSize={size}
+          pathname={`/${locale}/admin/selections`}
+          total={total}
+        />
+      </div>
     </>
   );
 }

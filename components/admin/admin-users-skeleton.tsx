@@ -2,7 +2,7 @@
 
 import { useSession } from 'next-auth/react';
 import { AdminUsers } from '@/app/[locale]/admin/admin-users';
-import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
+import { DEFAULT_ADMIN_PAGE_SIZE } from '@/lib/pagination';
 import type { UserFilters } from '@/lib/admin/users';
 
 export function AdminUsersLoading({ filters }: { filters?: UserFilters }) {
@@ -16,7 +16,7 @@ export function AdminUsersLoading({ filters }: { filters?: UserFilters }) {
           role: '',
           status: '',
           page: 1,
-          pageSize: DEFAULT_PAGE_SIZE,
+          pageSize: DEFAULT_ADMIN_PAGE_SIZE,
           sort: '',
           direction: 'desc',
         }

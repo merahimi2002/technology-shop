@@ -2,7 +2,7 @@ import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
 import type { UserRole } from '@/generated/prisma/enums';
 import { getDb } from '@/lib/db';
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/lib/pagination';
+import { parseAdminPageSize } from '@/lib/pagination';
 
 const userFields = {
   id: true,
@@ -19,9 +19,7 @@ export function parseUserFilters(
   params: Record<string, string | string[] | undefined>,
 ) {
   const { q, role, status, page, pageSize, sort, direction } = params;
-  const size =
-    PAGE_SIZE_OPTIONS.find((value) => String(value) === pageSize) ??
-    DEFAULT_PAGE_SIZE;
+  const size = parseAdminPageSize(pageSize);
   const pageNumber =
     typeof page === 'string' && /^\d{1,7}$/.test(page) ? Number(page) : 1;
 

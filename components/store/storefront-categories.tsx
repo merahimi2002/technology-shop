@@ -10,6 +10,7 @@ import { Title } from '@/components/title';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { NoImage } from '@/components/ui/no-image';
 import { useHorizontalDrag } from './use-horizontal-drag';
+import { StorefrontRetry } from './storefront-retry';
 
 const photoSizeClass = 'size-18 shrink-0 sm:size-22 lg:size-26';
 
@@ -96,7 +97,9 @@ export function StorefrontCategories({
     <div aria-busy={loading}>
       {loading && <p className="sr-only">{t('categories.loading')}</p>}
       {!loading && categories?.length === 0 && <p>{t('categories.empty')}</p>}
-      {!loading && categories === null && <p>{t('categories.unavailable')}</p>}
+      {!loading && categories === null && (
+        <StorefrontRetry message={t('categories.unavailable')} />
+      )}
       {(loading || Boolean(categories?.length)) && (
         <ul
           ref={track}

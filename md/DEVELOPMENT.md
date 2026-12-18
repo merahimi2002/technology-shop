@@ -13,6 +13,8 @@ Before starting the server, configure the local environment as described in [Dat
 
 The development server usually uses port 3000. If that port is busy, use the URL printed by Next.js. Package versions and dependency decisions are in [TECH_STACK.md](TECH_STACK.md); service status is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
+The default Turbopack development server bundles Prisma and `pg` through `transpilePackages` in `next.config.ts` to avoid runtime resolution errors for generated database module aliases.
+
 ## Deploying to Vercel
 
 Import the GitHub repository into Vercel through Add New → Project. Set Framework to Next.js, Root Directory to the repository root, Node.js to 24.x, Install Command to `npm ci`, and Build Command to `npm run build -- --webpack`. Keep the default Output Directory. Webpack is currently the project's verified production build path.

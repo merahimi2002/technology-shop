@@ -129,7 +129,7 @@ function SidebarEntry({
           open={active}
           className={
             collapsed
-              ? 'overflow-visible [&::details-content]:transition-none'
+              ? 'overflow-visible [&::details-content]:overflow-y-clip'
               : undefined
           }
         >
@@ -137,8 +137,8 @@ function SidebarEntry({
             aria-label={t(labelKey)}
             className={cn(
               itemClass,
-              'after:ms-auto',
-              collapsed && 'after:hidden',
+              'motion-reduce:after:transition-none',
+              collapsed ? 'flex-col gap-1 after:size-1.5' : 'after:ms-auto',
             )}
           >
             <span

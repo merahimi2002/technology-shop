@@ -122,6 +122,13 @@
     "description": "We couldn’t load the page. Please try again.",
     "retry": "Try again"
   },
+  "latestProducts": {
+    "catalogBannerDescription": "Browse all products and find the right gear for work, play, and everyday use.",
+    "title": "Latest products",
+    "loading": "Loading latest products…",
+    "empty": "No products have been published yet.",
+    "unavailable": "Products are temporarily unavailable."
+  },
   "categories": {
     "loadingCategory": "Loading the category page…",
     "loadingProducts": "Loading category products…",
@@ -212,6 +219,8 @@
     "submitQuestion": "Submit question",
     "questionSignIn": "Sign in to ask a question",
     "questionSubmitted": "Your question was submitted and is awaiting approval. Only you can see this question on the storefront.",
+    "questionPublished": "Your question was approved and published.",
+    "questionRejected": "Your question was not approved for publication. Only you can see this question on the storefront.",
     "questionInvalid": "Enter a title of up to 120 characters and use up to 2,000 characters each for the question and details.",
     "questionFailed": "Your question could not be submitted. Try again.",
     "noReviews": "There are no reviews for this product yet.",
@@ -224,6 +233,7 @@
     "submitReview": "Submit review",
     "reviewSignIn": "Sign in to write a review",
     "reviewPending": "Your review was submitted and is awaiting approval.",
+    "reviewPublished": "Your review was approved and published.",
     "reviewAlreadySubmitted": "You’ve already reviewed this product.",
     "reviewRejected": "Your review was not approved for publication.",
     "originalPrice": "Original price",
@@ -231,16 +241,42 @@
     "reviewFailed": "Your review could not be submitted. Try again.",
     "noRating": "No rating yet",
     "ratingLabel": "Rated {score} out of 5",
-    "reviewPublished": "Your review was approved and published.",
     "sampleRating": "Sample rating",
-    "related": "You may also like",
-    "questionPublished": "Your question was approved and published.",
-    "questionRejected": "Your question was not approved for publication. Only you can see this question on the storefront."
+    "related": "You may also like"
+  },
+  "adminSelections": {
+    "customer": "Customer",
+    "title": "Customer selections",
+    "cart": "Shopping bag",
+    "favorite": "Wishlist",
+    "compare": "Comparison",
+    "empty": "No items yet."
+  },
+  "productSelections": {
+    "model": "Model: {model}",
+    "color": "Color: {color}",
+    "countLabel": "{label}, {count, plural, one {# product} other {# products}}",
+    "removeProduct": "Remove {name}"
+  },
+  "comparison": {
+    "title": "Product comparison",
+    "bannerDescription": "See prices, availability, and specifications side by side.",
+    "empty": "There are no products to compare.",
+    "open": "View comparison",
+    "viewDetails": "View details for {name}",
+    "minimum": "Select at least {count, number} products to compare them side by side.",
+    "loading": "Loading product comparison…",
+    "category": "Category",
+    "price": "Price",
+    "availability": "Availability",
+    "inStock": "In stock",
+    "unavailable": "This product is no longer available.",
+    "noValue": "Unspecified"
   },
   "wishlist": {
+    "title": "Wishlist",
     "viewAll": "View all favorites",
     "bannerDescription": "Find the products you saved and revisit them any time.",
-    "title": "Wishlist",
     "empty": "Your wishlist is empty."
   },
   "account": {
@@ -493,6 +529,23 @@
     }
   },
   "adminProducts": {
+    "searchQuestions": "Search questions",
+    "questionSearchPlaceholder": "Product, author, or question text",
+    "fullQuestion": "View full question",
+    "questionAnswerStatus": "Answer status",
+    "loadingQuestions": "Loading questions…",
+    "allQuestionAnswers": "All answers",
+    "questionAnswered": "Answered",
+    "questionUnanswered": "Unanswered",
+    "noMatchingQuestions": "No matching questions.",
+    "searchReviews": "Search reviews",
+    "fullReview": "View full review",
+    "loadingReviews": "Loading reviews…",
+    "reviewSearchPlaceholder": "Product, author, or review text",
+    "allReviewRatings": "All ratings",
+    "clearReviewProduct": "Clear product filter",
+    "reviewAuthorFilter": "Author",
+    "clearReviewAuthor": "Clear author filter",
     "heading": "Products",
     "subtitle": "Catalog administration",
     "loading": "Loading products…",
@@ -529,14 +582,6 @@
       "stockLimit": "Stock exceeds the limit of {max, number}.",
       "categoryDuplicate": "This category unique name is already in use.",
       "features": "Enter up to 30 rows, with at most 160 characters across each row’s name and value.",
-      "searchReviews": "Search reviews",
-      "fullReview": "View full review",
-      "loadingReviews": "Loading reviews…",
-      "reviewSearchPlaceholder": "Product, author, or review text",
-      "allReviewRatings": "All ratings",
-      "clearReviewProduct": "Clear product filter",
-      "reviewAuthorFilter": "Author",
-      "clearReviewAuthor": "Clear author filter",
       "specificationValue": "Enter a value for the specification.",
       "rating": "Enter a rating from 1 to 5 with up to two decimal places.",
       "originalPrice": "Enter an original price higher than the current price.",
@@ -610,6 +655,8 @@
     "returnFeedbackToPending": "Return to pending",
     "moderationFailed": "The status could not be saved. Refresh the page or try again.",
     "questionAnswer": "Answer",
+    "writeQuestionAnswer": "Reply",
+    "editQuestionAnswer": "Edit answer",
     "saveQuestionAnswer": "Save answer",
     "questionAnswerFailed": "The answer could not be saved. Try again.",
     "reviewAwaitingApproval": "Awaiting approval",
@@ -665,18 +712,7 @@
     "chooseCategoryImage": "Choose image",
     "removeCategoryImage": "Remove image",
     "categoryImageHint": "JPG, PNG or WebP, up to 2 MB. Image changes are saved when you confirm the form.",
-    "loadingCategoryEditor": "Loading category form…",
-    "searchQuestions": "Search questions",
-    "questionSearchPlaceholder": "Product, author, or question text",
-    "fullQuestion": "View full question",
-    "questionAnswerStatus": "Answer status",
-    "loadingQuestions": "Loading questions…",
-    "allQuestionAnswers": "All answers",
-    "questionAnswered": "Answered",
-    "questionUnanswered": "Unanswered",
-    "noMatchingQuestions": "No matching questions.",
-    "writeQuestionAnswer": "Reply",
-    "editQuestionAnswer": "Edit answer"
+    "loadingCategoryEditor": "Loading category form…"
   },
   "imageEditor": {
     "editPhoto": "Edit image",
@@ -692,41 +728,5 @@
     "save": "Save",
     "cancel": "Cancel",
     "noImage": "No image available"
-  },
-  "comparison": {
-    "title": "Product comparison",
-    "bannerDescription": "See prices, availability, and specifications side by side.",
-    "empty": "There are no products to compare.",
-    "open": "View comparison",
-    "viewDetails": "View details for {name}",
-    "minimum": "Select at least {count, number} products to compare them side by side.",
-    "loading": "Loading product comparison…",
-    "category": "Category",
-    "price": "Price",
-    "availability": "Availability",
-    "inStock": "In stock",
-    "unavailable": "This product is no longer available.",
-    "noValue": "Unspecified"
-  },
-  "adminSelections": {
-    "customer": "Customer",
-    "title": "Customer selections",
-    "cart": "Shopping bag",
-    "favorite": "Wishlist",
-    "compare": "Comparison",
-    "empty": "No items yet."
-  },
-  "productSelections": {
-    "model": "Model: {model}",
-    "color": "Color: {color}",
-    "countLabel": "{label}, {count, plural, one {# product} other {# products}}",
-    "removeProduct": "Remove {name}"
-  },
-  "latestProducts": {
-    "catalogBannerDescription": "Browse all products and find the right gear for work, play, and everyday use.",
-    "title": "Latest products",
-    "loading": "Loading latest products…",
-    "empty": "No products have been published yet.",
-    "unavailable": "Products are temporarily unavailable."
   }
 }

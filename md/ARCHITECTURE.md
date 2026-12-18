@@ -155,7 +155,13 @@ Site users are the first admin area. Prisma returns the list with name/email sea
 
 The cart summary links to the localized checkout review. The checkout route checks the session on the server and redirects guests to the account page with checkout as the return destination. Checkout currently shows the cart review and does not create an order or start payment.
 
+The storefront stores account variants and quantities in Cart and CartItem and wishlist and comparison products in SavedProduct. Each operation verifies the NextAuth account on the server. Guests use browser storage and their purchasable selections merge into the account on sign-in without repeatedly increasing quantity. The read-only Customer selections page is available to ADMIN and OWNER. Product cards, header counters, and dialogs share the same lists. Selections restore on reload and update across tabs. Cart rows use the variant ID and carry their model, color, variant image, and quantity. The bag reads current catalog prices and stock when opened and checks stock again before each increase. Totals use integer rial arithmetic and include only purchasable quantities. Cards add their lowest-priced available variant. Older product-only guest rows can import as the lowest-priced available variant and remain removable while local. If browser storage is blocked, selections remain available in memory for the current tab.
+
 The comparison page at `/[locale]/compare` uses that same selection list. With two or more selections it fetches current public catalog data in the requested language, keeps the selection order, and aligns named specifications across products. Removing a product updates the shared comparison list. Going below two selections replaces the table with guidance for adding products.
+
+The desktop header and mobile menu link to the localized catalog, the latest-products section on the home page, and the special offers page. The catalog paginates active products by creation date. The offers page shows an empty state while the catalog has no promotion data model.
+
+The shared locale layout falls back to the default site themes when its database read fails. The storefront keeps its header and uses a localized retry state for failed page renders. Home page categories and latest products display their own unavailable states. Administrative theme reads still surface database failures rather than treating defaults as saved settings.
 
 The shared frame for users and theme settings is `components/admin/admin-page-frame.tsx`; their layouts install it. Heading, subtitle, and static description are outside the data-loading boundary. Suspense swaps only the content below the header between skeleton and data. Filter, sorting, and pagination updates do not remount the header. Motion rules and reserved space are documented in the [admin panel design](DESIGN_SYSTEM.md#admin-panel).
 
@@ -204,6 +210,10 @@ Sizing, color, and layout details are in the [design system: header and search](
 ## Home page and product display
 
 The home page streams the category carousel through Suspense. The development switch toggles its loading presentation on the client and restores the loaded cards from the same data when disabled.
+
+Below the category carousel, the home page streams up to four active products, ordered by creation time from newest to oldest. The list reads from the catalog on each request and shares the product-card data and variant selection with category pages.
+
+When either home page list is unavailable, its retry button requests fresh server data with a client-side route refresh. The refreshed payload can restore both lists while preserving the browser document and unaffected client state.
 
 The home page carousel and the desktop and mobile storefront menus share the category query in `lib/store-navigation.ts`. It reads category names and images from Prisma and orders records by the name for the current locale. Category edits appear on a fresh request. The image URL carries a revision derived from the saved image reference. Carousel and menu links open the localized `/[locale]/categories/[slug]` page. It paginates active products from that category and shows an empty state when none are published. Storefront product images are served only while the associated product is active. See [Design system](DESIGN_SYSTEM.md#storefront-categories).
 

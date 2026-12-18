@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseAdminPageSize } from '@/lib/pagination';
 import { MAX_PRODUCT_IMAGES } from './product-image-config';
 import { readProductSpecification } from '../product-specification';
 
@@ -182,7 +183,6 @@ export function parseProductFilters(
       typeof params.page === 'string' && /^\d{1,7}$/.test(params.page)
         ? Math.max(1, Number(params.page))
         : 1,
-    pageSize:
-      [1, 10, 20, 50, 100].find((n) => String(n) === params.pageSize) ?? 20,
+    pageSize: parseAdminPageSize(params.pageSize),
   } as const;
 }

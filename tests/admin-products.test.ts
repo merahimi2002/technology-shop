@@ -436,7 +436,7 @@ it('normalizes hostile filter parameters and enforces allowed page sizes', () =>
       status: 'bad',
       q: ['x'],
     }),
-  ).toEqual({ q: '', status: '', category: '', page: 1, pageSize: 20 });
+  ).toEqual({ q: '', status: '', category: '', page: 1, pageSize: 5 });
 });
 it.each([null, { role: 'CUSTOMER' }])(
   'blocks unauthorized direct writes (%s)',

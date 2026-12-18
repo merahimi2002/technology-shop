@@ -1,8 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // Bundle the Prisma runtime to avoid Turbopack's unresolved external alias.
-  transpilePackages: ['@prisma/client'],
+  // Bundle Prisma and its PostgreSQL driver to avoid unresolved external aliases.
+  transpilePackages: ['@prisma/client', 'pg'],
   // The database CA path comes from DATABASE_URL and cannot be traced statically.
   outputFileTracingIncludes: {
     '/*': ['./certs/supabase-prod-ca-2021.crt'],

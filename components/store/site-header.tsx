@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
 import { useLocale } from 'next-intl';
+import { PiShoppingCartFill, PiShoppingCartLight } from 'react-icons/pi';
+import { TbScale, TbScaleFilled } from 'react-icons/tb';
 import {
   Suspense,
   use,
@@ -26,7 +28,6 @@ import {
   LogOut,
   Menu,
   Search,
-  ShoppingBag,
   Palette,
   Pencil,
 } from 'lucide-react';
@@ -40,16 +41,35 @@ import { Logo } from '@/components/logo';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { TbScale, TbScaleFilled } from 'react-icons/tb';
-import { StorefrontSelectionList } from './storefront-selection-list';
-import { useStorefrontSelections } from './storefront-selections';
 import { ImagePreview } from '@/components/ui/image-preview';
-import { useRouter } from 'next/navigation';
-
-const selectionPreviewLimit = 3;
+import { usePathname, useRouter } from 'next/navigation';
+import { StorefrontSelectionList } from './storefront-selection-list';
+import {
+  useStorefrontSelections,
+  type StorefrontCollection,
+} from './storefront-selections';
 
 const actionButtonClass =
   'btn btn-ghost btn-circle h-8 min-h-8 w-8 border-0 bg-base-content/7 p-0 shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[conic-gradient(from_90deg,var(--color-primary)_0%,var(--color-secondary)_50%,var(--color-primary)_100%)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-primary-content';
+
+const selectionButtonClass =
+  'group/selection btn btn-soft btn-circle relative size-8 min-h-8 border-0 p-0 shadow-none hover:text-white!';
+
+const selectionPreviewLimit = 3;
+
+function SelectionBadge({ count, color }: { count: number; color: string }) {
+  const locale = useLocale();
+  if (!count) return null;
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`badge badge-xs pointer-events-none absolute -end-1 -top-1 min-w-4 rounded-full px-0.5 tabular-nums group-hover/selection:text-white! ${color}`}
+    >
+      {new Intl.NumberFormat(locale).format(count)}
+    </span>
+  );
+}
 
 function SearchForm({
   inputRef,
@@ -149,16 +169,37 @@ export function SiteHeader({
   routeLocale: string;
 }) {
   const locale = useLocale();
+  const pathname = usePathname();
   const t = useTranslations();
   const { selections } = useStorefrontSelections();
-  const wishlistDialog = useRef<HTMLDialogElement>(null);
-  const comparisonDialog = useRef<HTMLDialogElement>(null);
   const CompareIcon = selections.compare.length ? TbScaleFilled : TbScale;
+  const CartIcon = selections.cart.length
+    ? PiShoppingCartFill
+    : PiShoppingCartLight;
+  const selectionLabel = (label: string, count: number) =>
+    count ? t('productSelections.countLabel', { label, count }) : label;
   const skeletonPreview = useSkeletonPreview();
   const { data: session, status } = useSession();
   const accountUser =
     !skeletonPreview && status === 'authenticated' ? session?.user : undefined;
   const showAdminLink = accountUser ? canAccessAdmin(accountUser.role) : false;
+  const catalogLinks = [
+    {
+      key: 'store-all-products',
+      href: `/${locale}/products`,
+      label: t('navigation.allProducts'),
+    },
+    {
+      key: 'store-new-arrivals',
+      href: `/${locale}#latest-products`,
+      label: t('navigation.newArrivals'),
+    },
+    {
+      key: 'store-special-offers',
+      href: `/${locale}/offers`,
+      label: t('navigation.specialOffers'),
+    },
+  ];
   const accountHref = `/${locale}/account`;
   const account = useRef<HTMLDialogElement>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -171,7 +212,11 @@ export function SiteHeader({
   const searchDialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const categoryMenu = useRef<HTMLDetailsElement>(null);
-  const [result, setResult] = useState({
+  const [result, setResult] = useState<{
+    title: string;
+    detail: string;
+    collection?: Exclude<StorefrontCollection, 'cart'>;
+  }>({
     title: t('navigation.products'),
     detail: '',
   });
@@ -208,8 +253,12 @@ export function SiteHeader({
     return () => document.removeEventListener('keydown', shortcuts);
   }, [locale, router]);
 
-  function showResults(title: string, detail: string) {
-    setResult({ title, detail });
+  function showResults(
+    title: string,
+    detail: string,
+    collection?: Exclude<StorefrontCollection, 'cart'>,
+  ) {
+    setResult({ title, detail, collection });
     categoryMenu.current?.removeAttribute('open');
     mobileMenu.current?.close();
     searchDialog.current?.close();
@@ -250,7 +299,7 @@ export function SiteHeader({
         aria-label={t('header.label')}
       >
         <div className="glass-header rounded-[24px] [@media(max-width:1023px)]:rounded-[20px]">
-          <div className="navbar header-main flex-wrap lg:flex-nowrap gap-4 xl:gap-7 min-h-[98px] px-7 py-4 [@media(max-width:1023px)]:gap-2.5 [@media(max-width:1023px)]:min-h-[82px] [@media(max-width:1023px)]:px-4 [@media(max-width:1023px)]:py-3 [@media(max-width:390px)]:px-[10px] [@media(max-width:390px)]:gap-0.5">
+          <div className="navbar header-main flex-wrap gap-4 xl:flex-nowrap xl:gap-7 min-h-[98px] px-7 py-4 [@media(max-width:1023px)]:gap-2.5 [@media(max-width:1023px)]:min-h-[82px] [@media(max-width:1023px)]:px-4 [@media(max-width:1023px)]:py-3 [@media(max-width:390px)]:px-[10px] [@media(max-width:390px)]:gap-0.5">
             <button
               className="btn btn-ghost btn-square lg:hidden"
               type="button"
@@ -283,15 +332,15 @@ export function SiteHeader({
             </Link>
             <div
               data-locale-motion="store-navigation"
-              className="header-nav hidden min-w-0 flex-1 items-center justify-center xl:justify-start lg:flex"
+              className="header-nav order-last flex w-full min-w-0 items-center justify-center xl:order-none xl:w-auto xl:flex-1 xl:justify-start"
             >
               <nav
                 aria-label={t('navigation.label')}
-                className="nav-links flex items-center gap-4 xl:gap-7 min-w-0"
+                className="nav-links flex min-w-0 flex-wrap items-center justify-center gap-x-3 sm:gap-x-5 xl:flex-nowrap xl:gap-x-6"
               >
                 <details
                   ref={categoryMenu}
-                  className="dropdown category-dropdown shrink-0"
+                  className="dropdown category-dropdown hidden shrink-0 lg:block"
                   data-locale-motion="store-categories"
                   onBlur={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget))
@@ -322,54 +371,31 @@ export function SiteHeader({
                   </ul>
                 </details>
                 <span
-                  className="nav-divider bg-base-content/12 h-[17px] w-[1px]"
+                  className="nav-divider hidden h-[17px] w-px bg-base-content/12 lg:block"
                   aria-hidden="true"
                 />
-                <button
-                  data-locale-motion="store-all-products"
-                  className="nav-link hover:text-secondary flex items-center gap-[7px] min-h-[38px] text-[13px] whitespace-nowrap cursor-pointer"
-                  type="button"
-                  onClick={() =>
-                    showResults(t('navigation.allProducts'), t('search.empty'))
-                  }
-                >
-                  {t('navigation.allProducts')}
-                </button>
-                <button
-                  data-locale-motion="store-new-arrivals"
-                  className="nav-link hover:text-secondary flex items-center gap-[7px] min-h-[38px] text-[13px] whitespace-nowrap cursor-pointer"
-                  type="button"
-                  onClick={() =>
-                    showResults(
-                      t('navigation.newArrivals'),
-                      t('navigation.newArrivalsEmpty'),
-                    )
-                  }
-                >
-                  {t('navigation.newArrivals')}
-                </button>
-                <button
-                  data-locale-motion="store-special-offers"
-                  className="nav-link hover:text-secondary flex items-center gap-[7px] min-h-[38px] text-[13px] whitespace-nowrap cursor-pointer"
-                  type="button"
-                  onClick={() =>
-                    showResults(
-                      t('navigation.specialOffers'),
-                      t('navigation.offersEmpty'),
-                    )
-                  }
-                >
-                  {t('navigation.specialOffers')}
-                  <span
-                    className="offer-dot h-[5px] w-[5px] rounded-full bg-secondary"
-                    aria-hidden="true"
-                  />
-                </button>
+                {catalogLinks.map(({ key, href, label }) => (
+                  <Link
+                    key={key}
+                    href={href}
+                    data-locale-motion={key}
+                    aria-current={pathname === href ? 'page' : undefined}
+                    className="nav-link flex min-h-9 items-center gap-1.5 whitespace-nowrap text-xs hover:text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary sm:text-[13px]"
+                  >
+                    {label}
+                    {key === 'store-special-offers' && (
+                      <span
+                        className="offer-dot h-[5px] w-[5px] rounded-full bg-secondary"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                ))}
               </nav>
             </div>
             <div
               data-locale-motion="store-actions"
-              className="header-actions flex shrink-0 items-center gap-0.5 max-lg:w-full max-lg:justify-end"
+              className="header-actions ms-auto flex shrink-0 flex-wrap items-center justify-end gap-0.5 max-lg:w-full"
             >
               <LanguageSwitcher />
               <ThemeToggle />
@@ -381,43 +407,6 @@ export function SiteHeader({
                 title={t('theme.title')}
               >
                 <Palette size={18} strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                className={`cart-button ${actionButtonClass}`}
-                onClick={() => cart.current?.showModal()}
-                aria-label={
-                  selections.cart.length
-                    ? t('productSelections.countLabel', {
-                        label: t('cart.title'),
-                        count: selections.cart.length,
-                      })
-                    : t('cart.emptyLabel')
-                }
-                title={t('cart.title')}
-              >
-                <ShoppingBag size={18} strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                className={`compare-button ${actionButtonClass}`}
-                aria-label={t('productSelections.countLabel', {
-                  label: t('comparison.title'),
-                  count: selections.compare.length,
-                })}
-                title={t('comparison.title')}
-                onClick={() => comparisonDialog.current?.showModal()}
-              >
-                <CompareIcon size={19} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={`favorites-button ${actionButtonClass}`}
-                onClick={() => wishlistDialog.current?.showModal()}
-                aria-label={t('wishlist.title')}
-                title={t('wishlist.title')}
-              >
-                <Heart size={18} strokeWidth={1.7} />
               </button>
               {skeletonPreview || status === 'loading' || accountUser ? (
                 <button
@@ -469,6 +458,72 @@ export function SiteHeader({
               >
                 <Search size={18} strokeWidth={1.7} />
               </button>
+              <button
+                type="button"
+                className={`compare-button ${selectionButtonClass} btn-secondary`}
+                onClick={() =>
+                  showResults(
+                    t('comparison.title'),
+                    t('comparison.empty'),
+                    'compare',
+                  )
+                }
+                aria-label={selectionLabel(
+                  t('comparison.title'),
+                  selections.compare.length,
+                )}
+                title={t('comparison.title')}
+              >
+                <CompareIcon size={19} aria-hidden="true" />
+                <SelectionBadge
+                  count={selections.compare.length}
+                  color="badge-secondary"
+                />
+              </button>
+              <button
+                type="button"
+                className={`cart-button ${selectionButtonClass} btn-primary`}
+                onClick={() => cart.current?.showModal()}
+                aria-label={selectionLabel(
+                  t(selections.cart.length ? 'cart.title' : 'cart.emptyLabel'),
+                  selections.cart.length,
+                )}
+                title={t('cart.title')}
+              >
+                <CartIcon size={19} aria-hidden="true" />
+                <SelectionBadge
+                  count={selections.cart.length}
+                  color="badge-primary"
+                />
+              </button>
+              <button
+                type="button"
+                className={`favorites-button ${selectionButtonClass} btn-error`}
+                onClick={() =>
+                  showResults(
+                    t('wishlist.title'),
+                    t('wishlist.empty'),
+                    'favorite',
+                  )
+                }
+                aria-label={selectionLabel(
+                  t('wishlist.title'),
+                  selections.favorite.length,
+                )}
+                title={t('wishlist.title')}
+              >
+                <Heart
+                  size={19}
+                  aria-hidden="true"
+                  className={
+                    selections.favorite.length ? 'fill-current' : undefined
+                  }
+                />
+                <SelectionBadge
+                  count={selections.favorite.length}
+                  color="badge-error"
+                />
+              </button>
             </div>
           </div>
         </div>
@@ -488,6 +543,18 @@ export function SiteHeader({
             </h2>
             <ModalCloseButton label={t('navigation.closeMenu')} />{' '}
           </div>
+          <ul
+            className="menu mt-5 w-full gap-2 p-0"
+            aria-label={t('navigation.label')}
+          >
+            {catalogLinks.map(({ key, href, label }) => (
+              <li key={key}>
+                <Link href={href} onClick={closeCategoryMenus}>
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <p className="mt-7 mb-3 text-sm text-base-content/55">
             {t('navigation.categories')}
           </p>
@@ -653,7 +720,7 @@ export function SiteHeader({
               >
                 <GradientButton
                   href={`/${locale}/cart`}
-                  icon={<ShoppingBag />}
+                  icon={<PiShoppingCartLight />}
                   onNavigate={() => cart.current?.close()}
                 >
                   {t('cart.viewAll')}
@@ -662,7 +729,7 @@ export function SiteHeader({
             </>
           ) : (
             <div className="empty-state [&_p]:text-base-content/65 flex items-center flex-col gap-3.5 [padding:36px_10px_20px] text-center [&_h3]:text-lg [&_h3]:font-semibold [&_p]:text-sm [&_p]:leading-[1.8]">
-              <ShoppingBag
+              <PiShoppingCartLight
                 size={38}
                 strokeWidth={1.3}
                 className="text-primary"
@@ -685,98 +752,71 @@ export function SiteHeader({
             </h2>
             <CloseButton />
           </div>
-          <div className="empty-state [&_p]:text-base-content/65 flex items-center flex-col gap-3.5 [padding:36px_10px_20px] text-center [&_h3]:text-lg [&_h3]:font-semibold [&_p]:text-sm [&_p]:leading-[1.8]">
-            <Search size={38} strokeWidth={1.3} className="text-secondary" />
-            <p>{result.detail}</p>
-          </div>
-        </div>
-        <Backdrop />
-      </dialog>
-      <dialog
-        ref={wishlistDialog}
-        className="modal"
-        aria-labelledby="wishlist-title"
-      >
-        <div className="modal-box">
-          <DialogHeading id="wishlist-title" title={t('wishlist.title')} />
-          {selections.favorite.length ? (
+          {result.collection && selections[result.collection].length ? (
             <StorefrontSelectionList
-              collection="favorite"
+              collection={result.collection}
               limit={selectionPreviewLimit}
-              onNavigate={() => wishlistDialog.current?.close()}
+              onNavigate={() => results.current?.close()}
             />
           ) : (
-            <p className="mt-4">{t('wishlist.empty')}</p>
-          )}
-          {selections.favorite.length > selectionPreviewLimit && (
-            <div className="flex items-center justify-between gap-3 border-t border-base-300 py-3">
-              <span
-                aria-hidden="true"
-                className="rounded-box grid size-12 shrink-0 place-items-center bg-base-200 text-base-content/60"
-              >
-                <Ellipsis size={24} />
-              </span>
-              <GradientButton
-                href={`/${locale}/wishlist`}
-                icon={<Heart />}
-                onNavigate={() => wishlistDialog.current?.close()}
-              >
-                {t('wishlist.viewAll')}
-              </GradientButton>
-            </div>
-          )}
-        </div>
-        <Backdrop />
-      </dialog>
-      <dialog
-        ref={comparisonDialog}
-        className="modal"
-        aria-labelledby="comparison-title"
-      >
-        <div className="modal-box">
-          <DialogHeading id="comparison-title" title={t('comparison.title')} />
-          {selections.compare.length ? (
-            <StorefrontSelectionList
-              collection="compare"
-              limit={selectionPreviewLimit}
-              onNavigate={() => comparisonDialog.current?.close()}
-            />
-          ) : (
-            <p className="mt-4">{t('comparison.empty')}</p>
-          )}
-          {selections.compare.length > 0 && (
-            <div
-              className={
-                selections.compare.length > selectionPreviewLimit
-                  ? 'flex items-center justify-between gap-3 border-t border-base-300 py-3'
-                  : 'mt-4 flex justify-end'
-              }
-            >
-              {selections.compare.length > selectionPreviewLimit && (
-                <span
+            <div className="empty-state [&_p]:text-base-content/65 flex items-center flex-col gap-3.5 [padding:36px_10px_20px] text-center [&_h3]:text-lg [&_h3]:font-semibold [&_p]:text-sm [&_p]:leading-[1.8]">
+              {result.collection === 'compare' ? (
+                <TbScale
+                  size={38}
+                  className="text-secondary"
                   aria-hidden="true"
-                  className="rounded-box grid size-12 shrink-0 place-items-center bg-base-200 text-base-content/60"
-                >
-                  <Ellipsis size={24} />
-                </span>
-              )}
-              {selections.compare.length >= minimumComparisonProducts ? (
-                <GradientButton
-                  href={`/${locale}/compare`}
-                  icon={<TbScale />}
-                  onNavigate={() => comparisonDialog.current?.close()}
-                >
-                  {t('comparison.open')}
-                </GradientButton>
+                />
+              ) : result.collection === 'favorite' ? (
+                <Heart size={38} className="text-error" aria-hidden="true" />
               ) : (
-                <p className="text-sm text-base-content/70">
-                  {t('comparison.minimum', {
-                    count: minimumComparisonProducts,
-                  })}
-                </p>
+                <Search
+                  size={38}
+                  strokeWidth={1.3}
+                  className="text-secondary"
+                />
               )}
+              <p>{result.detail}</p>
             </div>
           )}
+          {result.collection &&
+            selections[result.collection].length > selectionPreviewLimit && (
+              <SelectionOverflow>
+                <GradientButton
+                  href={`/${locale}/${result.collection === 'compare' ? 'compare' : 'wishlist'}`}
+                  icon={
+                    result.collection === 'compare' ? <TbScale /> : <Heart />
+                  }
+                  onNavigate={() => results.current?.close()}
+                >
+                  {t(
+                    result.collection === 'compare'
+                      ? 'comparison.open'
+                      : 'wishlist.viewAll',
+                  )}
+                </GradientButton>
+              </SelectionOverflow>
+            )}
+          {result.collection === 'compare' &&
+            selections.compare.length > 0 &&
+            selections.compare.length <= selectionPreviewLimit && (
+              <div className="mt-4 flex justify-end">
+                {selections.compare.length >= minimumComparisonProducts ? (
+                  <GradientButton
+                    href={`/${locale}/compare`}
+                    icon={<TbScale />}
+                    onNavigate={() => results.current?.close()}
+                  >
+                    {t('comparison.open')}
+                  </GradientButton>
+                ) : (
+                  <p className="text-sm text-base-content/70">
+                    {t('comparison.minimum', {
+                      count: minimumComparisonProducts,
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
         </div>
         <Backdrop />
       </dialog>
