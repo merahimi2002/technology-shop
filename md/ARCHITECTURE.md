@@ -159,6 +159,8 @@ The comparison page at `/[locale]/compare` uses that same selection list. With t
 
 The shared frame for users and theme settings is `components/admin/admin-page-frame.tsx`; their layouts install it. Heading, subtitle, and static description are outside the data-loading boundary. Suspense swaps only the content below the header between skeleton and data. Filter, sorting, and pagination updates do not remount the header. Motion rules and reserved space are documented in the [admin panel design](DESIGN_SYSTEM.md#admin-panel).
 
+The global admin search layout renders the shared frame and localized headings in the prerendered shell. The query badge and results read `searchParams` together inside Suspense. Results are keyed by the normalized query so a new search can show its loading skeleton while the server checks the admin session and fetches matches. Product results use the first gallery image, category results use the saved category image, and user results reuse the avatar from the role-filtered admin user list. Image previews use the existing admin image routes.
+
 Admin sidebar items are defined as a tree. An item with children controls a group and has no page destination; only leaf items are links. The legacy `/[locale]/admin/settings` route redirects to `/[locale]/admin/settings/theme`, and the standalone settings view was removed. Access checks remain on the theme destination.
 
 The admin top bar shows the current page hierarchy starting at the section. The dashboard label appears only on the dashboard. Ancestor pages link to their localized routes. The settings group appears as text, and the category editor uses its `edit` query parameter to distinguish creation from editing.

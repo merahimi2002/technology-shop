@@ -53,19 +53,76 @@ export function AdminPageFrame({
         ? 'productDetails.questions'
         : null;
   const products = page === 'products' || page === 'categories';
+  const title =
+    feedbackHeading ??
+    (products
+      ? headingKey
+      : selections
+        ? 'adminSelections.title'
+        : users
+          ? 'admin.pageTitle'
+          : 'siteSettings.theme');
+
+  return (
+    <AdminFrame
+      label={t(users ? 'admin.heading' : title)}
+      title={t(title)}
+      subtitle={t(
+        products || feedbackHeading
+          ? 'adminProducts.subtitle'
+          : users || selections
+            ? 'admin.pageSubtitle'
+            : 'siteSettings.title',
+      )}
+      action={
+        catalogList && (
+          <GradientButton href={`/${locale}/admin/${page}/new`}>
+            <Plus size={18} aria-hidden="true" />
+            {t(
+              page === 'categories'
+                ? 'adminProducts.newCategory'
+                : 'adminProducts.newProduct',
+            )}
+          </GradientButton>
+        )
+      }
+      description={page === 'theme' ? t('siteSettings.description') : undefined}
+    >
+      {children}
+    </AdminFrame>
+  );
+}
+
+export function AdminSearchPageFrame({ children }: { children: ReactNode }) {
+  const t = useTranslations('admin');
+  const title = t('searchResults');
+
+  return (
+    <AdminFrame label={title} title={title} subtitle={t('globalSearch')}>
+      {children}
+    </AdminFrame>
+  );
+}
+
+function AdminFrame({
+  label,
+  title,
+  subtitle,
+  action,
+  description,
+  children,
+}: {
+  label: string;
+  title: string;
+  subtitle: string;
+  action?: ReactNode;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
     <main className="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 lg:p-0">
       <section
-        aria-label={t(
-          feedbackHeading ??
-            (products
-              ? headingKey
-              : selections
-                ? 'adminSelections.title'
-                : users
-                  ? 'admin.heading'
-                  : 'siteSettings.theme'),
-        )}
+        aria-label={label}
         className="glass-header min-w-0 overflow-hidden rounded-[20px]"
       >
         <div
@@ -74,41 +131,15 @@ export function AdminPageFrame({
           className="border-b border-base-content/10 px-4 pt-5 pb-5 sm:px-5"
         >
           <Subtitle icon={<LayoutDashboard />} className="mb-1">
-            {t(
-              products || feedbackHeading
-                ? 'adminProducts.subtitle'
-                : users || selections
-                  ? 'admin.pageSubtitle'
-                  : 'siteSettings.title',
-            )}
+            {subtitle}
           </Subtitle>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Title as="h1">
-              {t(
-                feedbackHeading ??
-                  (products
-                    ? headingKey
-                    : selections
-                      ? 'adminSelections.title'
-                      : users
-                        ? 'admin.pageTitle'
-                        : 'siteSettings.theme'),
-              )}
-            </Title>
-            {catalogList && (
-              <GradientButton href={`/${locale}/admin/${page}/new`}>
-                <Plus size={18} aria-hidden="true" />
-                {t(
-                  page === 'categories'
-                    ? 'adminProducts.newCategory'
-                    : 'adminProducts.newProduct',
-                )}
-              </GradientButton>
-            )}
+            <Title as="h1">{title}</Title>
+            {action}
           </div>
-          {page === 'theme' && (
+          {description && (
             <p className="mt-3 text-sm leading-7 text-base-content/70">
-              {t('siteSettings.description')}
+              {description}
             </p>
           )}
         </div>
