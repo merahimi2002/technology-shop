@@ -1,15 +1,12 @@
 'use client';
-import { FormError } from '@/components/ui/form-error';
+import { toast } from 'sonner';
 
-import { useId, useRef, useState, useTransition } from 'react';
+import { useId, useRef, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Trash2 } from 'lucide-react';
 import { ModalCloseButton } from '@/components/modal-close-button';
-import {
-  deleteCategory,
-  type CategoryResult,
-} from '@/app/[locale]/admin/categories/actions';
+import { deleteCategory } from '@/app/[locale]/admin/categories/actions';
 
 export function CategoryDeleteButton({
   category,
@@ -28,7 +25,6 @@ export function CategoryDeleteButton({
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [pending, startTransition] = useTransition();
-  const [result, setResult] = useState<CategoryResult | null>(null);
   return (
     <>
       <span
@@ -41,7 +37,6 @@ export function CategoryDeleteButton({
           aria-label={t('deleteCategory')}
           aria-haspopup="dialog"
           onClick={() => {
-            setResult(null);
             dialog.current?.showModal();
           }}
         >
@@ -76,20 +71,20 @@ export function CategoryDeleteButton({
           <p className="mt-4 text-sm leading-7 text-base-content/70">
             {t('deleteCategoryDescription')}
           </p>
-          {result && result !== 'saved' && (
-            <FormError className="mt-4">{t(`results.${result}`)}</FormError>
-          )}
+
           <form
             className="modal-action"
             onSubmit={(event) => {
               event.preventDefault();
               startTransition(async () => {
-                const response = await deleteCategory(category);
-                setResult(response);
+                const response = await deleteCategory(category).catch(
+                  () => 'unavailable' as const,
+                );
                 if (response === 'saved') {
                   dialog.current?.close();
+                  toast.success(t('categoryDeleted'));
                   router.refresh();
-                }
+                } else toast.error(t(`results.${response}`));
               });
             }}
           >

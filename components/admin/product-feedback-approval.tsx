@@ -1,11 +1,11 @@
 'use client';
+import { toast } from 'sonner';
 
 import { useActionState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Check, Clock, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { moderateProductFeedback } from '@/app/[locale]/admin/products/review-actions';
-import { FormError } from '@/components/ui/form-error';
 
 type Status = 'pending' | 'approved' | 'rejected';
 
@@ -65,8 +65,23 @@ export function ProductFeedbackApproval({
   currentAction?: ReactNode;
 }) {
   const t = useTranslations('adminProducts');
-  const [result, action, pending] = useActionState(
-    moderateProductFeedback.bind(null, kind, productId, entryId, status),
+  const [, action, pending] = useActionState(
+    async (_previous: 'saved' | 'failed' | null, data: FormData) => {
+      const outcome = await moderateProductFeedback(
+        kind,
+        productId,
+        entryId,
+        status,
+        _previous,
+        data,
+      ).catch(() => 'failed' as const);
+      if (outcome === 'saved')
+        toast.success(
+          t(kind === 'review' ? 'reviewStatusSaved' : 'questionStatusSaved'),
+        );
+      else toast.error(t('moderationFailed'));
+      return outcome;
+    },
     null,
   );
   const current = reviewStatuses.find(({ value }) => value === status)!;
@@ -125,7 +140,6 @@ export function ProductFeedbackApproval({
           </fieldset>
         </form>
       </div>
-      {result === 'failed' && <FormError>{t('moderationFailed')}</FormError>}
     </div>
   );
 }

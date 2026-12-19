@@ -21,6 +21,9 @@
     "total": "{count, number} نتیجه"
   },
   "admin": {
+    "userDeleted": "حساب کاربر حذف شد.",
+    "userRoleSaved": "نقش کاربر تغییر کرد.",
+    "userStatusSaved": "وضعیت حساب کاربر تغییر کرد.",
     "heading": "کاربران سایت",
     "customers": "مشتریان",
     "sidebarUsers": "کاربران",
@@ -94,6 +97,7 @@
     "dot": "."
   },
   "common": {
+    "notifications": "اعلان‌ها",
     "skipToContent": "رفتن به محتوای اصلی",
     "close": "بستن",
     "keepExploring": "ادامه گشت‌وگذار",
@@ -536,6 +540,16 @@
     }
   },
   "adminProducts": {
+    "productCreated": "محصول اضافه شد.",
+    "productUpdated": "تغییرات محصول ذخیره شد.",
+    "productDeleted": "محصول حذف شد.",
+    "categoryCreated": "دسته‌بندی اضافه شد.",
+    "categoryUpdated": "تغییرات دسته‌بندی ذخیره شد.",
+    "categoryDeleted": "دسته‌بندی حذف شد.",
+    "answerSaved": "پاسخ پرسش ذخیره شد.",
+    "answerRemoved": "پاسخ پرسش حذف شد.",
+    "reviewStatusSaved": "وضعیت دیدگاه تغییر کرد.",
+    "questionStatusSaved": "وضعیت پرسش تغییر کرد.",
     "searchQuestions": "جست‌وجوی پرسش‌ها",
     "questionSearchPlaceholder": "محصول، نویسنده یا متن پرسش",
     "fullQuestion": "مشاهدهٔ پرسش کامل",

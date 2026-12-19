@@ -15,6 +15,7 @@ export function ImageEditor({
   value,
   onChange,
   onRemove,
+  onInvalidFile,
   name,
   image,
   previewTarget,
@@ -30,6 +31,7 @@ export function ImageEditor({
   value?: string | null;
   onChange: (value?: string | null) => void;
   onRemove?: () => void;
+  onInvalidFile?: (message: string) => void;
   name?: string | null;
   image?: string | null;
   previewTarget?: HTMLElement | null;
@@ -190,6 +192,7 @@ export function ImageEditor({
                           file.size <= maxBytes &&
                           accept.split(',').includes(file.type);
                         setPhotoError(Boolean(file && !valid));
+                        if (file && !valid) onInvalidFile?.(t('invalidAvatar'));
                         setPreview(
                           valid ? URL.createObjectURL(file) : undefined,
                         );

@@ -1,4 +1,5 @@
 'use client';
+import { toast } from 'sonner';
 
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -61,7 +62,10 @@ export function AdminCategoryEditor({
         event.preventDefault();
         setSubmitted(true);
         setResult(null);
-        if (!validation.success) return;
+        if (!validation.success) {
+          toast.error(t('validation.review'));
+          return;
+        }
         const input = new FormData(event.currentTarget);
         for (const [key, value] of Object.entries(validation.data))
           input.set(key, value);
@@ -76,12 +80,16 @@ export function AdminCategoryEditor({
         }
         input.set('removeImage', String(image === null));
         startTransition(async () => {
-          const response = await saveCategoryWithImage(category ?? null, input);
+          const response = await saveCategoryWithImage(
+            category ?? null,
+            input,
+          ).catch(() => 'unavailable' as const);
           setResult(response);
           if (response === 'saved') {
+            toast.success(t(category ? 'categoryUpdated' : 'categoryCreated'));
             router.push(path);
             router.refresh();
-          }
+          } else toast.error(t(`results.${response}`));
         });
       }}
     >
@@ -140,12 +148,6 @@ export function AdminCategoryEditor({
           onChange={setImage}
         />
       </fieldset>
-      {submitted && issues.length > 0 && (
-        <FormError className="mt-4">{t('validation.review')}</FormError>
-      )}
-      {result && result !== 'saved' && result !== 'duplicate' && (
-        <FormError className="mt-4">{t(`results.${result}`)}</FormError>
-      )}
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <button
           type="button"

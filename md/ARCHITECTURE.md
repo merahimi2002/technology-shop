@@ -135,6 +135,8 @@ A signed-in user can update their account name with `PATCH /api/account`. The se
 
 ### Admin panel access
 
+The admin layout mounts one `Toaster` outside the changing page content. Client action handlers call `toast.success` once after a confirmed save, before navigation or refresh. This covers products, categories, homepage selections, user roles and status, account deletion, moderation, answers and theme saves. Use localized `toast.error` messages for failed actions and validation summaries. Keep the specific input errors inline. The toast host moves into the active native dialog so errors stay visible without closing the form or clearing the draft. Changing a filter, editing a draft or cancelling a dialog does not trigger a toast.
+
 For an ADMIN viewer, emails of ADMIN and OWNER accounts are removed before the user list is sent to the client. Email search matches only CUSTOMER accounts for that viewer. OWNER can see emails for all roles.
 
 User sorting uses bounded `sort=role|status` and `direction=asc|desc` parameters in the database before pagination; creation date and ID provide a stable order within tied groups. Ascending role order is customer to owner, and ascending status order is active to disabled. Search, filters, clearing filters, and pagination preserve sorting. The server session provides the current account ID to mark its row in the table.

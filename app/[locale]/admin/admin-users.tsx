@@ -1,12 +1,7 @@
 'use client';
+import { toast } from 'sonner';
 
-import {
-  useActionState,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useEffect,
-} from 'react';
+import { useActionState, useId, useLayoutEffect, useRef } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import Form from 'next/form';
@@ -32,7 +27,6 @@ import {
 } from 'lucide-react';
 import { AccountRoleBadge } from '@/components/store/account-role-badge';
 import { AccountAvatar } from '@/components/store/account-avatar';
-import { FormError } from '@/components/ui/form-error';
 import {
   TableViewport,
   Table,
@@ -68,12 +62,29 @@ function UserChangeButton({
   const t = useTranslations('admin');
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [result, action, pending] = useActionState(
-    (field === 'delete' ? deleteUser : updateUser).bind(
-      null,
-      user.id,
-      user.updatedAt.toISOString(),
-    ),
+  const [, action, pending] = useActionState(
+    async (previous: Parameters<typeof updateUser>[2], data: FormData) => {
+      const save = field === 'delete' ? deleteUser : updateUser;
+      const outcome = await save(
+        user.id,
+        user.updatedAt.toISOString(),
+        previous,
+        data,
+      ).catch(() => 'unavailable' as const);
+      if (outcome === 'saved') {
+        dialog.current?.close();
+        toast.success(
+          t(
+            field === 'delete'
+              ? 'userDeleted'
+              : field === 'role'
+                ? 'userRoleSaved'
+                : 'userStatusSaved',
+          ),
+        );
+      } else toast.error(t(`results.${outcome}`));
+      return outcome;
+    },
     null,
   );
   const status = user.disabledAt ? 'disabled' : 'active';
@@ -107,10 +118,6 @@ function UserChangeButton({
           : UserRoundKey;
   const tooltipColor =
     color === 'btn-success' ? 'tooltip-success' : 'tooltip-error';
-
-  useEffect(() => {
-    if (result === 'saved') dialog.current?.close();
-  }, [result]);
 
   return (
     <>
@@ -171,9 +178,6 @@ function UserChangeButton({
               name="status"
               value={field === 'status' ? nextStatus : status}
             />
-            {result && result !== 'saved' && (
-              <FormError className="mt-3">{t(`results.${result}`)}</FormError>
-            )}
             <div className="modal-action justify-end">
               <button
                 type="button"

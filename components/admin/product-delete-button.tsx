@@ -1,14 +1,11 @@
 'use client';
+import { toast } from 'sonner';
 
-import { useId, useRef, useState, useTransition } from 'react';
+import { useId, useRef, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Trash2 } from 'lucide-react';
 import { ModalCloseButton } from '@/components/modal-close-button';
-import { FormError } from '@/components/ui/form-error';
-import {
-  deleteProduct,
-  type DeleteProductResult,
-} from '@/app/[locale]/admin/products/actions';
+import { deleteProduct } from '@/app/[locale]/admin/products/actions';
 
 export function ProductDeleteButton({
   id,
@@ -24,7 +21,6 @@ export function ProductDeleteButton({
   const title = useId();
   const description = useId();
   const [pending, startTransition] = useTransition();
-  const [result, setResult] = useState<DeleteProductResult | null>(null);
 
   return (
     <>
@@ -38,7 +34,6 @@ export function ProductDeleteButton({
           aria-label={t('deleteNamedProduct', { name })}
           aria-haspopup="dialog"
           onClick={() => {
-            setResult(null);
             dialog.current?.showModal();
           }}
         >
@@ -75,20 +70,20 @@ export function ProductDeleteButton({
           >
             {t('deleteProductDescription')}
           </p>
-          {result && result !== 'saved' && (
-            <FormError className="mt-4">
-              {t(`deleteResults.${result}`)}
-            </FormError>
-          )}
+
           <form
             className="modal-action"
             onSubmit={(event) => {
               event.preventDefault();
               if (pending) return;
               startTransition(async () => {
-                const response = await deleteProduct({ id, updatedAt });
-                if (response === 'saved') dialog.current?.close();
-                else setResult(response);
+                const response = await deleteProduct({ id, updatedAt }).catch(
+                  () => 'unavailable' as const,
+                );
+                if (response === 'saved') {
+                  dialog.current?.close();
+                  toast.success(t('productDeleted'));
+                } else toast.error(t(`deleteResults.${response}`));
               });
             }}
           >

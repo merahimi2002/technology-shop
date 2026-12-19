@@ -148,6 +148,9 @@ Category table cells and headers follow locale direction: Persian is right-align
 
 ### Admin panel
 
+All admin pages use one shared shadcn/ui Sonner toaster. Success uses the success color and a check icon. Errors use the error color and an alert icon. Both use a top-center soft pill with a separate leading icon and a four-second countdown bar spanning the full pill width. Size each pill to its message up to 48 rem or the available viewport width. Allow wrapping only when needed and keep the full message visible. It dismisses automatically without a close button. Reduced motion keeps the bar static. Keep field-specific guidance beside the invalid input after the toast disappears.
+
+
 The shared product editor previews the first image, localized name, slug, status, rating and variant count as the draft changes. Section icons distinguish images, product information, recommendations and variants. The rating panel pairs selectable stars with a decimal input. Radio rows choose the rating source, and a separate switch controls out-of-stock visibility. Manual recommendations use a searchable horizontal carousel with selected cards marked by a check and an ordered list above it. Each variant header shows its current color, model and active switch. A check marks selected variant images. Description fields sit side by side on large screens.
 
 Use the shared `SearchableSelect` for growing category, product and author lists. The popover has a search input, a scrollable list, a check for the current selection and keyboard navigation. Pass `allLabel` for filters. Reserve space inside the filter beside the chevron for a localized `btn btn-square btn-xs btn-soft btn-error` × button. The trigger and clear button are siblings within one fixed-width wrapper so selecting or clearing a value leaves the width unchanged. Required editor fields omit both the all option and the clear button.
@@ -340,7 +343,7 @@ Custom color exposes native primary and secondary inputs for both modes. Initial
 - Each card uses a native checkbox with a rounded radio appearance so four themes can be selected at once; there are no separate numbered positions.
 - Selected themes appear first in selection order. Choosing a fifth removes the oldest entry and adds the new theme at the end.
 - A click immediately previews the whole page. The four-item array saves automatically; fewer than four remain a draft.
-- During save, cards are disabled and a spinner appears beside the counter. A real error is shown and the last saved set restored; no success message is shown.
+- During save, cards are disabled and a spinner appears beside the counter. A successful save shows the shared admin toast. On failure, restore the last saved set and show an error toast.
 - Selected-card opacity is 100%, other cards 60%. Hover or keyboard focus raises an unselected card to 100%; exit returns it to 60%. Opacity transitions over 250 ms with ease-out and is disabled in reduced-motion.
 
 ### Layout and controls

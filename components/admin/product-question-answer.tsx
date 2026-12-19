@@ -1,4 +1,5 @@
 'use client';
+import { toast } from 'sonner';
 
 import { Check, Pencil } from 'lucide-react';
 import { RiQuestionAnswerLine } from 'react-icons/ri';
@@ -6,7 +7,6 @@ import { useActionState, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { saveProductQuestionAnswer } from '@/app/[locale]/admin/products/review-actions';
 import { ModalCloseButton } from '@/components/modal-close-button';
-import { FormError } from '@/components/ui/form-error';
 
 export function ProductQuestionAnswer({
   productId,
@@ -25,15 +25,24 @@ export function ProductQuestionAnswer({
   const saveLabel = t('saveQuestionAnswer');
   const AnswerIcon = answer ? Pencil : RiQuestionAnswerLine;
   const [draft, setDraft] = useState(answer ?? '');
-  const [failed, action, pending] = useActionState(
+  const [, action, pending] = useActionState(
     async (_failed: boolean, data: FormData) => {
       const result = await saveProductQuestionAnswer(
         productId,
         questionId,
         null,
         data,
-      );
-      if (result === 'saved') dialog.current?.close();
+      ).catch(() => 'failed' as const);
+      if (result === 'saved') {
+        dialog.current?.close();
+        toast.success(
+          t(
+            String(data.get('answer') ?? '').trim()
+              ? 'answerSaved'
+              : 'answerRemoved',
+          ),
+        );
+      } else toast.error(t('questionAnswerFailed'));
       return result === 'failed';
     },
     false,
@@ -87,7 +96,6 @@ export function ProductQuestionAnswer({
               disabled={pending}
               onChange={(event) => setDraft(event.target.value)}
             />
-            {failed && <FormError>{t('questionAnswerFailed')}</FormError>}
             <span
               className="tooltip tooltip-top tooltip-primary focus-within:tooltip-open"
               data-tip={saveLabel}

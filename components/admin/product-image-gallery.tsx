@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { Images, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -78,6 +79,7 @@ export function ProductImageGallery({
               </select>
             </label>
             <ImageEditor
+              onInvalidFile={toast.error}
               fileLabel={t('productImageNumber', { number: index + 1 })}
               image={productImageUrl(image.path)}
               initiallyOpen={image.key === newSlot}

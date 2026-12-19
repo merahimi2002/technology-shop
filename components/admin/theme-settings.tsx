@@ -1,4 +1,5 @@
 'use client';
+import { toast } from 'sonner';
 import { useRef, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Palette, RotateCcw } from 'lucide-react';
@@ -17,7 +18,6 @@ export function ThemeSettings({
   const [themes, setThemes] = useState(loading ? [...siteThemes] : current);
   const saved = useRef(current);
   const [mode, setMode] = useState<'all' | 'light' | 'dark'>('all');
-  const [result, setResult] = useState<'saved' | 'error' | null>(null);
   const [pending, startTransition] = useTransition();
   function choose(name: SiteTheme) {
     if (pending || loading) return;
@@ -27,16 +27,21 @@ export function ThemeSettings({
       ? themes.filter((theme) => theme !== name)
       : [...(themes.length === 4 ? themes.slice(1) : themes), name];
     setThemes(next);
-    setResult(null);
+
     if (next.length !== 4) return;
     startTransition(async () => {
       try {
         const status = await saveSiteThemes(next);
-        setResult(status);
-        if (status === 'saved') saved.current = next;
-        else setThemes(saved.current);
+
+        if (status === 'saved') {
+          saved.current = next;
+          toast.success(t('saved'));
+        } else {
+          toast.error(t('error'));
+          setThemes(saved.current);
+        }
       } catch {
-        setResult('error');
+        toast.error(t('error'));
         setThemes(saved.current);
       }
     });
@@ -105,11 +110,7 @@ export function ThemeSettings({
           <span dir="ltr">{`${String(themes.length).padStart(2, '0')}/04`}</span>
         </span>
       </div>
-      {result === 'error' && (
-        <p role="alert" className="px-4 pt-3 text-sm text-error sm:px-5">
-          {t('error')}
-        </p>
-      )}
+
       <fieldset
         disabled={pending || loading}
         className="grid grid-cols-2 gap-3 p-4 [overflow-anchor:none] sm:grid-cols-3 sm:p-5 lg:grid-cols-4 xl:grid-cols-6"

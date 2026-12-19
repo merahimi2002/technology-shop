@@ -1,4 +1,5 @@
 'use client';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { ImageEditor } from '@/components/ui/image-editor';
 import {
@@ -21,6 +22,7 @@ export function CategoryImageField({
     <div className="sm:col-span-2 xl:col-span-3">
       <p className="mb-3 text-sm font-semibold">{t('categoryImage')}</p>
       <ImageEditor
+        onInvalidFile={toast.error}
         value={value}
         onChange={onChange}
         image={

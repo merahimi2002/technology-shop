@@ -1,4 +1,5 @@
 'use client';
+import { toast } from 'sonner';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -363,6 +364,7 @@ export function AdminProductEditor({
             setSubmitted(true);
             setResult(null);
             if (!validation.success) {
+              toast.error(t('validation.review'));
               const invalidInformation = validation.error.issues.find(
                 ({ path: [field] }) =>
                   typeof field === 'string' &&
@@ -386,7 +388,7 @@ export function AdminProductEditor({
                     character.charCodeAt(0),
                   );
                   if (bytes.length > MAX_PRODUCT_IMAGE_UPLOAD_BYTES) {
-                    setResult('invalidImage');
+                    toast.error(t('results.invalidImage'));
                     return;
                   }
                   imageForm.append(
@@ -397,12 +399,21 @@ export function AdminProductEditor({
                   imageForm.append('image', image.path);
                 }
               }
-              const response = await saveProduct(validation.data, imageForm);
+              const response = await saveProduct(
+                validation.data,
+                imageForm,
+              ).catch(() => 'unavailable' as const);
               setResult(response);
               if (response === 'saved') {
+                toast.success(t(product ? 'productUpdated' : 'productCreated'));
                 router.push(path);
                 router.refresh();
-              }
+              } else
+                toast.error(
+                  t(
+                    `results.${typeof response === 'string' ? response : 'duplicate'}`,
+                  ),
+                );
             });
           }}
         >
@@ -1158,12 +1169,6 @@ export function AdminProductEditor({
               </button>
             </section>
           </fieldset>
-          {submitted && issues.length > 0 && (
-            <FormError className="mt-4">{t('validation.review')}</FormError>
-          )}
-          {typeof result === 'string' && result !== 'saved' && (
-            <FormError className="mt-4">{t(`results.${result}`)}</FormError>
-          )}
           <div className="mt-5 flex flex-wrap justify-end gap-2 rounded-box border border-base-content/10 bg-base-100 p-3 shadow-sm">
             <button
               type="button"

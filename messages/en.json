@@ -21,6 +21,9 @@
     "total": "{count, plural, one {# result} other {# results}}"
   },
   "admin": {
+    "userDeleted": "User account deleted.",
+    "userRoleSaved": "User role updated.",
+    "userStatusSaved": "Account status updated.",
     "heading": "Site users",
     "customers": "Customers",
     "sidebarUsers": "Users",
@@ -94,6 +97,7 @@
     "dot": "."
   },
   "common": {
+    "notifications": "Notifications",
     "skipToContent": "Skip to main content",
     "close": "Close",
     "keepExploring": "Keep exploring",
@@ -536,6 +540,16 @@
     }
   },
   "adminProducts": {
+    "productCreated": "Product added.",
+    "productUpdated": "Product changes saved.",
+    "productDeleted": "Product deleted.",
+    "categoryCreated": "Category added.",
+    "categoryUpdated": "Category changes saved.",
+    "categoryDeleted": "Category deleted.",
+    "answerSaved": "Answer saved.",
+    "answerRemoved": "Answer removed.",
+    "reviewStatusSaved": "Review status updated.",
+    "questionStatusSaved": "Question status updated.",
     "searchQuestions": "Search questions",
     "questionSearchPlaceholder": "Product, author, or question text",
     "fullQuestion": "View full question",

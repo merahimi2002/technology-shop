@@ -140,6 +140,8 @@ On 2026-12-03, the Tech Accessories page was checked for the shared title reveal
 
 ### Pre-commit UI checks
 
+- **Admin notifications.** Check that a successful action produces a single localized toast that remains visible across redirects within the panel. Verify the four-second countdown, reduced motion and dismissal. Check that failed actions show a single error toast above open dialogs, preserve drafts and leave field-level errors visible. Cancelling must not trigger a toast. Use test data for mutations.
+
 - **Searchable filters.** Select a category, product or author with the keyboard. Clear it using × and check that focus returns to the trigger, the page resets and the other filters, search term and page size remain unchanged. Check that empty filters and the required product category have no clear button.
 
 - **Storefront sections.** Verify that both edges of the first banner align with the storefront menu and each following section has its own centered container with responsive gutters.
@@ -167,7 +169,7 @@ Browser review confirmed:
 - Four direct-selection cards, replacing the oldest choice after a fifth selection, several consecutive selections, and order preservation after saving. Test selections were restored to the original array and order.
 - Six columns on desktop with no internal grid scrolling; horizontal sidebar/content position and initial-page `scrollY` stayed fixed when switching between users and theme settings.
 - Selected-card opacity 1 and other-card opacity 0.6; actual hover raised it to 1, and pointer exit returned it to 0.6 over 0.25 seconds in light and dark themes.
-- Filter and count beside the divider, Latin `04/04` counter, no search, success message on the theme page, and Persian/English translations.
+- Filter and count beside the divider, Latin `04/04` counter, no search, shared success toast on the theme page, and Persian/English translations.
 - “Site default theme” activated both `TechLight` and `TechDark`; the four-choice array was identical before and after.
 
 Mobile visuals, independent ADMIN sign-in, and offline-network simulation were not checked in the browser; authorization and save failure have server tests. This report does not replace a full accessibility audit or physical-device test. Current behavior is detailed in the [design system](DESIGN_SYSTEM.md#themes-and-color) and [architecture](ARCHITECTURE.md#navigation-and-shell).
