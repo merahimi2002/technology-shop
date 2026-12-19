@@ -140,6 +140,8 @@ On 2026-12-03, the Tech Accessories page was checked for the shared title reveal
 
 ### Pre-commit UI checks
 
+- **Searchable filters.** Select a category, product or author with the keyboard. Clear it using × and check that focus returns to the trigger, the page resets and the other filters, search term and page size remain unchanged. Check that empty filters and the required product category have no clear button.
+
 - **Storefront sections.** Verify that both edges of the first banner align with the storefront menu and each following section has its own centered container with responsive gutters.
 
 Run this browser checklist once the affected UI is ready and before committing a substantial set of UI changes, including a new page or flow, changes to shared UI, or significant changes to layout, motion, or loading. Group related edits across messages into one review.

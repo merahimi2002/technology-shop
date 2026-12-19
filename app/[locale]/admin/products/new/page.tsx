@@ -12,7 +12,16 @@ export default async function Page({
     db.category.findMany({ orderBy: { slug: 'asc' } }),
     db.product.findMany({
       orderBy: [{ nameEn: 'asc' }, { id: 'asc' }],
-      select: { id: true, nameFa: true, nameEn: true },
+      select: {
+        id: true,
+        nameFa: true,
+        nameEn: true,
+        images: {
+          orderBy: { position: 'asc' },
+          take: 1,
+          select: { path: true },
+        },
+      },
     }),
   ]);
   return (

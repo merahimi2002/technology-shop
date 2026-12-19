@@ -1,4 +1,5 @@
 'use client';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 
 import { Search } from 'lucide-react';
 import Form from 'next/form';
@@ -22,6 +23,7 @@ export function AdminFeedbackFilters({
   authors: { value: string; label: string | null }[];
 }) {
   const t = useTranslations('adminProducts');
+  const all = useTranslations('searchableSelect');
   const format = useFormatter();
   const searchLabel = t(
     kind === 'review' ? 'searchReviews' : 'searchQuestions',
@@ -131,40 +133,59 @@ export function AdminFeedbackFilters({
               <span className="shrink-0 text-base font-bold text-base-content">
                 {label}
               </span>
-              <Form
-                key={query}
-                action={pathname}
-                scroll={false}
-                aria-label={label}
-                className="filter min-w-0 gap-y-1 [&_input[type=radio]]:max-w-full [&_input[type=radio]]:truncate"
-                onChange={(event) => event.currentTarget.requestSubmit()}
-                onReset={(event) => {
-                  event.preventDefault();
-                  router.push(`${pathname}?${otherFilters}`, { scroll: false });
-                }}
-              >
-                {Array.from(otherFilters, ([key, value]) => (
-                  <input key={key} type="hidden" name={key} value={value} />
-                ))}
-                <input
-                  type="reset"
-                  value="×"
-                  aria-label={reset}
-                  className="btn btn-square btn-sm btn-soft btn-error"
+              {field === 'product' || field === 'author' ? (
+                <SearchableSelect
+                  label={label}
+                  options={options}
+                  allLabel={
+                    field === 'product' ? all('products') : all('authors')
+                  }
+                  value={filters.get(field) ?? ''}
+                  onChange={(value) => {
+                    const next = new URLSearchParams(otherFilters);
+                    next.delete('page');
+                    if (value) next.set(field, value);
+                    router.push(`${pathname}?${next}`, { scroll: false });
+                  }}
                 />
-                {options.map((option) => (
+              ) : (
+                <Form
+                  key={query}
+                  action={pathname}
+                  scroll={false}
+                  aria-label={label}
+                  className="filter min-w-0 gap-y-1 [&_input[type=radio]]:max-w-full [&_input[type=radio]]:truncate"
+                  onChange={(event) => event.currentTarget.requestSubmit()}
+                  onReset={(event) => {
+                    event.preventDefault();
+                    router.push(`${pathname}?${otherFilters}`, {
+                      scroll: false,
+                    });
+                  }}
+                >
+                  {Array.from(otherFilters, ([key, value]) => (
+                    <input key={key} type="hidden" name={key} value={value} />
+                  ))}
                   <input
-                    key={option.value}
-                    type="radio"
-                    name={field}
-                    value={option.value}
-                    aria-label={option.label}
-                    title={option.label}
-                    defaultChecked={filters.get(field) === option.value}
-                    className="btn btn-sm btn-soft btn-primary"
+                    type="reset"
+                    value="×"
+                    aria-label={reset}
+                    className="btn btn-square btn-sm btn-soft btn-error"
                   />
-                ))}
-              </Form>
+                  {options.map((option) => (
+                    <input
+                      key={option.value}
+                      type="radio"
+                      name={field}
+                      value={option.value}
+                      aria-label={option.label}
+                      title={option.label}
+                      defaultChecked={filters.get(field) === option.value}
+                      className="btn btn-sm btn-soft btn-primary"
+                    />
+                  ))}
+                </Form>
+              )}
             </div>
           );
         })}

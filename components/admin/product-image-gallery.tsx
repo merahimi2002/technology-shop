@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { Images, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { ImageEditor } from '@/components/ui/image-editor';
@@ -29,7 +29,21 @@ export function ProductImageGallery({
   const [newSlot, setNewSlot] = useState<string>();
   return (
     <fieldset className="min-w-0">
-      <legend className="font-semibold">{t('productImages')}</legend>
+      <legend className="font-semibold">
+        <span className="flex items-center gap-2">
+          <Images
+            aria-hidden
+            className="size-9 rounded-field bg-info/10 p-2 text-info"
+          />
+          {t('productImages')}
+          <span className="badge badge-soft badge-info badge-sm" dir="ltr">
+            {t('selectionCount', {
+              count: images.length,
+              limit: MAX_PRODUCT_IMAGES,
+            })}
+          </span>
+        </span>
+      </legend>
       <p className="my-2 text-sm text-base-content/70">
         {t('productImagesHint', { count: MAX_PRODUCT_IMAGES })}
       </p>
@@ -39,7 +53,7 @@ export function ProductImageGallery({
             key={image.key}
             role="group"
             aria-label={t('productImageNumber', { number: index + 1 })}
-            className="rounded-box border border-base-content/10 p-2"
+            className={`rounded-box border p-3 shadow-sm motion-safe:transition-colors hover:border-primary/50 ${index === 0 ? 'border-primary/40 bg-primary/5' : 'border-base-content/10 bg-base-100'}`}
           >
             <label className="mb-2 flex items-center justify-between gap-2 text-xs">
               {t('productImageOrder')}
@@ -85,7 +99,7 @@ export function ProductImageGallery({
         ))}
         <button
           type="button"
-          className="btn btn-soft btn-primary min-h-36 w-[5.125rem] flex-col gap-2 self-stretch rounded-box border border-dashed border-primary/40 px-2 py-3 text-xs whitespace-normal sm:min-h-44 sm:w-[7.125rem]"
+          className="btn btn-ghost min-h-36 bg-primary/5 text-primary hover:bg-primary/10 w-[5.625rem] flex-col gap-2 self-stretch rounded-box border border-dashed border-primary/40 px-2 py-3 text-xs whitespace-normal sm:min-h-44 sm:w-[7.625rem]"
           disabled={disabled || images.length >= MAX_PRODUCT_IMAGES}
           onClick={() => {
             const key = crypto.randomUUID();

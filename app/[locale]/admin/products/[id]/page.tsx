@@ -25,7 +25,16 @@ export default async function Page({
     db.product.findMany({
       where: { id: { not: id } },
       orderBy: [{ nameEn: 'asc' }, { id: 'asc' }],
-      select: { id: true, nameFa: true, nameEn: true },
+      select: {
+        id: true,
+        nameFa: true,
+        nameEn: true,
+        images: {
+          orderBy: { position: 'asc' },
+          take: 1,
+          select: { path: true },
+        },
+      },
     }),
   ]);
   if (!product) notFound();

@@ -1,10 +1,18 @@
 'use client';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 
 import Link from 'next/link';
 import Form from 'next/form';
 import { useRouter } from 'next/navigation';
 import { useLocale, useFormatter, useTranslations } from 'next-intl';
-import { Package, Pencil, Search } from 'lucide-react';
+import { ProductRatingStars } from '@/components/store/product-rating-stars';
+import {
+  MessageSquareText,
+  MessageCircleQuestionMark,
+  Package,
+  Pencil,
+  Search,
+} from 'lucide-react';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import { ProductDeleteButton } from './product-delete-button';
 import { ImagePreview } from '@/components/ui/image-preview';
@@ -80,6 +88,7 @@ export function AdminProducts({
       options: categories.map((category) => ({
         value: category.id,
         label: localized(category),
+        keywords: locale === 'fa' ? category.nameEn : category.nameFa,
       })),
     },
   ] as const;
@@ -148,40 +157,55 @@ export function AdminProducts({
                 <span className="shrink-0 text-base font-bold text-base-content">
                   {label}
                 </span>
-                <Form
-                  key={activeQuery.toString()}
-                  action={path}
-                  scroll={false}
-                  aria-label={label}
-                  className="filter min-w-0 gap-y-1 [&_input[type=radio]]:max-w-full [&_input[type=radio]]:truncate"
-                  onChange={(event) => event.currentTarget.requestSubmit()}
-                  onReset={(event) => {
-                    event.preventDefault();
-                    router.push(`${path}?${otherFilters}`, { scroll: false });
-                  }}
-                >
-                  {Array.from(otherFilters, ([key, value]) => (
-                    <input key={key} type="hidden" name={key} value={value} />
-                  ))}
-                  <input
-                    type="reset"
-                    value="×"
-                    aria-label={reset}
-                    className="btn btn-square btn-sm btn-soft btn-error"
+                {field === 'category' ? (
+                  <SearchableSelect
+                    label={label}
+                    options={options}
+                    allLabel={reset}
+                    value={filters.category}
+                    onChange={(value) => {
+                      const next = new URLSearchParams(otherFilters);
+                      next.delete('page');
+                      if (value) next.set(field, value);
+                      router.push(`${path}?${next}`, { scroll: false });
+                    }}
                   />
-                  {options.map((option) => (
+                ) : (
+                  <Form
+                    key={activeQuery.toString()}
+                    action={path}
+                    scroll={false}
+                    aria-label={label}
+                    className="filter min-w-0 gap-y-1 [&_input[type=radio]]:max-w-full [&_input[type=radio]]:truncate"
+                    onChange={(event) => event.currentTarget.requestSubmit()}
+                    onReset={(event) => {
+                      event.preventDefault();
+                      router.push(`${path}?${otherFilters}`, { scroll: false });
+                    }}
+                  >
+                    {Array.from(otherFilters, ([key, value]) => (
+                      <input key={key} type="hidden" name={key} value={value} />
+                    ))}
                     <input
-                      key={option.value}
-                      type="radio"
-                      name={field}
-                      value={option.value}
-                      aria-label={option.label}
-                      title={option.label}
-                      defaultChecked={filters[field] === option.value}
-                      className="btn btn-sm btn-soft btn-primary"
+                      type="reset"
+                      value="×"
+                      aria-label={reset}
+                      className="btn btn-square btn-sm btn-soft btn-error"
                     />
-                  ))}
-                </Form>
+                    {options.map((option) => (
+                      <input
+                        key={option.value}
+                        type="radio"
+                        name={field}
+                        value={option.value}
+                        aria-label={option.label}
+                        title={option.label}
+                        defaultChecked={filters[field] === option.value}
+                        className="btn btn-sm btn-soft btn-primary"
+                      />
+                    ))}
+                  </Form>
+                )}
               </div>
             );
           })}
@@ -219,7 +243,7 @@ export function AdminProducts({
               <TableHead>{t('rating')}</TableHead>
               <TableHead>{t('stock')}</TableHead>
               <TableHead>{t('variants')}</TableHead>
-              <TableHead className="w-28">{t('productOperations')}</TableHead>
+              <TableHead className="w-48">{t('productOperations')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -255,6 +279,8 @@ export function AdminProducts({
                       ))}
                       <TableCell>
                         <div className="flex gap-2">
+                          <span className="skeleton size-8 rounded-field" />
+                          <span className="skeleton size-8 rounded-field" />
                           <span className="skeleton size-8 rounded-field" />
                           <span className="skeleton size-8 rounded-field" />
                         </div>
@@ -301,26 +327,6 @@ export function AdminProducts({
                             >
                               {product.slug}
                             </span>
-                            {product.pendingReviewCount > 0 && (
-                              <Link
-                                href={`/${locale}/admin/reviews?product=${encodeURIComponent(product.id)}`}
-                                className="link link-primary mt-1 block text-xs font-medium"
-                              >
-                                {t('pendingReviews', {
-                                  count: product.pendingReviewCount,
-                                })}
-                              </Link>
-                            )}
-                            {product.pendingQuestionCount > 0 && (
-                              <Link
-                                href={`/${locale}/admin/questions?product=${encodeURIComponent(product.id)}`}
-                                className="link link-primary mt-1 block text-xs font-medium"
-                              >
-                                {t('pendingQuestions', {
-                                  count: product.pendingQuestionCount,
-                                })}
-                              </Link>
-                            )}
                           </div>
                         </div>
                       </th>
@@ -347,24 +353,21 @@ export function AdminProducts({
                         )}
                       </TableCell>
                       <TableCell>
-                        {product.rating == null ? (
-                          <span className="text-xs text-base-content/65">
-                            {productText('noRating')}
+                        <div className="flex items-center gap-2 whitespace-nowrap">
+                          <ProductRatingStars
+                            score={product.rating ?? 0}
+                            size={12}
+                          />
+                          <span className="sr-only">
+                            {product.rating == null
+                              ? productText('noRating')
+                              : productText('ratingLabel', {
+                                  score: format.number(product.rating, {
+                                    maximumFractionDigits: 2,
+                                  }),
+                                })}
                           </span>
-                        ) : (
-                          <>
-                            <bdi className="font-semibold tabular-nums">
-                              {format.number(product.rating, {
-                                maximumFractionDigits: 2,
-                              })}
-                            </bdi>
-                            {product.ratingIsSample && (
-                              <span className="mt-1 block text-xs text-base-content/65">
-                                {productText('sampleRating')}
-                              </span>
-                            )}
-                          </>
-                        )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         {format.number(active.reduce((n, v) => n + v.stock, 0))}
@@ -374,6 +377,50 @@ export function AdminProducts({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
+                          {(
+                            [
+                              {
+                                route: 'questions',
+                                Icon: MessageCircleQuestionMark,
+                                count: product.pendingQuestionCount,
+                                pending: 'pendingQuestions',
+                              },
+                              {
+                                route: 'reviews',
+                                Icon: MessageSquareText,
+                                count: product.pendingReviewCount,
+                                pending: 'pendingReviews',
+                              },
+                            ] as const
+                          ).map(({ route, Icon, count, pending }) => {
+                            const label =
+                              count > 0
+                                ? t(pending, { count })
+                                : productText(route);
+                            return (
+                              <span
+                                key={route}
+                                className={`tooltip tooltip-top focus-within:tooltip-open ${route === 'questions' ? 'tooltip-info' : 'tooltip-secondary'}`}
+                                data-tip={label}
+                              >
+                                <Link
+                                  href={`/${locale}/admin/${route}?product=${encodeURIComponent(product.id)}`}
+                                  aria-label={`${label} — ${localized(product)}`}
+                                  className={`btn btn-square btn-sm btn-soft relative ${route === 'questions' ? 'btn-info' : 'btn-secondary'}`}
+                                >
+                                  <Icon size={16} aria-hidden="true" />
+                                  {count > 0 && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="badge badge-xs badge-warning absolute -top-2 -end-1"
+                                    >
+                                      {format.number(count)}
+                                    </span>
+                                  )}
+                                </Link>
+                              </span>
+                            );
+                          })}
                           <span
                             className="tooltip tooltip-primary tooltip-top focus-within:tooltip-open"
                             data-tip={t('edit')}

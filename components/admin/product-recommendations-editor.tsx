@@ -1,13 +1,26 @@
 'use client';
 
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useState, useRef, useEffect } from 'react';
+import { ImagePreview } from '@/components/ui/image-preview';
+import { productImageUrl } from '@/lib/admin/product-image-config';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Search,
+  ChevronDown,
+  ChevronUp,
+  X,
+} from 'lucide-react';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { MAX_PRODUCT_RECOMMENDATIONS } from '@/lib/admin/product-input';
 
 export type RecommendationOption = {
   id: string;
   nameFa: string;
   nameEn: string;
+  images: { path: string }[];
 };
 
 export function ProductRecommendationsEditor({
@@ -23,7 +36,47 @@ export function ProductRecommendationsEditor({
   const locale = useLocale();
   const name = (product: RecommendationOption) =>
     locale === 'fa' ? product.nameFa : product.nameEn;
-  const options = products.filter(({ id }) => !selected?.includes(id));
+
+  const format = useFormatter();
+  const [query, setQuery] = useState('');
+  const track = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+  const options = products.filter((p) =>
+    [p.nameFa, p.nameEn].some((n) =>
+      n.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
+  );
+  const manual = selected !== null;
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    function update() {
+      if (!el) return;
+      const offset = Math.abs(el.scrollLeft);
+      setEdges({
+        start: offset < 1,
+        end: offset + el.clientWidth >= el.scrollWidth - 1,
+      });
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener('scroll', update);
+    update();
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', update);
+    };
+  }, [manual, options.length, locale]);
+  function scroll(direction: number) {
+    const el = track.current;
+    if (!el) return;
+    el.scrollBy({
+      left: el.clientWidth * 0.85 * direction * (locale === 'fa' ? -1 : 1),
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }
 
   function move(index: number, target: number) {
     if (!selected || target < 0 || target >= selected.length) return;
@@ -34,14 +87,15 @@ export function ProductRecommendationsEditor({
 
   return (
     <>
-      <label className="fieldset w-64 max-w-full">
+      <label className="fieldset w-96 max-w-full">
         <span className="fieldset-legend">{t('recommendationMode')}</span>
         <select
           className="select w-full"
           value={selected === null ? 'automatic' : 'manual'}
-          onChange={(event) =>
-            onChange(event.target.value === 'manual' ? [] : null)
-          }
+          onChange={(event) => {
+            setQuery('');
+            onChange(event.target.value === 'manual' ? [] : null);
+          }}
         >
           <option value="automatic">{t('recommendationAutomatic')}</option>
           <option value="manual">{t('recommendationManual')}</option>
@@ -58,9 +112,20 @@ export function ProductRecommendationsEditor({
               return (
                 <li
                   key={id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 p-2 ps-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-box border border-secondary/15 bg-secondary/5 p-2 ps-3"
                 >
-                  <bdi className="min-w-0 text-sm wrap-anywhere">{label}</bdi>
+                  <span className="badge badge-sm badge-secondary badge-soft">
+                    {format.number(index + 1)}
+                  </span>
+                  <span className="size-10">
+                    <ImagePreview
+                      size={40}
+                      image={productImageUrl(product?.images[0]?.path)}
+                    />
+                  </span>
+                  <bdi className="min-w-24 flex-1 text-sm wrap-anywhere">
+                    {label}
+                  </bdi>
                   <div className="flex gap-1">
                     <button
                       type="button"
@@ -95,27 +160,106 @@ export function ProductRecommendationsEditor({
               );
             })}
           </ol>
-          <label className="fieldset w-80 max-w-full">
-            <span className="fieldset-legend">{t('addRecommendation')}</span>
-            <select
-              className="select w-full"
-              disabled={
-                selected.length >= MAX_PRODUCT_RECOMMENDATIONS ||
-                !options.length
-              }
-              value=""
-              onChange={(event) => onChange([...selected, event.target.value])}
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <h4 className="text-sm font-semibold">{t('addRecommendation')}</h4>
+            <span
+              aria-live="polite"
+              dir="ltr"
+              className="badge badge-secondary badge-soft badge-sm"
             >
-              <option value="" disabled>
-                {t('pickRecommendation')}
-              </option>
-              {options.map((product) => (
-                <option key={product.id} value={product.id}>
-                  {name(product)}
-                </option>
-              ))}
-            </select>
-          </label>
+              {t('selectionCount', {
+                count: selected.length,
+                limit: MAX_PRODUCT_RECOMMENDATIONS,
+              })}
+            </span>
+            <label className="input input-sm ms-auto w-full sm:w-56">
+              <Search size={16} aria-hidden />
+              <input
+                type="search"
+                aria-label={t('searchRecommendations')}
+                placeholder={t('searchRecommendations')}
+                value={query}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  track.current?.scrollTo({ left: 0, behavior: 'instant' });
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="btn btn-circle btn-sm btn-soft btn-secondary"
+              aria-label={t('previousRecommendation')}
+              disabled={edges.start}
+              onClick={() => scroll(-1)}
+            >
+              <ChevronLeft className="rtl:rotate-180" size={16} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-circle btn-sm btn-soft btn-secondary"
+              aria-label={t('nextRecommendation')}
+              disabled={edges.end}
+              onClick={() => scroll(1)}
+            >
+              <ChevronRight className="rtl:rotate-180" size={16} />
+            </button>
+          </div>
+          <div
+            ref={track}
+            role="group"
+            aria-label={t('addRecommendation')}
+            className="carousel flex w-full min-w-0 gap-3 px-1 py-4 motion-reduce:scroll-auto"
+          >
+            {options.map((product) => {
+              const picked = selected.includes(product.id);
+              const Icon = picked ? Check : Plus;
+              return (
+                <button
+                  key={product.id}
+                  type="button"
+                  aria-label={t(
+                    picked ? 'removeRecommendation' : 'addNamedRecommendation',
+                    { name: name(product) },
+                  )}
+                  aria-pressed={picked}
+                  disabled={
+                    !picked && selected.length >= MAX_PRODUCT_RECOMMENDATIONS
+                  }
+                  onClick={() =>
+                    onChange(
+                      picked
+                        ? selected.filter((id) => id !== product.id)
+                        : [...selected, product.id],
+                    )
+                  }
+                  className="carousel-item group relative w-36 cursor-pointer flex-col gap-3 rounded-box border border-base-content/10 bg-base-100 p-2 text-start shadow-sm enabled:hover:border-secondary focus-visible:outline-2 focus-visible:outline-secondary disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-secondary aria-pressed:bg-secondary/5 sm:w-44"
+                >
+                  <span className="block h-28 w-full sm:h-32">
+                    <ImagePreview
+                      size={160}
+                      loading="lazy"
+                      image={productImageUrl(product.images[0]?.path)}
+                    />
+                  </span>
+                  <span className="absolute end-3 top-3 grid size-7 place-items-center rounded-full bg-base-100 text-secondary shadow-sm group-aria-pressed:bg-secondary group-aria-pressed:text-secondary-content">
+                    <Icon size={16} aria-hidden />
+                  </span>
+                  <bdi className="line-clamp-2 min-h-10 px-1 text-sm font-semibold wrap-anywhere">
+                    {name(product)}
+                  </bdi>
+                </button>
+              );
+            })}
+            {!options.length && (
+              <p className="py-4 text-sm text-base-content/65">
+                {t('noRecommendations')}
+              </p>
+            )}
+          </div>
         </>
       )}
     </>

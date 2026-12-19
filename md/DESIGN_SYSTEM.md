@@ -148,6 +148,12 @@ Category table cells and headers follow locale direction: Persian is right-align
 
 ### Admin panel
 
+The shared product editor previews the first image, localized name, slug, status, rating and variant count as the draft changes. Section icons distinguish images, product information, recommendations and variants. The rating panel pairs selectable stars with a decimal input. Radio rows choose the rating source, and a separate switch controls out-of-stock visibility. Manual recommendations use a searchable horizontal carousel with selected cards marked by a check and an ordered list above it. Each variant header shows its current color, model and active switch. A check marks selected variant images. Description fields sit side by side on large screens.
+
+Use the shared `SearchableSelect` for growing category, product and author lists. The popover has a search input, a scrollable list, a check for the current selection and keyboard navigation. Pass `allLabel` for filters. Reserve space inside the filter beside the chevron for a localized `btn btn-square btn-xs btn-soft btn-error` × button. The trigger and clear button are siblings within one fixed-width wrapper so selecting or clearing a value leaves the width unchanged. Required editor fields omit both the all option and the clear button.
+
+Product rows show five partially fillable stars with a localized numeric score for screen readers only. Unrated rows show only empty stars. Question (info) and review (secondary) buttons in the operations column show pending counts as badges.
+
 The Customer reviews page uses the shared admin table and pagination. The table shows a linked product thumbnail and name, the customer's avatar, name and review date, a separate rating column, the review text, and moderation controls. The rating column uses the same five-star display as the product page, with a localized accessible score. The title and body each show up to 10 words. A single `CgNotes` button follows the ellipsis in the body, or in the title when only the title is shortened. It opens a dialog with the full review.
 
 The current review status appears first as a colored icon, followed by a vertical divider and soft icon buttons for the other statuses. Approved uses a success check, pending uses a warning clock, and rejected uses an error cross. Each icon has a status tooltip on hover and keyboard focus. While a moderation change saves, the selected action's icon becomes a spinner.

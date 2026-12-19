@@ -1,9 +1,29 @@
 'use client';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { Check, Plus, X } from 'lucide-react';
+import { ProductRatingStars } from '@/components/store/product-rating-stars';
+import {
+  Check,
+  Plus,
+  X,
+  Package,
+  Layers,
+  Sparkles,
+  Eye,
+  Star,
+  Users,
+  WandSparkles,
+  PenLine,
+  Barcode,
+  Tags,
+  Boxes,
+  Palette,
+  Languages,
+  Link2,
+} from 'lucide-react';
 import { RequiredFieldLabel } from '@/components/store/required-field-label';
 import { FormError } from '@/components/ui/form-error';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
@@ -57,7 +77,7 @@ type FeatureRow = Record<
   ReturnType<typeof readProductSpecification>
 > & { id: string };
 const productEditorSection =
-  'min-w-0 rounded-box border border-base-content/10 bg-base-100 p-3 sm:p-4';
+  'min-w-0 rounded-box border border-base-content/10 bg-base-100 p-4 shadow-sm sm:p-5';
 const defaultVariantColor = '#000000';
 const emptyVariant = () => ({
   id: '',
@@ -152,6 +172,7 @@ export function AdminProductEditor({
       <ProductEditorSkeleton
         variantCount={draft.variants.length}
         imageCount={images.length}
+        recommendationCount={draft.recommendationIds?.length}
       />
     );
   const localized = (item: Category) =>
@@ -290,12 +311,17 @@ export function AdminProductEditor({
     return (
       <label className="fieldset min-w-0">
         <span className="fieldset-legend">
+          {key === 'slug' ? (
+            <Link2 size={15} aria-hidden className="text-primary" />
+          ) : (
+            <Languages size={15} aria-hidden className="text-primary" />
+          )}
           {long ? t(key) : <RequiredFieldLabel>{t(key)}</RequiredFieldLabel>}
         </span>
         {long ? (
           <textarea
             {...props}
-            className="textarea w-full aria-invalid:textarea-error"
+            className="textarea min-h-32 w-full leading-7 aria-invalid:textarea-error"
             rows={3}
           />
         ) : (
@@ -310,6 +336,13 @@ export function AdminProductEditor({
     );
   }
 
+  const cover = images[0];
+  const displayName =
+    (locale === 'fa' ? draft.nameFa : draft.nameEn).trim() ||
+    draft.nameFa.trim() ||
+    draft.nameEn.trim() ||
+    t('newProduct');
+  const score = rating !== null && rating >= 0 && rating <= 5 ? rating : null;
   return (
     <div className="p-4 sm:p-5">
       {!categories.length ? (
@@ -373,7 +406,49 @@ export function AdminProductEditor({
             });
           }}
         >
-          <fieldset disabled={pending} className="grid min-w-0 gap-4">
+          <fieldset disabled={pending} className="grid min-w-0 gap-5">
+            <div className="flex min-w-0 flex-wrap items-center gap-4 rounded-box border border-primary/15 bg-base-100 bg-linear-to-br from-primary/10 via-transparent to-secondary/10 p-4 sm:p-5">
+              <div className="size-16 shrink-0 rounded-box bg-base-100 p-1 shadow-sm sm:size-20">
+                <ImagePreview
+                  size={80}
+                  image={
+                    cover?.crop
+                      ? `data:image/webp;base64,${cover.crop}`
+                      : productImageUrl(cover?.path)
+                  }
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span
+                  className={`badge badge-sm badge-soft ${draft.status === 'ACTIVE' ? 'badge-success' : draft.status === 'ARCHIVED' ? 'badge-neutral' : 'badge-warning'}`}
+                >
+                  {t(`statuses.${draft.status}`)}
+                </span>
+                <p
+                  className="mt-1 truncate text-lg font-bold sm:text-xl"
+                  title={displayName}
+                >
+                  <bdi>{displayName}</bdi>
+                </p>
+                {draft.slug && (
+                  <p className="truncate text-sm text-base-content/60">
+                    <bdi dir="ltr">{draft.slug}</bdi>
+                  </p>
+                )}
+              </div>
+              <div className="flex w-full items-center justify-between gap-4 border-t border-base-content/10 pt-3 sm:w-auto sm:flex-col sm:items-end sm:gap-2 sm:border-0 sm:pt-0">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <ProductRatingStars score={score ?? 0} />
+                  {score !== null && <bdi>{format.number(score)}</bdi>}
+                </div>
+                <span className="text-sm text-base-content/70">
+                  {t('variants')}{' '}
+                  <b className="badge badge-sm badge-soft badge-primary">
+                    {format.number(draft.variants.length)}
+                  </b>
+                </span>
+              </div>
+            </div>
             <section className={productEditorSection}>
               <ProductImageGallery
                 images={images}
@@ -393,32 +468,37 @@ export function AdminProductEditor({
               />
             </section>
             <section className={productEditorSection}>
-              <h3 className="mb-2 font-semibold">{t('productInformation')}</h3>
+              <h3 className="mb-3 flex items-center gap-2 font-semibold">
+                <Package
+                  aria-hidden
+                  className="size-9 rounded-field bg-primary/10 p-2 text-primary"
+                />
+                {t('productInformation')}
+              </h3>
               <div className="grid min-w-0 gap-x-4 md:grid-cols-3">
                 {field('nameFa')}
                 {field('nameEn')}
                 {field('slug')}
               </div>
               <div className="grid min-w-0 gap-x-4 sm:grid-cols-2">
-                <label className="fieldset">
+                <div className="fieldset min-w-0">
                   <span className="fieldset-legend">
                     <RequiredFieldLabel>{t('category')}</RequiredFieldLabel>
                   </span>
-                  <select
-                    className="select w-full"
-                    value={draft.categoryId}
+                  <SearchableSelect
                     required
-                    onChange={(e) =>
-                      setDraft({ ...draft, categoryId: e.target.value })
+                    label={t('category')}
+                    value={draft.categoryId}
+                    options={categories.map((c) => ({
+                      value: c.id,
+                      label: localized(c),
+                      keywords: locale === 'fa' ? c.nameEn : c.nameFa,
+                    }))}
+                    onChange={(categoryId) =>
+                      setDraft({ ...draft, categoryId })
                     }
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {localized(c)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
                 <div className="fieldset min-w-0">
                   <span id={statusLabel} className="fieldset-legend">
                     <RequiredFieldLabel>{t('status')}</RequiredFieldLabel>
@@ -427,10 +507,13 @@ export function AdminProductEditor({
                     role="radiogroup"
                     aria-labelledby={statusLabel}
                     aria-required="true"
-                    className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2"
+                    className="flex min-h-10 flex-wrap items-center gap-2"
                   >
                     {productStatuses.map((status) => (
-                      <label key={status} className="label text-base-content">
+                      <label
+                        key={status}
+                        className="label cursor-pointer rounded-field border border-base-content/10 px-2 py-2 text-base-content has-checked:border-primary/40 has-checked:bg-primary/10"
+                      >
                         <input
                           type="radio"
                           name="status"
@@ -446,69 +529,113 @@ export function AdminProductEditor({
                   </div>
                 </div>
               </div>
-              <div className="mt-2 flex flex-wrap items-end gap-x-4">
-                <label className="fieldset w-36 max-w-full">
-                  <span className="fieldset-legend">{t('rating')}</span>
-                  <input
-                    {...ratingFeedback.attributes}
-                    className="input w-full aria-invalid:input-error"
-                    dir="ltr"
-                    inputMode="decimal"
-                    name="rating"
-                    value={ratingInput}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setRatingInput(value);
-                      if (!value.trim())
-                        setDraft((current) => ({
-                          ...current,
-                          ratingIsSample: false,
-                        }));
-                    }}
+
+              <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-[minmax(15rem,2fr)_3fr]">
+                <div className="min-w-0 rounded-box border border-warning/25 bg-warning/5 p-4">
+                  <label className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+                    <span className="flex items-center gap-2">
+                      <Star
+                        size={17}
+                        className="fill-warning text-warning"
+                        aria-hidden
+                      />
+                      {t('rating')}
+                    </span>
+                    <input
+                      {...ratingFeedback.attributes}
+                      className="input w-20 text-center font-semibold tabular-nums aria-invalid:input-error"
+                      dir="ltr"
+                      inputMode="decimal"
+                      name="rating"
+                      value={ratingInput}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setRatingInput(value);
+                        if (!value.trim())
+                          setDraft((current) => ({
+                            ...current,
+                            ratingIsSample: false,
+                          }));
+                      }}
+                    />
+                  </label>
+                  <div className="relative mt-3 flex w-fit" dir="ltr">
+                    <ProductRatingStars score={score ?? 0} size={26} />
+                    <div className="absolute inset-0 flex">
+                      {[1, 2, 3, 4, 5].map((value) => (
+                        <button
+                          type="button"
+                          className="flex-1 cursor-pointer rounded-field hover:bg-warning/20 focus-visible:outline-2 focus-visible:outline-primary"
+                          key={value}
+                          aria-label={productText('ratingLabel', {
+                            score: format.number(value),
+                          })}
+                          aria-pressed={score === value}
+                          onClick={() => setRatingInput(String(value))}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <label className="label mt-3 gap-2 text-sm text-base-content">
+                    <input
+                      type="checkbox"
+                      className="checkbox checkbox-primary checkbox-sm"
+                      checked={Boolean(draft.ratingIsSample)}
+                      disabled={rating === null}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          ratingIsSample: event.target.checked,
+                        })
+                      }
+                    />
+                    {productText('sampleRating')}
+                  </label>
+                  {ratingFeedback.error}
+                </div>
+                <fieldset className="min-w-0 rounded-box border border-base-content/10 bg-base-200/40 p-3">
+                  <legend className="sr-only">{t('ratingSource')}</legend>
+                  <p aria-hidden className="mb-2 px-1 text-sm font-semibold">
+                    {t('ratingSource')}
+                  </p>
+                  <div className="grid gap-1">
+                    {ratingSources.map((source) => {
+                      const Icon = {
+                        AUTO: WandSparkles,
+                        CUSTOMER: Users,
+                        MANUAL: PenLine,
+                      }[source];
+                      return (
+                        <label
+                          key={source}
+                          className="flex cursor-pointer items-center gap-2 rounded-field border border-transparent px-2 py-2 text-sm hover:bg-base-100 has-checked:border-primary/25 has-checked:bg-primary/10 has-checked:text-primary"
+                        >
+                          <Icon size={16} aria-hidden className="shrink-0" />
+                          {t(`ratingSources.${source}`)}
+                          <input
+                            type="radio"
+                            name="ratingSource"
+                            value={source}
+                            checked={(draft.ratingSource ?? 'AUTO') === source}
+                            onChange={() =>
+                              setDraft({ ...draft, ratingSource: source })
+                            }
+                            className="radio radio-primary radio-sm ms-auto shrink-0"
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <label className="flex cursor-pointer items-center gap-3 rounded-box border border-base-content/10 bg-base-200/40 p-4 text-sm font-medium has-checked:border-primary/25 has-checked:bg-primary/5 lg:col-span-2">
+                  <Eye
+                    aria-hidden
+                    className="size-8 shrink-0 rounded-field bg-primary/10 p-1.5 text-primary"
                   />
-                </label>
-                <label className="label min-h-10 gap-2 text-base-content sm:mb-1">
+                  {t('showWhenOutOfStock')}
                   <input
                     type="checkbox"
-                    className="checkbox checkbox-primary checkbox-sm"
-                    checked={Boolean(draft.ratingIsSample)}
-                    disabled={rating === null}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        ratingIsSample: event.target.checked,
-                      })
-                    }
-                  />
-                  {productText('sampleRating')}
-                </label>
-              </div>
-              {ratingFeedback.error}
-              <div className="mt-2 flex flex-wrap items-end gap-x-4">
-                <label className="fieldset w-64 max-w-full">
-                  <span className="fieldset-legend">{t('ratingSource')}</span>
-                  <select
-                    className="select w-full"
-                    value={draft.ratingSource ?? 'AUTO'}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        ratingSource: event.target
-                          .value as (typeof ratingSources)[number],
-                      })
-                    }
-                  >
-                    {ratingSources.map((source) => (
-                      <option key={source} value={source}>
-                        {t(`ratingSources.${source}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="label min-h-10 gap-2 text-base-content sm:mb-1">
-                  <input
-                    type="checkbox"
-                    className="checkbox checkbox-primary checkbox-sm"
+                    className="toggle toggle-primary ms-auto shrink-0"
                     checked={Boolean(draft.showWhenOutOfStock)}
                     onChange={(event) =>
                       setDraft({
@@ -517,7 +644,6 @@ export function AdminProductEditor({
                       })
                     }
                   />
-                  {t('showWhenOutOfStock')}
                 </label>
               </div>
             </section>
@@ -538,8 +664,10 @@ export function AdminProductEditor({
                 id={`${informationId}-overview`}
                 className="tab-content min-w-0 pt-3"
               >
-                {field('descriptionFa')}
-                {field('descriptionEn')}
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {field('descriptionFa')}
+                  {field('descriptionEn')}
+                </div>
               </div>
               <input
                 type="radio"
@@ -561,14 +689,17 @@ export function AdminProductEditor({
                   {featureRows.map((row) => (
                     <div
                       key={row.id}
-                      className="grid items-end gap-x-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                      className="grid items-end gap-x-3 rounded-box border border-base-content/10 bg-base-200/40 p-3 focus-within:border-primary/40 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
                     >
                       {featureKeys.map((key) => (
                         <fieldset
                           key={key}
                           className="fieldset grid min-w-0 gap-x-2 lg:grid-cols-2"
                         >
-                          <legend className="fieldset-legend">{t(key)}</legend>
+                          <legend className="fieldset-legend text-primary">
+                            <Languages aria-hidden size={15} />
+                            {t(key)}
+                          </legend>
                           {specificationFields.map((field) => (
                             <label key={field} className="min-w-0">
                               <span className="mb-1 block">
@@ -658,7 +789,13 @@ export function AdminProductEditor({
               </div>
             </section>
             <section className={productEditorSection}>
-              <h3 className="mb-1 font-semibold">{t('recommendations')}</h3>
+              <h3 className="mb-3 flex items-center gap-2 font-semibold">
+                <Sparkles
+                  aria-hidden
+                  className="size-9 rounded-field bg-secondary/10 p-2 text-secondary"
+                />
+                {t('recommendations')}
+              </h3>
               <ProductRecommendationsEditor
                 products={recommendationOptions}
                 selected={draft.recommendationIds ?? null}
@@ -674,7 +811,13 @@ export function AdminProductEditor({
               }
             </section>
             <section className={productEditorSection}>
-              <h3 className="font-semibold">{t('variants')}</h3>
+              <h3 className="flex items-center gap-2 font-semibold">
+                <Layers
+                  aria-hidden
+                  className="size-9 rounded-field bg-accent/10 p-2 text-accent"
+                />
+                {t('variants')}
+              </h3>
               <p className="my-2 text-xs leading-6 text-base-content/60">
                 {t('variantHint')}
               </p>
@@ -697,12 +840,69 @@ export function AdminProductEditor({
                 {draft.variants.map((v, index) => (
                   <fieldset
                     key={index}
-                    className="rounded-box border border-base-content/10 bg-base-200/40 p-3"
+                    className="min-w-0 rounded-box border border-base-content/10 bg-base-100 px-3 pb-4 shadow-sm focus-within:border-primary/40 sm:px-5"
                   >
-                    <legend className="px-2 text-sm">
+                    <legend className="sr-only">
                       {t('variantNumber', { number: index + 1 })}
                     </legend>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="-mx-3 mb-3 flex flex-wrap items-center gap-3 rounded-t-box border-b border-base-content/10 bg-linear-to-br from-primary/10 to-base-200/40 px-3 py-3 sm:-mx-5 sm:px-5">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-field bg-base-100 text-primary shadow-sm">
+                        {v.colorHex ? (
+                          <span
+                            className="size-6 rounded-full border border-base-content/20"
+                            style={{ backgroundColor: v.colorHex }}
+                          />
+                        ) : (
+                          <Palette size={18} aria-hidden />
+                        )}
+                      </span>
+                      <div className="min-w-24 flex-1">
+                        <p className="text-xs font-semibold text-primary">
+                          {t('variantNumber', { number: index + 1 })}
+                        </p>
+                        <p className="truncate text-sm font-bold">
+                          <bdi>
+                            {(locale === 'fa' ? v.nameFa : v.nameEn) ||
+                              v.nameFa ||
+                              v.nameEn ||
+                              v.sku}
+                          </bdi>
+                        </p>
+                      </div>
+                      <div className="ms-auto flex items-center gap-3">
+                        <label className="label cursor-pointer gap-2 text-xs font-medium text-base-content">
+                          <input
+                            type="checkbox"
+                            className="toggle toggle-success toggle-sm"
+                            checked={v.isActive}
+                            onChange={(e) =>
+                              updateVariant(index, {
+                                isActive: e.target.checked,
+                              })
+                            }
+                          />
+                          {t('variantActive')}
+                        </label>
+                        {!v.id && draft.variants.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn btn-square btn-sm btn-soft btn-error"
+                            aria-label={t('removeVariant')}
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                variants: draft.variants.filter(
+                                  (_, i) => i !== index,
+                                ),
+                              })
+                            }
+                          >
+                            <X size={16} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="grid gap-x-4 gap-y-1 sm:grid-cols-3">
                       {(
                         [
                           'nameFa',
@@ -728,6 +928,31 @@ export function AdminProductEditor({
                         return (
                           <label className="fieldset min-w-0" key={key}>
                             <span className="fieldset-legend">
+                              {key === 'sku' ? (
+                                <Barcode
+                                  aria-hidden
+                                  size={15}
+                                  className="text-secondary"
+                                />
+                              ) : key === 'stock' ? (
+                                <Boxes
+                                  aria-hidden
+                                  size={15}
+                                  className="text-info"
+                                />
+                              ) : key === 'price' || key === 'originalPrice' ? (
+                                <Tags
+                                  aria-hidden
+                                  size={15}
+                                  className="text-success"
+                                />
+                              ) : (
+                                <Languages
+                                  aria-hidden
+                                  size={15}
+                                  className="text-primary"
+                                />
+                              )}
                               {key === 'originalPrice' ? (
                                 t('originalPrice')
                               ) : (
@@ -772,40 +997,8 @@ export function AdminProductEditor({
                           </label>
                         );
                       })}
-                      <div className="flex min-h-10 items-center justify-between gap-2 sm:mb-1 sm:self-end">
-                        <label className="label cursor-pointer gap-2 text-sm">
-                          <input
-                            type="checkbox"
-                            className="toggle toggle-primary toggle-sm"
-                            checked={v.isActive}
-                            onChange={(e) =>
-                              updateVariant(index, {
-                                isActive: e.target.checked,
-                              })
-                            }
-                          />
-                          {t('variantActive')}
-                        </label>
-                        {!v.id && draft.variants.length > 1 && (
-                          <button
-                            type="button"
-                            className="btn btn-square btn-sm btn-soft btn-error"
-                            aria-label={t('removeVariant')}
-                            onClick={() =>
-                              setDraft({
-                                ...draft,
-                                variants: draft.variants.filter(
-                                  (_, i) => i !== index,
-                                ),
-                              })
-                            }
-                          >
-                            <X size={16} aria-hidden="true" />
-                          </button>
-                        )}
-                      </div>
                     </div>
-                    <div className="mt-3 grid gap-x-3 sm:grid-cols-3">
+                    <div className="mt-3 grid gap-x-4 border-t border-dashed border-base-content/15 pt-3 sm:grid-cols-3">
                       {(['colorFa', 'colorEn', 'colorHex'] as const).map(
                         (key) => {
                           const feedback = fieldFeedback(
@@ -879,8 +1072,8 @@ export function AdminProductEditor({
                           );
                         },
                       )}
-                      <fieldset className="min-w-0 pt-3 sm:col-span-3">
-                        <legend className="text-sm font-semibold">
+                      <fieldset className="mt-4 min-w-0 rounded-box bg-base-200/60 px-3 pb-3 pt-1 sm:col-span-3">
+                        <legend className="px-1 text-sm font-semibold">
                           {t('variantImage')}
                         </legend>
                         <p className="mb-2 text-xs text-base-content/70">
@@ -913,7 +1106,7 @@ export function AdminProductEditor({
                                 }
                                 aria-pressed={selected}
                                 disabled={assigned && !selected}
-                                className="btn btn-square relative size-16 p-1 aria-pressed:btn-primary disabled:opacity-40"
+                                className="btn btn-square relative size-16 rounded-box border-base-content/10 bg-base-100 p-1 aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary/30 disabled:opacity-40"
                                 onClick={() =>
                                   updateVariant(index, {
                                     imageKeys: selected
@@ -932,6 +1125,11 @@ export function AdminProductEditor({
                                   }
                                   size={64}
                                 />
+                                {selected && (
+                                  <span className="absolute -top-1 -start-1 grid size-5 place-items-center rounded-full bg-primary text-primary-content">
+                                    <Check aria-hidden size={14} />
+                                  </span>
+                                )}
                                 <span className="badge badge-sm absolute end-0 bottom-0">
                                   {format.number(position + 1)}
                                 </span>
@@ -966,7 +1164,7 @@ export function AdminProductEditor({
           {typeof result === 'string' && result !== 'saved' && (
             <FormError className="mt-4">{t(`results.${result}`)}</FormError>
           )}
-          <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <div className="mt-5 flex flex-wrap justify-end gap-2 rounded-box border border-base-content/10 bg-base-100 p-3 shadow-sm">
             <button
               type="button"
               className="btn btn-soft btn-error rounded-full"

@@ -1,4 +1,11 @@
 {
+  "searchableSelect": {
+    "clear": "پاک کردن فیلتر {label}",
+    "search": "جست‌وجو در گزینه‌ها",
+    "empty": "گزینه‌ای پیدا نشد",
+    "products": "همهٔ محصولات",
+    "authors": "همهٔ نویسنده‌ها"
+  },
   "development": {
     "showSkeleton": "تست اسکلتون (dev)",
     "showContent": "نمایش محتوا (dev)"
@@ -644,7 +651,12 @@
     "moveRecommendationDown": "انتقال {name} به پایین",
     "removeRecommendation": "حذف {name} از پیشنهادها",
     "addRecommendation": "افزودن محصول پیشنهادی",
-    "pickRecommendation": "انتخاب محصول",
+    "selectionCount": "{count, number} / {limit, number}",
+    "searchRecommendations": "جست‌وجوی محصول",
+    "previousRecommendation": "محصول قبلی",
+    "nextRecommendation": "محصول بعدی",
+    "noRecommendations": "محصولی پیدا نشد",
+    "addNamedRecommendation": "افزودن {name} به پیشنهادها",
     "originalPrice": "قیمت قبلی (ریال)",
     "variantPrice": "قیمت فروش (ریال)",
     "pendingReviews": "{count, number} دیدگاه در انتظار تأیید",

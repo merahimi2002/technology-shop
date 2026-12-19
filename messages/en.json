@@ -1,4 +1,11 @@
 {
+  "searchableSelect": {
+    "clear": "Clear {label} filter",
+    "search": "Search options",
+    "empty": "No options found",
+    "products": "All products",
+    "authors": "All authors"
+  },
   "development": {
     "showSkeleton": "Test skeleton (dev)",
     "showContent": "Show content (dev)"
@@ -644,7 +651,12 @@
     "moveRecommendationDown": "Move {name} down",
     "removeRecommendation": "Remove {name} from recommendations",
     "addRecommendation": "Add a recommended product",
-    "pickRecommendation": "Choose a product",
+    "selectionCount": "{count, number} / {limit, number}",
+    "searchRecommendations": "Search products",
+    "previousRecommendation": "Previous product",
+    "nextRecommendation": "Next product",
+    "noRecommendations": "No products found",
+    "addNamedRecommendation": "Add {name} to recommendations",
     "originalPrice": "Original price (rials)",
     "variantPrice": "Sale price (rials)",
     "pendingReviews": "{count, plural, one {# review awaiting approval} other {# reviews awaiting approval}}",
