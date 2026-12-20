@@ -25,6 +25,7 @@
     "userRoleSaved": "User role updated.",
     "userStatusSaved": "Account status updated.",
     "heading": "Site users",
+    "catalog": "Products and categories",
     "customers": "Customers",
     "sidebarUsers": "Users",
     "sidebarSelections": "Selections",
@@ -132,6 +133,20 @@
     "title": "This page is temporarily unavailable",
     "description": "We couldn’t load the page. Please try again.",
     "retry": "Try again"
+  },
+  "homeProducts": {
+    "position": "Order",
+    "positionFor": "Homepage position for {name}",
+    "positionHint": "Enter a position before pressing +. Leave it blank to add the product at the end.",
+    "invalidPosition": "Enter a whole number between 1 and {max, number}.",
+    "title": "Homepage products",
+    "hint": "Automatic mode shows the newest active products. To choose products and arrange their order, switch to manual mode and save your changes.",
+    "mode": "Display mode",
+    "auto": "Automatic from latest products",
+    "add": "Add a homepage product",
+    "saved": "Homepage products saved.",
+    "error": "Could not save. Try again.",
+    "invalid": "The product list changed. Refresh the page."
   },
   "latestProducts": {
     "catalogBannerDescription": "Browse all products and find the right gear for work, play, and everyday use.",

@@ -8,6 +8,8 @@ import {
   LayoutDashboard,
   ChevronsLeft,
   ChevronsRight,
+  GalleryHorizontal,
+  Boxes,
   ShoppingBag,
   ListChecks,
   MessageCircle,
@@ -35,11 +37,13 @@ type SidebarSection = {
   path: string;
   labelKey:
     | 'admin.dashboard'
+    | 'admin.catalog'
     | 'admin.customers'
     | 'admin.sidebarUsers'
     | 'admin.sidebarSelections'
     | 'admin.sidebarReviews'
     | 'productDetails.questions'
+    | 'homeProducts.title'
     | 'adminProducts.heading'
     | 'adminProducts.categories'
     | 'siteSettings.title'
@@ -50,11 +54,27 @@ type SidebarSection = {
 
 const sections: readonly SidebarSection[] = [
   { path: '', labelKey: 'admin.dashboard', Icon: LayoutDashboard },
-  { path: '/products', labelKey: 'adminProducts.heading', Icon: ShoppingBag },
   {
-    path: '/categories',
-    labelKey: 'adminProducts.categories',
-    Icon: FolderTree,
+    path: '/catalog',
+    labelKey: 'admin.catalog',
+    Icon: Boxes,
+    children: [
+      {
+        path: '/categories',
+        labelKey: 'adminProducts.categories',
+        Icon: FolderTree,
+      },
+      {
+        path: '/products',
+        labelKey: 'adminProducts.heading',
+        Icon: ShoppingBag,
+      },
+      {
+        path: '/home-products',
+        labelKey: 'homeProducts.title',
+        Icon: GalleryHorizontal,
+      },
+    ],
   },
   {
     path: '/customers',
@@ -107,9 +127,13 @@ function SidebarEntry({
   const t = useTranslations();
   const { path, labelKey, Icon, children } = section;
   const href = `/${locale}/admin${path}`;
-  const active = children
-    ? children.some((child) => pathname === `/${locale}/admin${child.path}`)
-    : pathname === href;
+  const matches = (entry: SidebarSection) => {
+    const url = `/${locale}/admin${entry.path}`;
+    return (
+      pathname === url || (entry.path !== '' && pathname.startsWith(`${url}/`))
+    );
+  };
+  const active = children ? children.some(matches) : matches(section);
   const group = useRef<HTMLDetailsElement>(null);
   const tooltip = `tooltip tooltip-primary ${locale === 'fa' ? 'tooltip-left' : 'tooltip-right'}`;
   useEffect(() => {

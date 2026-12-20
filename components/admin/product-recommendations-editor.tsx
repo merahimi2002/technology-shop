@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useState, useRef, useEffect } from 'react';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { productImageUrl } from '@/lib/admin/product-image-config';
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { HOME_PRODUCT_LIMIT } from '@/lib/home-products';
 import { MAX_PRODUCT_RECOMMENDATIONS } from '@/lib/admin/product-input';
 
 export type RecommendationOption = {
@@ -24,20 +26,47 @@ export type RecommendationOption = {
 };
 
 export function ProductRecommendationsEditor({
+  home = false,
   products,
   selected,
   onChange,
 }: {
+  home?: boolean;
   products: RecommendationOption[];
   selected: string[] | null;
   onChange: (selected: string[] | null) => void;
 }) {
   const t = useTranslations('adminProducts');
+  const h = useTranslations('homeProducts');
+  const limit = home ? HOME_PRODUCT_LIMIT : MAX_PRODUCT_RECOMMENDATIONS;
+  const addLabel = home ? h('add') : t('addRecommendation');
   const locale = useLocale();
   const name = (product: RecommendationOption) =>
     locale === 'fa' ? product.nameFa : product.nameEn;
 
   const format = useFormatter();
+  const [positions, setPositions] = useState<Record<string, string>>({});
+  function toggle(id: string) {
+    if (!selected) return;
+    if (selected.includes(id)) {
+      onChange(selected.filter((item) => item !== id));
+      return;
+    }
+    const raw = positions[id]?.trim();
+    const position = raw ? Number(raw) : selected.length + 1;
+    if (
+      !Number.isInteger(position) ||
+      position < 1 ||
+      position > selected.length + 1
+    ) {
+      toast.error(h('invalidPosition', { max: selected.length + 1 }));
+      return;
+    }
+    const next = [...selected];
+    next.splice(position - 1, 0, id);
+    onChange(next);
+    if (raw) setPositions((prev) => ({ ...prev, [id]: '' }));
+  }
   const [query, setQuery] = useState('');
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
@@ -87,20 +116,22 @@ export function ProductRecommendationsEditor({
 
   return (
     <>
-      <label className="fieldset w-96 max-w-full">
-        <span className="fieldset-legend">{t('recommendationMode')}</span>
-        <select
-          className="select w-full"
-          value={selected === null ? 'automatic' : 'manual'}
-          onChange={(event) => {
-            setQuery('');
-            onChange(event.target.value === 'manual' ? [] : null);
-          }}
-        >
-          <option value="automatic">{t('recommendationAutomatic')}</option>
-          <option value="manual">{t('recommendationManual')}</option>
-        </select>
-      </label>
+      {!home && (
+        <label className="fieldset w-96 max-w-full">
+          <span className="fieldset-legend">{t('recommendationMode')}</span>
+          <select
+            className="select w-full"
+            value={selected === null ? 'automatic' : 'manual'}
+            onChange={(event) => {
+              setQuery('');
+              onChange(event.target.value === 'manual' ? [] : null);
+            }}
+          >
+            <option value="automatic">{t('recommendationAutomatic')}</option>
+            <option value="manual">{t('recommendationManual')}</option>
+          </select>
+        </label>
+      )}
       {selected && (
         <>
           <ol className="my-2 space-y-2">
@@ -162,7 +193,7 @@ export function ProductRecommendationsEditor({
           </ol>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold">{t('addRecommendation')}</h4>
+            <h4 className="text-sm font-semibold">{addLabel}</h4>
             <span
               aria-live="polite"
               dir="ltr"
@@ -170,7 +201,7 @@ export function ProductRecommendationsEditor({
             >
               {t('selectionCount', {
                 count: selected.length,
-                limit: MAX_PRODUCT_RECOMMENDATIONS,
+                limit,
               })}
             </span>
             <label className="input input-sm ms-auto w-full sm:w-56">
@@ -208,50 +239,88 @@ export function ProductRecommendationsEditor({
               <ChevronRight className="rtl:rotate-180" size={16} />
             </button>
           </div>
+          {home && (
+            <p className="mt-2 text-xs leading-6 text-base-content/70">
+              {h('positionHint')}
+            </p>
+          )}
           <div
             ref={track}
             role="group"
-            aria-label={t('addRecommendation')}
+            aria-label={addLabel}
             className="carousel flex w-full min-w-0 gap-3 px-1 py-4 motion-reduce:scroll-auto"
           >
             {options.map((product) => {
               const picked = selected.includes(product.id);
               const Icon = picked ? Check : Plus;
               return (
-                <button
+                <div
                   key={product.id}
-                  type="button"
-                  aria-label={t(
-                    picked ? 'removeRecommendation' : 'addNamedRecommendation',
-                    { name: name(product) },
-                  )}
-                  aria-pressed={picked}
-                  disabled={
-                    !picked && selected.length >= MAX_PRODUCT_RECOMMENDATIONS
-                  }
-                  onClick={() =>
-                    onChange(
-                      picked
-                        ? selected.filter((id) => id !== product.id)
-                        : [...selected, product.id],
-                    )
-                  }
-                  className="carousel-item group relative w-36 cursor-pointer flex-col gap-3 rounded-box border border-base-content/10 bg-base-100 p-2 text-start shadow-sm enabled:hover:border-secondary focus-visible:outline-2 focus-visible:outline-secondary disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-secondary aria-pressed:bg-secondary/5 sm:w-44"
+                  className="carousel-item relative w-36 sm:w-44"
                 >
-                  <span className="block h-28 w-full sm:h-32">
-                    <ImagePreview
-                      size={160}
-                      loading="lazy"
-                      image={productImageUrl(product.images[0]?.path)}
-                    />
-                  </span>
-                  <span className="absolute end-3 top-3 grid size-7 place-items-center rounded-full bg-base-100 text-secondary shadow-sm group-aria-pressed:bg-secondary group-aria-pressed:text-secondary-content">
-                    <Icon size={16} aria-hidden />
-                  </span>
-                  <bdi className="line-clamp-2 min-h-10 px-1 text-sm font-semibold wrap-anywhere">
-                    {name(product)}
-                  </bdi>
-                </button>
+                  {home &&
+                    (picked ? (
+                      <span className="badge badge-sm badge-secondary pointer-events-none absolute start-3 top-3 z-10 h-7">
+                        {format.number(selected.indexOf(product.id) + 1)}
+                      </span>
+                    ) : (
+                      <input
+                        className="input input-xs absolute start-3 top-3 z-10 h-7 w-16 rounded-full bg-base-100 px-1 text-center shadow-sm"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        disabled={selected.length >= limit}
+                        aria-label={h('positionFor', { name: name(product) })}
+                        placeholder={h('position')}
+                        value={positions[product.id] ?? ''}
+                        onChange={(e) => {
+                          const value = e.target.value
+                            .replace(/[۰-۹]/g, (d) =>
+                              String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)),
+                            )
+                            .replace(/[٠-٩]/g, (d) =>
+                              String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)),
+                            );
+                          setPositions((prev) => ({
+                            ...prev,
+                            [product.id]: value,
+                          }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            toggle(product.id);
+                          }
+                        }}
+                      />
+                    ))}
+                  <button
+                    type="button"
+                    aria-label={t(
+                      picked
+                        ? 'removeRecommendation'
+                        : 'addNamedRecommendation',
+                      { name: name(product) },
+                    )}
+                    aria-pressed={picked}
+                    disabled={!picked && selected.length >= limit}
+                    onClick={() => toggle(product.id)}
+                    className="group relative flex w-full cursor-pointer flex-col gap-3 rounded-box border border-base-content/10 bg-base-100 p-2 text-start shadow-sm enabled:hover:border-secondary focus-visible:outline-2 focus-visible:outline-secondary disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-secondary aria-pressed:bg-secondary/5"
+                  >
+                    <span className="block h-28 w-full sm:h-32">
+                      <ImagePreview
+                        size={160}
+                        loading="lazy"
+                        image={productImageUrl(product.images[0]?.path)}
+                      />
+                    </span>
+                    <span className="absolute end-3 top-3 grid size-7 place-items-center rounded-full bg-base-100 text-secondary shadow-sm group-aria-pressed:bg-secondary group-aria-pressed:text-secondary-content">
+                      <Icon size={16} aria-hidden />
+                    </span>
+                    <bdi className="line-clamp-2 min-h-10 px-1 text-sm font-semibold wrap-anywhere">
+                      {name(product)}
+                    </bdi>
+                  </button>
+                </div>
               );
             })}
             {!options.length && (

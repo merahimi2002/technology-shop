@@ -8,12 +8,16 @@ import {
   CatalogProductCard,
   catalogProductCardSelect,
 } from './catalog-product-card';
-import { ProductCardSkeleton, productCardGrid } from './product-card-skeleton';
+import { HomeProductCarousel } from './home-product-carousel';
+import { HOME_PRODUCT_LIMIT, orderedProducts } from '@/lib/home-products';
+import { ProductCardSkeleton } from './product-card-skeleton';
 import productEntry from './product-entry.module.css';
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
 
-const latestProductCount = 4;
+const latestProductCount = HOME_PRODUCT_LIMIT;
+const trackClass =
+  'grid grid-flow-col auto-cols-[88%] gap-4 overflow-x-auto overscroll-x-contain snap-x snap-mandatory [scrollbar-width:none] pt-2 pb-5 select-none data-[dragging]:snap-none pointer-fine:cursor-grab pointer-fine:data-[dragging]:[&_a]:cursor-grabbing sm:auto-cols-[calc((100%_-_1rem)/2)] md:auto-cols-[calc((100%_-_2rem)/3)] lg:auto-cols-[calc((100%_-_3rem)/4)]';
 
 function LatestProductsSkeleton({
   label,
@@ -29,7 +33,7 @@ function LatestProductsSkeleton({
       className="motion-reduce:[&_.skeleton]:animate-none"
     >
       <span className="sr-only">{label}</span>
-      <div className={productCardGrid} aria-hidden="true">
+      <div className={trackClass} aria-hidden="true">
         {Array.from({ length: count }, (_, index) => (
           <ProductCardSkeleton key={index} />
         ))}
@@ -41,17 +45,31 @@ function LatestProductsSkeleton({
 async function LatestProductList({ locale }: { locale: 'fa' | 'en' }) {
   await connection();
   const products = await Promise.resolve()
-    .then(() =>
-      getDb().product.findMany({
+    .then(async () => {
+      const db = getDb();
+      const settings = await db.siteSettings.findUnique({
+        where: { id: 'site' },
+        select: { homeProductIds: true },
+      });
+      const ids = settings?.homeProductIds ?? [];
+      const select = {
+        ...catalogProductCardSelect,
+        category: { select: { slug: true, nameFa: true, nameEn: true } },
+      } as const;
+      if (ids.length) {
+        const chosen = await db.product.findMany({
+          where: { status: 'ACTIVE', id: { in: ids } },
+          select,
+        });
+        if (chosen.length) return orderedProducts(chosen, ids);
+      }
+      return db.product.findMany({
         where: { status: 'ACTIVE' },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         take: latestProductCount,
-        select: {
-          ...catalogProductCardSelect,
-          category: { select: { slug: true, nameFa: true, nameEn: true } },
-        },
-      }),
-    )
+        select,
+      });
+    })
     .catch(() => null);
 
   const messages = (locale === 'fa' ? fa : en).latestProducts;
@@ -67,12 +85,12 @@ async function LatestProductList({ locale }: { locale: 'fa' | 'en' }) {
       }
     >
       {products?.length ? (
-        <ul className={productCardGrid}>
+        <HomeProductCarousel trackClass={trackClass} count={products.length}>
           {products.map((product, index) => (
             <li
               key={product.id}
-              className={`min-w-0 ${productEntry.enter}`}
-              style={{ transitionDelay: `${index * 55}ms` }}
+              className={`min-w-0 snap-start ${productEntry.enter}`}
+              style={{ transitionDelay: `${Math.min(index, 3) * 55}ms` }}
             >
               <CatalogProductCard
                 product={product}
@@ -86,7 +104,7 @@ async function LatestProductList({ locale }: { locale: 'fa' | 'en' }) {
               />
             </li>
           ))}
-        </ul>
+        </HomeProductCarousel>
       ) : (
         <div className="rounded-box border border-base-300 bg-base-100 p-5">
           {products ? (

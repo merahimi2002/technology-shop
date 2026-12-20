@@ -5,13 +5,17 @@ import { PrismaClient } from '@/generated/prisma/client';
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
-  schemaVersion?: number;
+  prismaConstructor?: typeof PrismaClient;
 };
 let client: PrismaClient | undefined;
 
 export function getDb(): PrismaClient {
   if (client) return client;
-  if (globalForPrisma.prisma && globalForPrisma.schemaVersion === 12)
+  // Hot reload can regenerate Prisma while the old client is still cached.
+  if (
+    globalForPrisma.prisma &&
+    globalForPrisma.prismaConstructor === PrismaClient
+  )
     return globalForPrisma.prisma;
 
   const connectionString = process.env.DATABASE_URL;
@@ -38,7 +42,7 @@ export function getDb(): PrismaClient {
 
   if (process.env.NODE_ENV !== 'production') {
     globalForPrisma.prisma = client;
-    globalForPrisma.schemaVersion = 12;
+    globalForPrisma.prismaConstructor = PrismaClient;
   }
   return client;
 }

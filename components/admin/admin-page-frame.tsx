@@ -104,7 +104,7 @@ export function AdminSearchPageFrame({ children }: { children: ReactNode }) {
   );
 }
 
-function AdminFrame({
+export function AdminFrame({
   label,
   title,
   subtitle,
