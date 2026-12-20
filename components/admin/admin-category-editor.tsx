@@ -1,10 +1,11 @@
 'use client';
+import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   saveCategoryWithImage,
   type CategoryImageResult,
@@ -158,14 +159,15 @@ export function AdminCategoryEditor({
           <X size={16} aria-hidden="true" />
           {t('cancel')}
         </button>
-        <button
+        <AdminActionButton
+          pending={pending}
+          pendingLabel={t('saving')}
           type="submit"
-          disabled={pending}
+
           className="btn btn-success rounded-full"
         >
-          <Check size={16} aria-hidden="true" />
-          {t(pending ? 'saving' : 'confirm')}
-        </button>
+          {t('confirm')}
+        </AdminActionButton>
       </div>
     </form>
   );

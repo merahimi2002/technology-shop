@@ -1,4 +1,5 @@
 'use client';
+import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 
 import { useId, useRef, useTransition } from 'react';
@@ -96,10 +97,15 @@ export function CategoryDeleteButton({
             >
               {t('cancel')}
             </button>
-            <button type="submit" className="btn btn-error" disabled={pending}>
-              <Trash2 size={16} aria-hidden="true" />
-              {t(pending ? 'saving' : 'deleteCategory')}
-            </button>
+            <AdminActionButton
+              icon={Trash2}
+              pending={pending}
+              pendingLabel={t('deletingProduct')}
+              type="submit"
+              className="btn btn-error"
+            >
+              {t('deleteCategory')}
+            </AdminActionButton>
           </form>
         </div>
       </dialog>

@@ -1,7 +1,8 @@
 'use client';
+import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 
-import { Check, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { RiQuestionAnswerLine } from 'react-icons/ri';
 import { useActionState, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -100,21 +101,14 @@ export function ProductQuestionAnswer({
               className="tooltip tooltip-top tooltip-primary focus-within:tooltip-open"
               data-tip={saveLabel}
             >
-              <button
+              <AdminActionButton
+                pending={pending}
+                pendingLabel={t('saving')}
                 type="submit"
                 className="btn btn-square btn-soft btn-primary btn-sm"
                 aria-label={saveLabel}
-                disabled={pending || draft.trim() === (answer ?? '')}
-              >
-                {pending ? (
-                  <span
-                    className="loading loading-spinner loading-xs"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Check size={16} aria-hidden="true" />
-                )}
-              </button>
+                disabled={draft.trim() === (answer ?? '')}
+              />
             </span>
           </form>
         </div>

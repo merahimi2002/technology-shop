@@ -1,4 +1,5 @@
 'use client';
+import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 
 import { useActionState, useId, useLayoutEffect, useRef } from 'react';
@@ -60,6 +61,7 @@ function UserChangeButton({
   field: 'status' | 'role' | 'delete';
 }) {
   const t = useTranslations('admin');
+  const deleteLabel = useTranslations('adminProducts')('deletingProduct');
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [, action, pending] = useActionState(
@@ -188,13 +190,14 @@ function UserChangeButton({
               >
                 {t('cancelChange')}
               </button>
-              <button
+              <AdminActionButton
+                pending={pending}
+                pendingLabel={field === 'delete' ? deleteLabel : t('saving')}
                 type="submit"
                 className={`btn ${color}`}
-                disabled={pending}
               >
-                {t(pending ? 'saving' : 'confirmChange')}
-              </button>
+                {t('confirmChange')}
+              </AdminActionButton>
             </div>
           </form>
         </div>

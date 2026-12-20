@@ -148,6 +148,8 @@ Category table cells and headers follow locale direction: Persian is right-align
 
 ### Admin panel
 
+Use `AdminActionButton` for asynchronous save and confirmation buttons throughout the admin panel. During a request replace the leading icon with a same-size daisyUI spinner and keep the original label visible. Icon-only buttons show just the spinner. Preserve the idle dimensions, disable repeat submission and expose the localized pending label and `aria-busy` to assistive technology. Restore the original button on completion or failure.
+
 All admin pages use one shared shadcn/ui Sonner toaster. Success uses the success color and a check icon. Errors use the error color and an alert icon. Both use a top-center soft pill with a separate leading icon and a four-second countdown bar spanning the full pill width. Size each pill to its message up to 48 rem or the available viewport width. Allow wrapping only when needed and keep the full message visible. It dismisses automatically without a close button. Reduced motion keeps the bar static. Keep field-specific guidance beside the invalid input after the toast disappears.
 
 

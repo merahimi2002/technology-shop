@@ -1,4 +1,5 @@
 'use client';
+import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { useId, useState, useTransition } from 'react';
@@ -1179,21 +1180,14 @@ export function AdminProductEditor({
               <X size={16} aria-hidden="true" />
               {t('cancel')}
             </button>
-            <button
+            <AdminActionButton
+              pending={pending}
+              pendingLabel={t('saving')}
               type="submit"
               className="btn btn-success rounded-full"
-              disabled={pending}
             >
-              {pending ? (
-                <span
-                  className="loading loading-spinner loading-xs"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Check size={16} aria-hidden="true" />
-              )}
-              {t(pending ? 'saving' : 'save')}
-            </button>
+              {t('save')}
+            </AdminActionButton>
           </div>
         </form>
       )}

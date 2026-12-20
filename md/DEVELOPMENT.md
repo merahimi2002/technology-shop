@@ -140,6 +140,8 @@ On 2026-12-03, the Tech Accessories page was checked for the shared title reveal
 
 ### Pre-commit UI checks
 
+- **Admin save buttons.** Delay a test response and check that the spinner replaces the icon beside the unchanged button label, the button size stays fixed, and repeat clicks are blocked. Check both success and failure in Persian and English.
+
 - **Admin notifications.** Check that a successful action produces a single localized toast that remains visible across redirects within the panel. Verify the four-second countdown, reduced motion and dismissal. Check that failed actions show a single error toast above open dialogs, preserve drafts and leave field-level errors visible. Cancelling must not trigger a toast. Use test data for mutations.
 
 - **Searchable filters.** Select a category, product or author with the keyboard. Clear it using × and check that focus returns to the trigger, the page resets and the other filters, search term and page size remain unchanged. Check that empty filters and the required product category have no clear button.
