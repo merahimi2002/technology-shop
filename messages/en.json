@@ -134,6 +134,23 @@
     "description": "We couldn’t load the page. Please try again.",
     "retry": "Try again"
   },
+  "homeCategories": {
+    "positionHint": "Enter a position before pressing +. Leave it blank to add the category at the end.",
+    "title": "Homepage categories",
+    "hint": "Automatic mode shows all categories by name. Choose manual mode to select and order up to 12 categories.",
+    "mode": "Display mode",
+    "auto": "Automatic by name",
+    "add": "Add a homepage category",
+    "saved": "Homepage categories saved.",
+    "error": "Could not save categories. Try again.",
+    "invalid": "The category list changed. Refresh the page.",
+    "searchRecommendations": "Search categories",
+    "previousRecommendation": "Previous category",
+    "nextRecommendation": "Next category",
+    "noRecommendations": "No categories found",
+    "remove": "Remove {name} from the homepage",
+    "choose": "Add {name} to the homepage"
+  },
   "homeProducts": {
     "position": "Order",
     "positionFor": "Homepage position for {name}",

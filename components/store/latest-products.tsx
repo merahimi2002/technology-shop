@@ -9,13 +9,13 @@ import {
   catalogProductCardSelect,
 } from './catalog-product-card';
 import { HomeProductCarousel } from './home-product-carousel';
-import { HOME_PRODUCT_LIMIT, orderedProducts } from '@/lib/home-products';
+import { HOME_SELECTION_LIMIT, orderedItems } from '@/lib/home-products';
 import { ProductCardSkeleton } from './product-card-skeleton';
 import productEntry from './product-entry.module.css';
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
 
-const latestProductCount = HOME_PRODUCT_LIMIT;
+const latestProductCount = HOME_SELECTION_LIMIT;
 const trackClass =
   'grid grid-flow-col auto-cols-[88%] gap-4 overflow-x-auto overscroll-x-contain snap-x snap-mandatory [scrollbar-width:none] pt-2 pb-5 select-none data-[dragging]:snap-none pointer-fine:cursor-grab pointer-fine:data-[dragging]:[&_a]:cursor-grabbing sm:auto-cols-[calc((100%_-_1rem)/2)] md:auto-cols-[calc((100%_-_2rem)/3)] lg:auto-cols-[calc((100%_-_3rem)/4)]';
 
@@ -61,7 +61,7 @@ async function LatestProductList({ locale }: { locale: 'fa' | 'en' }) {
           where: { status: 'ACTIVE', id: { in: ids } },
           select,
         });
-        if (chosen.length) return orderedProducts(chosen, ids);
+        if (chosen.length) return orderedItems(chosen, ids);
       }
       return db.product.findMany({
         where: { status: 'ACTIVE' },

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { saveHomeProducts } from '@/app/[locale]/admin/home-products/actions';
-import { orderedProducts, HOME_PRODUCT_LIMIT } from '@/lib/home-products';
+import { orderedItems, HOME_SELECTION_LIMIT } from '@/lib/home-products';
 const { getCurrentUser, count, upsert, revalidatePath } = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   count: vi.fn(),
@@ -28,7 +28,7 @@ it('rejects invalid IDs, duplicates, inactive products and oversized lists', asy
     [''],
     ['a', 'a'],
     ['inactive'],
-    Array.from({ length: HOME_PRODUCT_LIMIT + 1 }, (_, i) => String(i)),
+    Array.from({ length: HOME_SELECTION_LIMIT + 1 }, (_, i) => String(i)),
   ])
     expect(await saveHomeProducts(ids)).toBe('invalid');
   expect(upsert).not.toHaveBeenCalled();
@@ -52,7 +52,7 @@ it.each(['ADMIN', 'OWNER'])(
 );
 it('retains the chosen order when a product disappears', () => {
   expect(
-    orderedProducts([{ id: 'a' }, { id: 'b' }], ['b', 'deleted', 'a']),
+    orderedItems([{ id: 'a' }, { id: 'b' }], ['b', 'deleted', 'a']),
   ).toEqual([{ id: 'b' }, { id: 'a' }]);
 });
 it('reports a write failure without revalidating', async () => {

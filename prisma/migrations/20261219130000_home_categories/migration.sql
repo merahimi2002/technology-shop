@@ -1,0 +1,1 @@
+ALTER TABLE "SiteSettings" ADD COLUMN "homeCategoryIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

@@ -1,7 +1,7 @@
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
 import { HomeProductsEditor } from '@/components/admin/home-products-editor';
-import { orderedProducts } from '@/lib/home-products';
+import { orderedItems } from '@/lib/home-products';
 
 export default async function Page({
   params,
@@ -29,7 +29,7 @@ export default async function Page({
       },
     }),
   ]);
-  const ids = orderedProducts(products, settings?.homeProductIds ?? []).map(
+  const ids = orderedItems(products, settings?.homeProductIds ?? []).map(
     (p) => p.id,
   );
   return <HomeProductsEditor products={products} initial={ids} />;

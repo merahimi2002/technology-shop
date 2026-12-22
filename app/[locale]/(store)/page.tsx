@@ -5,14 +5,14 @@ import {
   StorefrontCategories,
   StorefrontCategorySection,
 } from '@/components/store/storefront-categories';
-import { getStoreCategories } from '@/lib/store-navigation';
+import { getHomeCategories } from '@/lib/store-navigation';
 import '@/styles/hero.css';
 
 async function HomeCategories({
   params,
 }: Pick<PageProps<'/[locale]'>, 'params'>) {
   const { locale } = await params;
-  return <StorefrontCategories categories={await getStoreCategories(locale)} />;
+  return <StorefrontCategories categories={await getHomeCategories(locale)} />;
 }
 
 export default function Home({ params }: PageProps<'/[locale]'>) {

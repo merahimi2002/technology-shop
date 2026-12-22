@@ -294,6 +294,7 @@ model OrderItem {
 
 model SiteSettings {
  homeProductIds String[] @default([])
+ homeCategoryIds String[] @default([])
  id String @id @default("site")
  theme String @default("light")
  themes String[] @default(["night", "lemonade", "halloween", "bumblebee"])

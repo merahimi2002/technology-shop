@@ -15,31 +15,39 @@ import {
   X,
 } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { HOME_PRODUCT_LIMIT } from '@/lib/home-products';
+import { HOME_SELECTION_LIMIT } from '@/lib/home-products';
 import { MAX_PRODUCT_RECOMMENDATIONS } from '@/lib/admin/product-input';
 
 export type RecommendationOption = {
   id: string;
   nameFa: string;
   nameEn: string;
-  images: { path: string }[];
+  images?: { path: string }[];
+  image?: string | null;
 };
 
 export function ProductRecommendationsEditor({
+  categories = false,
   home = false,
   products,
   selected,
   onChange,
 }: {
+  categories?: boolean;
   home?: boolean;
   products: RecommendationOption[];
   selected: string[] | null;
   onChange: (selected: string[] | null) => void;
 }) {
   const t = useTranslations('adminProducts');
+  const c = useTranslations('homeCategories');
   const h = useTranslations('homeProducts');
-  const limit = home ? HOME_PRODUCT_LIMIT : MAX_PRODUCT_RECOMMENDATIONS;
-  const addLabel = home ? h('add') : t('addRecommendation');
+  const limit = home ? HOME_SELECTION_LIMIT : MAX_PRODUCT_RECOMMENDATIONS;
+  const addLabel = categories
+    ? c('add')
+    : home
+      ? h('add')
+      : t('addRecommendation');
   const locale = useLocale();
   const name = (product: RecommendationOption) =>
     locale === 'fa' ? product.nameFa : product.nameEn;
@@ -52,6 +60,7 @@ export function ProductRecommendationsEditor({
       onChange(selected.filter((item) => item !== id));
       return;
     }
+    if (selected.length >= limit) return;
     const raw = positions[id]?.trim();
     const position = raw ? Number(raw) : selected.length + 1;
     if (
@@ -151,7 +160,11 @@ export function ProductRecommendationsEditor({
                   <span className="size-10">
                     <ImagePreview
                       size={40}
-                      image={productImageUrl(product?.images[0]?.path)}
+                      image={
+                        categories
+                          ? product?.image
+                          : productImageUrl(product?.images?.[0]?.path)
+                      }
                     />
                   </span>
                   <bdi className="min-w-24 flex-1 text-sm wrap-anywhere">
@@ -179,7 +192,11 @@ export function ProductRecommendationsEditor({
                     <button
                       type="button"
                       className="btn btn-square btn-soft btn-error btn-sm"
-                      aria-label={t('removeRecommendation', { name: label })}
+                      aria-label={
+                        categories
+                          ? c('remove', { name: label })
+                          : t('removeRecommendation', { name: label })
+                      }
                       onClick={() =>
                         onChange(selected.filter((item) => item !== id))
                       }
@@ -208,8 +225,16 @@ export function ProductRecommendationsEditor({
               <Search size={16} aria-hidden />
               <input
                 type="search"
-                aria-label={t('searchRecommendations')}
-                placeholder={t('searchRecommendations')}
+                aria-label={
+                  categories
+                    ? c('searchRecommendations')
+                    : t('searchRecommendations')
+                }
+                placeholder={
+                  categories
+                    ? c('searchRecommendations')
+                    : t('searchRecommendations')
+                }
                 value={query}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') e.preventDefault();
@@ -223,7 +248,11 @@ export function ProductRecommendationsEditor({
             <button
               type="button"
               className="btn btn-circle btn-sm btn-soft btn-secondary"
-              aria-label={t('previousRecommendation')}
+              aria-label={
+                categories
+                  ? c('previousRecommendation')
+                  : t('previousRecommendation')
+              }
               disabled={edges.start}
               onClick={() => scroll(-1)}
             >
@@ -232,7 +261,9 @@ export function ProductRecommendationsEditor({
             <button
               type="button"
               className="btn btn-circle btn-sm btn-soft btn-secondary"
-              aria-label={t('nextRecommendation')}
+              aria-label={
+                categories ? c('nextRecommendation') : t('nextRecommendation')
+              }
               disabled={edges.end}
               onClick={() => scroll(1)}
             >
@@ -241,7 +272,7 @@ export function ProductRecommendationsEditor({
           </div>
           {home && (
             <p className="mt-2 text-xs leading-6 text-base-content/70">
-              {h('positionHint')}
+              {categories ? c('positionHint') : h('positionHint')}
             </p>
           )}
           <div
@@ -295,12 +326,18 @@ export function ProductRecommendationsEditor({
                     ))}
                   <button
                     type="button"
-                    aria-label={t(
-                      picked
-                        ? 'removeRecommendation'
-                        : 'addNamedRecommendation',
-                      { name: name(product) },
-                    )}
+                    aria-label={
+                      categories
+                        ? c(picked ? 'remove' : 'choose', {
+                            name: name(product),
+                          })
+                        : t(
+                            picked
+                              ? 'removeRecommendation'
+                              : 'addNamedRecommendation',
+                            { name: name(product) },
+                          )
+                    }
                     aria-pressed={picked}
                     disabled={!picked && selected.length >= limit}
                     onClick={() => toggle(product.id)}
@@ -310,7 +347,11 @@ export function ProductRecommendationsEditor({
                       <ImagePreview
                         size={160}
                         loading="lazy"
-                        image={productImageUrl(product.images[0]?.path)}
+                        image={
+                          categories
+                            ? product.image
+                            : productImageUrl(product.images?.[0]?.path)
+                        }
                       />
                     </span>
                     <span className="absolute end-3 top-3 grid size-7 place-items-center rounded-full bg-base-100 text-secondary shadow-sm group-aria-pressed:bg-secondary group-aria-pressed:text-secondary-content">
@@ -325,7 +366,7 @@ export function ProductRecommendationsEditor({
             })}
             {!options.length && (
               <p className="py-4 text-sm text-base-content/65">
-                {t('noRecommendations')}
+                {categories ? c('noRecommendations') : t('noRecommendations')}
               </p>
             )}
           </div>

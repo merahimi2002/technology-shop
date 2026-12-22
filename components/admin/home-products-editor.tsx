@@ -3,6 +3,7 @@ import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
+import { saveHomeCategories } from '@/app/[locale]/admin/home-categories/actions';
 import { saveHomeProducts } from '@/app/[locale]/admin/home-products/actions';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import {
@@ -33,13 +34,15 @@ export function HomeProductsSkeleton() {
 }
 
 export function HomeProductsEditor({
+  categories = false,
   products,
   initial,
 }: {
+  categories?: boolean;
   products: RecommendationOption[];
   initial: string[];
 }) {
-  const t = useTranslations('homeProducts');
+  const t = useTranslations(categories ? 'homeCategories' : 'homeProducts');
   const labels = useTranslations('adminProducts');
   const [ids, setIds] = useState(initial);
   const [manual, setManual] = useState(initial.length > 0);
@@ -76,6 +79,7 @@ export function HomeProductsEditor({
         {manual && (
           <ProductRecommendationsEditor
             home
+            categories={categories}
             products={products}
             selected={ids}
             onChange={(next) => setIds(next ?? [])}
@@ -87,12 +91,14 @@ export function HomeProductsEditor({
             pendingLabel={labels('saving')}
             type="button"
             className="btn btn-primary"
-
             disabled={manual && ids.length === 0}
             onClick={() =>
               start(async () => {
                 try {
-                  const outcome = await saveHomeProducts(manual ? ids : []);
+                  const save = categories
+                    ? saveHomeCategories
+                    : saveHomeProducts;
+                  const outcome = await save(manual ? ids : []);
                   if (outcome === 'saved') {
                     toast.success(t('saved'));
                   } else {

@@ -9,6 +9,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   GalleryHorizontal,
+  LayoutGrid,
   Boxes,
   ShoppingBag,
   ListChecks,
@@ -44,6 +45,7 @@ type SidebarSection = {
     | 'admin.sidebarReviews'
     | 'productDetails.questions'
     | 'homeProducts.title'
+    | 'homeCategories.title'
     | 'adminProducts.heading'
     | 'adminProducts.categories'
     | 'siteSettings.title'
@@ -63,6 +65,11 @@ const sections: readonly SidebarSection[] = [
         path: '/categories',
         labelKey: 'adminProducts.categories',
         Icon: FolderTree,
+      },
+      {
+        path: '/home-categories',
+        labelKey: 'homeCategories.title',
+        Icon: LayoutGrid,
       },
       {
         path: '/products',

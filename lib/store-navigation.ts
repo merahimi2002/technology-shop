@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { cache } from 'react';
 import { connection } from 'next/server';
 import type { Category } from '@/generated/prisma/client';
+import { homepageCategories } from '@/lib/home-products';
 import { getDb } from '@/lib/db';
 
 export function categoryImageUrl(id: string, imagePath: string | null) {
@@ -41,3 +42,17 @@ export const getStoreCategories = cache(async (locale: string) => {
     image: categoryImageUrl(id, imagePath),
   }));
 });
+
+export async function getHomeCategories(locale: string) {
+  const categories = await getStoreCategories(locale);
+  if (!categories?.length) return categories;
+  try {
+    const settings = await getDb().siteSettings.findUnique({
+      where: { id: 'site' },
+      select: { homeCategoryIds: true },
+    });
+    return homepageCategories(categories, settings?.homeCategoryIds ?? []);
+  } catch {
+    return categories;
+  }
+}
