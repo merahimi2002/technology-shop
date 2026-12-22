@@ -32,6 +32,8 @@ Admins and owners manage independent image slides at `/[locale]/admin/slider-pro
 
 Admins and owners select up to 12 categories at `/[locale]/admin/home-categories`. The homepage carousel reads ordered `SiteSettings.homeCategoryIds` and skips deleted entries. An empty selection or no remaining matches restores all categories sorted by localized name. The navigation menu always uses the complete list.
 
+Admins and owners can order up to 12 active products at `/[locale]/admin/best-sellers`. The selection uses `SiteSettings.bestSellerIds` independently of the latest products. An empty or entirely inactive selection ranks active products by total units across variants in paid, processing, shipped and delivered orders. Ties use product ID. Without qualifying sales, up to five in-stock homepage picks appear without ranks, falling back to recent in-stock products.
+
 Admins and owners manage the homepage carousel at `/[locale]/admin/home-products`. The server validates up to 12 unique active product IDs and stores their order in `SiteSettings.homeProductIds`. A blank position appends the product. A one-based position inserts it before the product at that position, shifting later products down. The homepage skips deleted and inactive products. Automatic mode stores an empty array. When no selected products remain active, the homepage displays the 12 newest active products. This selection is independent of product detail recommendations.
 
 Recommendations default to up to four active, in-stock products from the same category. Manual recommendations are saved in order, can include products from other categories, and display only products with an accessible storefront page. An empty manual list hides the section. The editor loads the first image path for each candidate and searches both localized names on the client.
@@ -95,7 +97,7 @@ Profile photos are optional during registration. An authenticated PATCH to the a
 
 ### Connection and generated code
 
-`lib/db.ts` is the server-only boundary and shared Prisma entry point. `getDb()` lazily creates a client with the pg adapter; in development it uses a global to avoid creating pools during hot reload. The pool currently allows at most three connections, with a 10-second connection timeout and 30-second idle timeout. Static page generation does not open a database connection. The schema and CLI configuration are in `prisma/schema.prisma` and `prisma.config.ts`; generated client code in `generated/prisma` is excluded from Git.
+`lib/db.ts` is the server-only boundary and shared Prisma entry point. `getDb()` lazily creates a client with the pg adapter; one external pg pool is shared per JavaScript runtime across client regeneration and hot reloads. Replaced clients disconnect without ending the shared pool. The pool allows at most two connections, with a 10-second connection timeout and 5-second idle timeout. Separate workers and deployments each consume their own share of the database session limit. Static page generation does not open a database connection. The schema and CLI configuration are in `prisma/schema.prisma` and `prisma.config.ts`; generated client code in `generated/prisma` is excluded from Git.
 
 Prisma does not own any Supabase-managed tables, and Supabase Auth has not replaced NextAuth. Check commands and connection status are in [Development: database connection](DEVELOPMENT.md#database-connection).
 

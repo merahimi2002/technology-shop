@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ChevronsLeft,
   ChevronsRight,
+  Trophy,
   GalleryHorizontal,
   GalleryVerticalEnd,
   LayoutGrid,
@@ -46,6 +47,7 @@ type SidebarSection = {
     | 'admin.sidebarReviews'
     | 'productDetails.questions'
     | 'sliderProducts.title'
+    | 'bestSellers.title'
     | 'homeProducts.title'
     | 'homeCategories.title'
     | 'adminProducts.heading'
@@ -82,6 +84,11 @@ const sections: readonly SidebarSection[] = [
         path: '/home-products',
         labelKey: 'homeProducts.title',
         Icon: GalleryHorizontal,
+      },
+      {
+        path: '/best-sellers',
+        labelKey: 'bestSellers.title',
+        Icon: Trophy,
       },
       {
         path: '/slider-products',

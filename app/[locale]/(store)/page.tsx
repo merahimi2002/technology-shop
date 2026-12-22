@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { BestSellers } from '@/components/store/best-sellers';
 import { LatestProducts } from '@/components/store/latest-products';
 import { ProductHero } from '@/components/store/product-hero';
 import {
@@ -55,6 +56,9 @@ export default function Home({ params }: PageProps<'/[locale]'>) {
       </StorefrontCategorySection>
       <Suspense fallback={null}>
         <LatestProducts params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BestSellers params={params} />
       </Suspense>
     </main>
   );

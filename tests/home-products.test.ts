@@ -1,5 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { saveHomeProducts } from '@/app/[locale]/admin/home-products/actions';
+import {
+  saveHomeProducts,
+  saveBestSellers,
+} from '@/app/[locale]/admin/home-products/actions';
 import { orderedItems, HOME_SELECTION_LIMIT } from '@/lib/home-products';
 const { getCurrentUser, count, upsert, revalidatePath } = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -59,4 +62,28 @@ it('reports a write failure without revalidating', async () => {
   upsert.mockRejectedValue(new Error());
   expect(await saveHomeProducts([])).toBe('error');
   expect(revalidatePath).not.toHaveBeenCalled();
+});
+
+it('keeps the best seller order separate from latest products and restores automatic mode', async () => {
+  count.mockResolvedValue(2);
+  expect(await saveBestSellers(['b', 'a'])).toBe('saved');
+  expect(upsert.mock.calls[0][0].update).toEqual({ bestSellerIds: ['b', 'a'] });
+  expect(revalidatePath).toHaveBeenCalledWith(
+    '/[locale]/admin/best-sellers',
+    'page',
+  );
+  expect(revalidatePath).toHaveBeenCalledWith('/[locale]/(store)', 'page');
+  expect(await saveBestSellers([])).toBe('saved');
+  expect(upsert.mock.calls[1][0].update).toEqual({ bestSellerIds: [] });
+});
+it('rejects invalid best sellers and unauthorized users', async () => {
+  count.mockResolvedValue(0);
+  expect(await saveBestSellers(['inactive'])).toBe('invalid');
+  expect(await saveBestSellers(['a', 'a'])).toBe('invalid');
+  expect(
+    await saveBestSellers(Array.from({ length: 13 }, (_, i) => String(i))),
+  ).toBe('invalid');
+  getCurrentUser.mockResolvedValue({ role: 'CUSTOMER' });
+  expect(await saveBestSellers([])).toBe('error');
+  expect(upsert).not.toHaveBeenCalled();
 });

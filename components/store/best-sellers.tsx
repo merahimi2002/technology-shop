@@ -1,0 +1,228 @@
+import { Suspense } from 'react';
+import { connection } from 'next/server';
+import Link from 'next/link';
+import { ArrowLeft, Trophy } from 'lucide-react';
+import { createTranslator } from 'next-intl';
+import fa from '@/messages/fa.json';
+import en from '@/messages/en.json';
+import { Subtitle } from '@/components/subtitle';
+import { Title } from '@/components/title';
+import { ImagePreview } from '@/components/ui/image-preview';
+import { getBestSellers } from '@/lib/best-sellers';
+import { cn } from '@/lib/utils';
+import { getCatalogProductCardProps } from './catalog-product-card';
+import { ProductCardSkeleton } from './product-card-skeleton';
+import { StorefrontLoading, StorefrontReady } from './storefront-loading';
+import { StorefrontRetry } from './storefront-retry';
+import entry from './product-entry.module.css';
+
+const grid = 'grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3';
+const featured = 'sm:row-span-2';
+function Skeleton({ label, count = 5 }: { label: string; count?: number }) {
+  return (
+    <div
+      role="status"
+      className={cn(grid, 'motion-reduce:[&_.skeleton]:animate-none')}
+    >
+      <span className="sr-only">{label}</span>
+      <div className={featured}>
+        <ProductCardSkeleton />
+      </div>
+      {Array.from({ length: count - 1 }, (_, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-4 rounded-box bg-base-100 p-4"
+        >
+          <div className="skeleton size-24 shrink-0 rounded-box" />
+          <div className="flex-1 space-y-3">
+            <div className="skeleton h-3 w-1/2" />
+            <div className="skeleton h-5" />
+            <div className="skeleton h-4 w-2/3" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function List({ locale }: { locale: 'fa' | 'en' }) {
+  await connection();
+  const t = createTranslator({
+    messages: locale === 'fa' ? fa : en,
+    locale,
+    namespace: 'bestSellers',
+  });
+  const result = await getBestSellers().catch(() => null);
+  if (!result?.products.length)
+    return (
+      <StorefrontReady>
+        {result ? (
+          <p>{t('empty')}</p>
+        ) : (
+          <StorefrontRetry message={t('unavailable')} />
+        )}
+      </StorefrontReady>
+    );
+  const { products, ranked } = result;
+  const digits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
+  return (
+    <StorefrontReady
+      preview={<Skeleton label={t('loading')} count={products.length} />}
+    >
+      <ol
+        className={cn(
+          grid,
+          products.length === 1 && 'sm:grid-cols-1 xl:grid-cols-1',
+        )}
+        aria-labelledby="best-sellers-title"
+      >
+        {products.map((product, index) => {
+          const lead = index === 0 && products.length > 1;
+          const card = getCatalogProductCardProps({
+            product,
+            locale,
+            category:
+              locale === 'fa'
+                ? product.category.nameFa
+                : product.category.nameEn,
+            categorySlug: product.category.slug,
+          });
+          const clickable = !card.soldOutLabel || card.allowSoldOutLink;
+          return (
+            <li
+              key={product.id}
+              className={cn(
+                'group relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-3xl border border-base-content/10 bg-base-100 p-4 shadow-sm motion-safe:transition-colors hover:border-primary/40',
+                lead && featured,
+                lead &&
+                  'flex-col items-stretch bg-linear-to-br from-primary/10 via-base-100 to-secondary/10 p-5',
+                entry.enter,
+              )}
+              style={{ transitionDelay: Math.min(index, 5) * 55 + 'ms' }}
+            >
+              <div
+                className={cn(
+                  'relative grid aspect-square w-[34%] max-w-36 shrink-0 place-items-center rounded-2xl bg-radial from-primary/15 to-transparent',
+                  lead && 'aspect-auto min-h-52 w-full max-w-none flex-1',
+                )}
+              >
+                {ranked && (
+                  <span
+                    className="absolute start-0 top-0 text-3xl font-black tabular-nums text-primary"
+                    aria-label={t('rank', { rank: index + 1 })}
+                  >
+                    {digits.format(index + 1)}
+                  </span>
+                )}
+                <div
+                  className={cn(
+                    'absolute inset-1 drop-shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105 [&>span]:bg-transparent',
+                    ranked && 'top-8',
+                    lead && 'inset-x-5',
+                  )}
+                >
+                  <ImagePreview image={card.image} size={lead ? 420 : 200} />
+                </div>
+              </div>
+              <div className="min-w-0 w-full space-y-2 text-start">
+                <p className="text-xs font-medium text-secondary">
+                  {card.category}
+                </p>
+                <h3
+                  className={cn(
+                    'line-clamp-2 text-sm leading-6 font-bold wrap-anywhere',
+                    lead && 'text-lg',
+                  )}
+                >
+                  {clickable ? (
+                    <Link
+                      href={card.href}
+                      className="after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                    >
+                      {card.name}
+                    </Link>
+                  ) : (
+                    card.name
+                  )}
+                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  {card.soldOutLabel ? (
+                    <span className="badge badge-neutral badge-soft">
+                      {card.soldOutLabel}
+                    </span>
+                  ) : (
+                    <>
+                      {card.discount && (
+                        <span className="badge badge-secondary badge-sm">
+                          {card.discount}
+                        </span>
+                      )}
+                      {card.originalPrice && (
+                        <del className="text-xs text-base-content/55">
+                          {card.originalPrice}
+                        </del>
+                      )}
+                      <span className="inline-flex items-baseline gap-1 text-primary">
+                        <bdi className="text-lg font-extrabold tabular-nums">
+                          {card.price}
+                        </bdi>
+                        <span className="text-xs">{card.currency}</span>
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </StorefrontReady>
+  );
+}
+
+export async function BestSellers({
+  params,
+}: Pick<PageProps<'/[locale]'>, 'params'>) {
+  const locale = (await params).locale === 'fa' ? 'fa' : 'en';
+  const t = createTranslator({ messages: locale === 'fa' ? fa : en, locale });
+  return (
+    <section
+      id="best-sellers"
+      aria-describedby="best-sellers-subtitle"
+      aria-labelledby="best-sellers-title"
+      className="mx-auto max-w-[90rem] scroll-mt-48 px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16 lg:pb-24"
+    >
+      <div className="rounded-[2rem] border border-primary/15 bg-linear-to-br from-primary/10 via-base-200/50 to-secondary/10 p-3 sm:p-6 lg:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <header>
+            <Subtitle
+              id="best-sellers-subtitle"
+              icon={<Trophy />}
+              delay={0.52}
+              className="mb-4 text-xs sm:mb-[27px] sm:text-sm"
+            >
+              {t('bestSellers.storeSubtitle')}
+            </Subtitle>
+            <Title id="best-sellers-title" delay={0.58}>
+              {t('bestSellers.title')}
+            </Title>
+          </header>
+          <Link
+            href={'/' + locale + '/products'}
+            className="btn btn-ghost btn-sm text-primary"
+          >
+            {t('navigation.allProducts')}
+            <ArrowLeft size={16} aria-hidden className="ltr:rotate-180" />
+          </Link>
+        </div>
+        <StorefrontLoading
+          fallback={<Skeleton label={t('bestSellers.loading')} />}
+        >
+          <Suspense fallback={null}>
+            <List locale={locale} />
+          </Suspense>
+        </StorefrontLoading>
+      </div>
+    </section>
+  );
+}

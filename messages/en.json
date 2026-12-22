@@ -182,6 +182,22 @@
     "remove": "Remove {name} from the homepage",
     "choose": "Add {name} to the homepage"
   },
+  "bestSellers": {
+    "mode": "Display mode",
+    "error": "Could not save. Try again.",
+    "invalid": "The product list changed. Refresh the page.",
+    "unavailable": "Products are temporarily unavailable.",
+    "empty": "No products have been published yet.",
+    "title": "Best sellers",
+    "subtitle": "Choose and order best sellers for the homepage",
+    "hint": "Automatic mode ranks active products by units sold in paid orders. Until the first sale, the store shows unranked picks. Switch to manual mode to arrange up to 12 products.",
+    "auto": "Automatic by sales",
+    "add": "Add to best sellers",
+    "saved": "Best sellers saved.",
+    "loading": "Loading best sellers…",
+    "rank": "Rank {rank, number}",
+    "storeSubtitle": "Tech Shop highlights"
+  },
   "homeProducts": {
     "position": "Order",
     "positionFor": "Homepage position for {name}",

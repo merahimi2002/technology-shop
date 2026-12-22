@@ -1,16 +1,16 @@
 import 'server-only';
 
+import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
 
 const globalForPrisma = globalThis as unknown as {
+  shopPgAdapter?: PrismaPg;
   prisma?: PrismaClient;
   prismaConstructor?: typeof PrismaClient;
 };
-let client: PrismaClient | undefined;
 
 export function getDb(): PrismaClient {
-  if (client) return client;
   // Hot reload can regenerate Prisma while the old client is still cached.
   if (
     globalForPrisma.prisma &&
@@ -28,21 +28,27 @@ export function getDb(): PrismaClient {
     throw new Error('DATABASE_URL must use sslmode=verify-full.');
   }
 
-  client = new PrismaClient({
-    adapter: new PrismaPg({
+  // Keep the pool across module reloads, even when the generated client changes.
+  const adapter = (globalForPrisma.shopPgAdapter ??= new PrismaPg(
+    new Pool({
       connectionString,
-      max: 3,
+      max: 2,
       connectionTimeoutMillis: 10_000,
-      idleTimeoutMillis: 30_000,
+      idleTimeoutMillis: 5_000,
+      allowExitOnIdle: true,
     }),
+  ));
+  const client = new PrismaClient({
+    adapter,
     // Avoid including query parameters or connection details in logs.
     errorFormat: 'minimal',
     log: [],
   });
 
-  if (process.env.NODE_ENV !== 'production') {
-    globalForPrisma.prisma = client;
-    globalForPrisma.prismaConstructor = PrismaClient;
-  }
+  const previous = globalForPrisma.prisma;
+  globalForPrisma.prisma = client;
+  globalForPrisma.prismaConstructor = PrismaClient;
+  // Prisma releases its own listeners without closing the shared external pool.
+  if (previous) void previous.$disconnect().catch(() => undefined);
   return client;
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "SiteSettings" ADD COLUMN "bestSellerIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

@@ -4,7 +4,10 @@ import { toast } from 'sonner';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { saveHomeCategories } from '@/app/[locale]/admin/home-categories/actions';
-import { saveHomeProducts } from '@/app/[locale]/admin/home-products/actions';
+import {
+  saveHomeProducts,
+  saveBestSellers,
+} from '@/app/[locale]/admin/home-products/actions';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import {
   ProductRecommendationsEditor,
@@ -35,14 +38,22 @@ export function HomeProductsSkeleton() {
 
 export function HomeProductsEditor({
   categories = false,
+  bestSellers = false,
   products,
   initial,
 }: {
   categories?: boolean;
+  bestSellers?: boolean;
   products: RecommendationOption[];
   initial: string[];
 }) {
-  const t = useTranslations(categories ? 'homeCategories' : 'homeProducts');
+  const t = useTranslations(
+    bestSellers
+      ? 'bestSellers'
+      : categories
+        ? 'homeCategories'
+        : 'homeProducts',
+  );
   const labels = useTranslations('adminProducts');
   const [ids, setIds] = useState(initial);
   const [manual, setManual] = useState(initial.length > 0);
@@ -79,6 +90,7 @@ export function HomeProductsEditor({
         {manual && (
           <ProductRecommendationsEditor
             home
+            homeAddLabel={bestSellers ? t('add') : undefined}
             categories={categories}
             products={products}
             selected={ids}
@@ -95,9 +107,11 @@ export function HomeProductsEditor({
             onClick={() =>
               start(async () => {
                 try {
-                  const save = categories
-                    ? saveHomeCategories
-                    : saveHomeProducts;
+                  const save = bestSellers
+                    ? saveBestSellers
+                    : categories
+                      ? saveHomeCategories
+                      : saveHomeProducts;
                   const outcome = await save(manual ? ids : []);
                   if (outcome === 'saved') {
                     toast.success(t('saved'));

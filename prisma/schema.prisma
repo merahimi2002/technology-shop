@@ -293,6 +293,7 @@ model OrderItem {
 }
 
 model SiteSettings {
+ bestSellerIds String[] @default([])
  homeProductIds String[] @default([])
  sliderCategoryIds String[] @default([])
  homeCategoryIds String[] @default([])

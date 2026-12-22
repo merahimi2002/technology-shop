@@ -29,12 +29,14 @@ export type RecommendationOption = {
 export function ProductRecommendationsEditor({
   categories = false,
   home = false,
+  homeAddLabel,
   products,
   selected,
   onChange,
 }: {
   categories?: boolean;
   home?: boolean;
+  homeAddLabel?: string;
   products: RecommendationOption[];
   selected: string[] | null;
   onChange: (selected: string[] | null) => void;
@@ -46,7 +48,7 @@ export function ProductRecommendationsEditor({
   const addLabel = categories
     ? c('add')
     : home
-      ? h('add')
+      ? (homeAddLabel ?? h('add'))
       : t('addRecommendation');
   const locale = useLocale();
   const name = (product: RecommendationOption) =>
