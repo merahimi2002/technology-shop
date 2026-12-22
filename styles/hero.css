@@ -108,6 +108,7 @@
   top: -38%;
   clip-path: inset(0 36% 0 0);
 }
+.hero-product-slide .hero-product-crop img,
 .hero-product-mouse .hero-product-crop img,
 .hero-product-keyboard .hero-product-crop img {
   width: 100%;
@@ -117,6 +118,9 @@
   object-fit: contain;
   clip-path: none;
   transform: none;
+}
+.hero-product-slide .hero-product-crop img {
+  object-position: center bottom;
 }
 .hero-product-mouse .hero-product-crop {
   inset: -12px 0;

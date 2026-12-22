@@ -294,9 +294,26 @@ model OrderItem {
 
 model SiteSettings {
  homeProductIds String[] @default([])
+ sliderCategoryIds String[] @default([])
  homeCategoryIds String[] @default([])
  id String @id @default("site")
  theme String @default("light")
  themes String[] @default(["night", "lemonade", "halloween", "bumblebee"])
  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model HomeSlide {
+  id String @id @default(cuid())
+  position Int
+  imagePath String
+  titleFa String
+  titleEn String
+  subtitleFa String
+  subtitleEn String
+  descriptionFa String
+  descriptionEn String
+  buttonFa String
+  buttonEn String
+  href String
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }

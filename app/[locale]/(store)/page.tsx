@@ -5,8 +5,23 @@ import {
   StorefrontCategories,
   StorefrontCategorySection,
 } from '@/components/store/storefront-categories';
+import { listSlides } from '@/lib/home-slides';
+import { localizedSlide } from '@/lib/home-slide';
 import { getHomeCategories } from '@/lib/store-navigation';
 import '@/styles/hero.css';
+
+async function Slider({ params }: Pick<PageProps<'/[locale]'>, 'params'>) {
+  const { locale } = await params;
+  const slides = (await listSlides().catch(() => [])).map((slide) =>
+    localizedSlide(slide, locale),
+  );
+  return (
+    <ProductHero
+      key={slides.map((item) => item.image).join(',')}
+      slides={slides}
+    />
+  );
+}
 
 async function HomeCategories({
   params,
@@ -23,7 +38,16 @@ export default function Home({ params }: PageProps<'/[locale]'>) {
       tabIndex={-1}
       className="min-h-[70vh] flex-1 outline-none"
     >
-      <ProductHero />
+      <Suspense
+        fallback={
+          <div
+            aria-hidden
+            className="skeleton min-h-[640px] rounded-b-[40px] motion-reduce:animate-none"
+          />
+        }
+      >
+        <Slider params={params} />
+      </Suspense>
       <StorefrontCategorySection>
         <Suspense fallback={<StorefrontCategories />}>
           <HomeCategories params={params} />

@@ -8,6 +8,7 @@ import {
   type PointerEvent,
   type KeyboardEvent,
 } from 'react';
+import type { localizedSlide } from '@/lib/home-slide';
 import Image from 'next/image';
 import { ArrowLeft, Store } from 'lucide-react';
 import { ModalCloseButton } from '@/components/modal-close-button';
@@ -58,12 +59,33 @@ function useProducts() {
   ];
 }
 
-export function ProductHero() {
+export function ProductHero({
+  slides = [],
+}: {
+  slides?: ReturnType<typeof localizedSlide>[];
+}) {
   const t = useTranslations();
-  const products = useProducts();
+  const defaults = useProducts();
+  const products = slides.length
+    ? slides.map((slide, index) => {
+        const label =
+          slide.title ||
+          slide.subtitle ||
+          t('sliderProducts.slide', { index: index + 1 });
+        return { ...slide, name: label, label, alt: label };
+      })
+    : defaults;
   const [selected, setSelected] = useState(0);
   const [outgoing, setOutgoing] = useState<number | null>(null);
   const product = products[selected];
+  const imageOnly =
+    'href' in product &&
+    !(
+      product.title ||
+      product.subtitle ||
+      product.description ||
+      product.button
+    );
   const root = useRef<HTMLElement>(null);
   const details = useRef<HTMLDialogElement>(null);
   const contactShadow = useRef<HTMLDivElement>(null);
@@ -232,7 +254,7 @@ export function ProductHero() {
     const ring = root.current?.querySelector(
       '.hero-dot[aria-pressed="true"] .hero-progress-value',
     );
-    if (!ring) return;
+    if (!ring || products.length === 1) return;
     const timer = gsap.fromTo(
       ring,
       { strokeDashoffset: 100 },
@@ -309,29 +331,32 @@ export function ProductHero() {
           0,
         );
         const incomingText = `.hero-copy[data-copy="${selected}"] > :not([data-animated-title])`;
-        gsap.set(
-          `.hero-copy[data-copy="${selected}"] > [data-animated-title]`,
-          {
-            x: 0,
-            y: 0,
-            autoAlpha: 1,
-          },
-        );
+        if (products[selected].title)
+          gsap.set(
+            `.hero-copy[data-copy="${selected}"] > [data-animated-title]`,
+            {
+              x: 0,
+              y: 0,
+              autoAlpha: 1,
+            },
+          );
         const textX = Math.min(Math.abs(travelX) * 0.32, 60) * direction;
         const textY = Math.min(travelY * 0.18, 42);
-        gsap.set(incomingText, { x: textX, y: -textY, autoAlpha: 0 });
-        swap.to(
-          incomingText,
-          {
-            x: 0,
-            y: 0,
-            autoAlpha: 1,
-            duration: 0.75,
-            stagger: 0.06,
-            ease: 'power3.out',
-          },
-          outgoing === null ? 0.12 : 0.52,
-        );
+        if (root.current?.querySelector(incomingText)) {
+          gsap.set(incomingText, { x: textX, y: -textY, autoAlpha: 0 });
+          swap.to(
+            incomingText,
+            {
+              x: 0,
+              y: 0,
+              autoAlpha: 1,
+              duration: 0.75,
+              stagger: 0.06,
+              ease: 'power3.out',
+            },
+            outgoing === null ? 0.12 : 0.52,
+          );
+        }
         if (outgoing !== null) {
           swap.fromTo(
             `.hero-product[data-product="${outgoing}"]`,
@@ -345,19 +370,24 @@ export function ProductHero() {
             },
             0,
           );
-          swap.fromTo(
-            `.hero-copy[data-copy="${outgoing}"] > *`,
-            { x: 0, y: 0, autoAlpha: 1 },
-            {
-              x: textX,
-              y: textY,
-              autoAlpha: 0,
-              duration: 0.28,
-              stagger: 0.06,
-              ease: 'power2.inOut',
-            },
-            0,
-          );
+          if (
+            root.current?.querySelector(
+              `.hero-copy[data-copy="${outgoing}"] > *`,
+            )
+          )
+            swap.fromTo(
+              `.hero-copy[data-copy="${outgoing}"] > *`,
+              { x: 0, y: 0, autoAlpha: 1 },
+              {
+                x: textX,
+                y: textY,
+                autoAlpha: 0,
+                duration: 0.28,
+                stagger: 0.06,
+                ease: 'power2.inOut',
+              },
+              0,
+            );
         }
       });
       return () => media.revert();
@@ -381,7 +411,8 @@ export function ProductHero() {
     <section
       ref={root}
       className="product-hero relative isolate w-full [margin:-172px_auto_54px] [padding:196px_0_0] rounded-[0_0_40px_40px] overflow-clip [@media(max-width:700px)]:w-full [@media(max-width:700px)]:-mt-[158px] [@media(max-width:700px)]:pt-45 [@media(min-width:701px)_and_(max-width:1023px)]:w-full [@media(min-width:701px)_and_(max-width:1023px)]:-mt-[158px] [@media(min-width:701px)_and_(max-width:1023px)]:pt-45"
-      aria-labelledby="hero-title"
+      aria-labelledby={product.title ? 'hero-title' : undefined}
+      aria-label={product.title ? undefined : product.label}
       aria-roledescription={t('hero.carouselLabel')}
       onMouseEnter={() => setInteracting(true)}
       onMouseLeave={() => setInteracting(false)}
@@ -396,7 +427,7 @@ export function ProductHero() {
         aria-hidden="true"
       />
       <div className="hero-paper relative grid grid-cols-[0.95fr_1.05fr] gap-x-10 items-center min-h-[610px] [padding:48px_64px_30px] rounded-[inherit] isolate overflow-hidden [@media(min-width:701px)_and_(max-width:1050px)]:px-8 [@media(min-width:701px)_and_(max-width:1050px)]:min-h-[550px] [@media(max-width:700px)]:grid-cols-1 [@media(max-width:700px)]:[padding:30px_24px_22px]">
-        <div className="hero-copy-slot grid min-w-0">
+        <div className="hero-copy-slot grid min-w-0" hidden={imageOnly}>
           {products.map((item, index) => (
             <div
               key={item.id}
@@ -406,37 +437,56 @@ export function ProductHero() {
               aria-hidden={selected !== index}
               inert={selected !== index}
             >
-              <Subtitle
-                icon={<Store />}
-                active={selected === index}
-                delay={0.52}
-                className="hero-intro mb-[27px] [@media(max-width:700px)]:mb-4 [@media(max-width:700px)]:text-xs"
-              >
-                {t('hero.categoryIntro', { category: item.category })}
-              </Subtitle>
-              <Title
-                data-animated-title
-                as="h1"
-                id={selected === index ? 'hero-title' : undefined}
-                active={selected === index}
-                delay={0.58}
-                className="max-w-[540px] text-start"
-              >
-                {item.title}
-              </Title>
-              <p className="hero-description max-w-[350px] mt-[22px] text-base leading-[2] [@media(max-width:700px)]:text-sm [@media(max-width:700px)]:mt-[14px]">
-                {item.description}
-              </p>
-              <div className="hero-actions mt-[30px] flex flex-col items-start gap-3 [@media(max-width:700px)]:mt-5">
-                <GradientButton icon={<ArrowLeft />} onClick={openDetails}>
-                  {t('hero.exploreProduct')}
-                </GradientButton>
-              </div>
+              {(!('href' in item) || item.subtitle) && (
+                <Subtitle
+                  icon={<Store />}
+                  active={selected === index}
+                  delay={0.52}
+                  className="hero-intro mb-[27px] [@media(max-width:700px)]:mb-4 [@media(max-width:700px)]:text-xs"
+                >
+                  {'href' in item
+                    ? item.subtitle
+                    : t('hero.categoryIntro', { category: item.category })}
+                </Subtitle>
+              )}
+              {item.title && (
+                <Title
+                  data-animated-title
+                  as="h1"
+                  id={selected === index ? 'hero-title' : undefined}
+                  active={selected === index}
+                  delay={0.58}
+                  className="max-w-[540px] text-start"
+                >
+                  {item.title}
+                </Title>
+              )}
+              {item.description && (
+                <p className="hero-description max-w-[350px] mt-[22px] text-base leading-[2] [@media(max-width:700px)]:text-sm [@media(max-width:700px)]:mt-[14px]">
+                  {item.description}
+                </p>
+              )}
+              {(!('href' in item) || item.button) && (
+                <div className="hero-actions mt-[30px] flex flex-col items-start gap-3 [@media(max-width:700px)]:mt-5">
+                  {'href' in item ? (
+                    <GradientButton icon={<ArrowLeft />} href={item.href}>
+                      {item.button}
+                    </GradientButton>
+                  ) : (
+                    <GradientButton icon={<ArrowLeft />} onClick={openDetails}>
+                      {t('hero.exploreProduct')}
+                    </GradientButton>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
 
-        <div className="hero-stage relative min-w-0 h-130 -mt-[35px] [@media(min-width:701px)_and_(max-width:1050px)]:h-[410px] [@media(max-width:700px)]:h-auto [@media(max-width:700px)]:aspect-[0.9] [@media(max-width:700px)]:mt-[30px] [@media(max-width:700px)]:mb-5">
+        <div
+          data-solo={imageOnly || undefined}
+          className="data-solo:col-span-full data-solo:w-full data-solo:max-w-2xl data-solo:justify-self-center hero-stage relative min-w-0 h-130 -mt-[35px] [@media(min-width:701px)_and_(max-width:1050px)]:h-[410px] [@media(max-width:700px)]:h-auto [@media(max-width:700px)]:aspect-[0.9] [@media(max-width:700px)]:mt-[30px] [@media(max-width:700px)]:mb-5"
+        >
           <div
             className="hero-podium absolute inset-0 z-[0] pointer-events-none"
             aria-hidden="true"
@@ -453,7 +503,7 @@ export function ProductHero() {
             <div
               key={item.id}
               data-product={index}
-              className={`hero-product absolute z-[1] inset-[12px_0_100px] hero-product-${item.id}`}
+              className={`hero-product absolute z-[1] inset-[12px_0_100px] hero-product-${'href' in item ? 'slide' : item.id}`}
               hidden={selected !== index && outgoing !== index}
               aria-hidden={selected !== index}
             >
@@ -471,6 +521,7 @@ export function ProductHero() {
               >
                 <Image
                   src={item.image}
+                  unoptimized={'href' in item}
                   alt={item.alt}
                   draggable={false}
                   width={1200}
@@ -484,12 +535,18 @@ export function ProductHero() {
           ))}
         </div>
 
-        <div className="hero-bottom col-start-2 flex justify-center items-center gap-4 mt-0 text-xs [&>_span]:hidden [@media(max-width:700px)]:col-start-1 [@media(max-width:700px)]:items-center [@media(max-width:700px)]:text-[10px] [@media(max-width:700px)]:mt-[-6px]">
+        <div
+          hidden={products.length === 1}
+          data-solo={imageOnly || undefined}
+          className="data-solo:col-span-full hero-bottom col-start-2 flex justify-center items-center gap-4 mt-0 text-xs [&>_span]:hidden [@media(max-width:700px)]:col-start-1 [@media(max-width:700px)]:items-center [@media(max-width:700px)]:text-[10px] [@media(max-width:700px)]:mt-[-6px]"
+        >
           <span>{t('hero.tagline')}</span>
           <div
-            className="hero-picker flex flex-wrap gap-0.5 [@media(max-width:700px)]:gap-0.5"
+            className="hero-picker justify-center flex flex-wrap gap-0.5 [@media(max-width:700px)]:gap-0.5"
             role="group"
-            aria-label={t('hero.chooseProduct')}
+            aria-label={t(
+              slides.length ? 'sliderProducts.pick' : 'hero.chooseProduct',
+            )}
           >
             {products.map((item, index) => (
               <button

@@ -21,6 +21,7 @@ import fa from '@/messages/fa.json';
 const pages = [
   ['', 'admin.dashboard'],
   ['/users', 'admin.heading'],
+  ['/slider-products', 'sliderProducts.title'],
   ['/home-products', 'homeProducts.title'],
   ['/home-categories', 'homeCategories.title'],
   ['/products', 'adminProducts.heading'],

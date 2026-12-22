@@ -4,6 +4,8 @@ This is the topic reference for appearance, color, brand identity, typography, m
 
 ## UI and motion rules
 
+Uploaded slides reuse ProductHero, including the glass podium, draggable artwork, contact shadow, GSAP transitions and progress ring. Transparent group artwork fits the stage with its bottom edge on the podium. The homepage slider centers image-only slides. Optional localized copy uses Title and Subtitle, and a linked GradientButton appears when configured. The admin editor reuses ImageEditor.
+
 On the home page, the hero navigation dots, progress ring, and vertical scrollbar thumb use the active theme's `accent` color. The active dot is fully opaque and the inactive dots are dimmed.
 
 ### Shared form conventions

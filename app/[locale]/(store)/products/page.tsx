@@ -1,3 +1,5 @@
+import Image from 'next/image';
+import { Title } from '@/components/title';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Pagination } from '@/components/pagination';
@@ -21,15 +23,25 @@ import catalogBanner from '@/public/products/laptops-desktops-banner.webp';
 
 type Props = PageProps<'/[locale]/products'>;
 
+const brands = ['apple', 'samsung', 'logitech'] as const;
+type Brand = (typeof brands)[number];
+
 async function ProductList({
   locale,
   page,
+  brand,
 }: {
   locale: string;
+  brand?: Brand;
   page: string | string[] | undefined;
 }) {
   await connection();
-  const where = { status: 'ACTIVE' as const };
+  const where = {
+    status: 'ACTIVE' as const,
+    ...(brand && {
+      nameEn: { startsWith: brand + ' ', mode: 'insensitive' as const },
+    }),
+  };
   const db = getDb();
   const total = await db.product.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / DEFAULT_PAGE_SIZE));
@@ -81,6 +93,7 @@ async function ProductList({
           page={current}
           pageCount={pageCount}
           pathname={`/${locale}/products`}
+          query={brand ? 'brand=' + brand : undefined}
           total={total}
           scroll
           className="mt-8"
@@ -92,17 +105,20 @@ async function ProductList({
 
 async function CatalogList({
   locale,
-  searchParams,
-}: Pick<Props, 'searchParams'> & { locale: string }) {
-  const { page } = await searchParams;
-
+  page,
+  brand,
+}: {
+  locale: string;
+  page: string | string[] | undefined;
+  brand?: Brand;
+}) {
   return (
     <StorefrontLoading
-      key={typeof page === 'string' ? page : '1'}
+      key={(brand ?? '') + (typeof page === 'string' ? page : '1')}
       fallback={<CategoryProductsSkeleton />}
     >
       <Suspense fallback={null}>
-        <ProductList locale={locale} page={page} />
+        <ProductList brand={brand} locale={locale} page={page} />
       </Suspense>
     </StorefrontLoading>
   );
@@ -111,29 +127,48 @@ async function CatalogList({
 async function CatalogContent({ params, searchParams }: Props) {
   const { locale } = await params;
   const messages = locale === 'fa' ? fa : en;
-  const title = messages.navigation.allProducts;
+  const query = await searchParams;
+  const brand = brands.find((value) => value === query.brand);
+  const title = brand
+    ? messages.sliderProducts[brand]
+    : messages.navigation.allProducts;
 
   return (
     <>
       <div className="mx-auto w-[calc(100%_-_64px)] [@media(max-width:1023px)]:w-[calc(100%_-_40px)]">
-        <CategoryBanner
-          locale={locale}
-          title={title}
-          label={messages.brand.name}
-          description={messages.latestProducts.catalogBannerDescription}
-          image={catalogBanner}
-          homeHref={`/${locale}`}
-          homeLabel={messages.brand.homeLabel}
-          breadcrumbsLabel={messages.categories.breadcrumbs}
-          brandLabel={messages.brand.name}
-        />
+        {brand ? (
+          <header className="flex items-center justify-between gap-5 rounded-box bg-base-200 px-5 py-4 sm:px-12">
+            <Title as="h1" className="text-start">
+              {title}
+            </Title>
+            <Image
+              src={'/slider/' + brand + '.webp'}
+              width={360}
+              height={240}
+              alt=""
+              className="w-2/5 max-w-80"
+            />
+          </header>
+        ) : (
+          <CategoryBanner
+            locale={locale}
+            title={title}
+            label={messages.brand.name}
+            description={messages.latestProducts.catalogBannerDescription}
+            image={catalogBanner}
+            homeHref={`/${locale}`}
+            homeLabel={messages.brand.homeLabel}
+            breadcrumbsLabel={messages.categories.breadcrumbs}
+            brandLabel={messages.brand.name}
+          />
+        )}
       </div>
       <section
         aria-label={title}
         className="mx-auto mt-6 max-w-[90rem] px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:mt-8 lg:px-16 lg:pb-24"
       >
         <Suspense fallback={<CategoryProductsSkeleton />}>
-          <CatalogList locale={locale} searchParams={searchParams} />
+          <CatalogList locale={locale} page={query.page} brand={brand} />
         </Suspense>
       </section>
     </>
