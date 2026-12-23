@@ -11,6 +11,8 @@ import { ImagePreview } from '@/components/ui/image-preview';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import {
   saveShowcaseDraft,
+  saveLatestProductsDraft,
+  publishLatestProducts,
   saveBestSellersDraft,
   publishBestSellers,
   publishShowcase,
@@ -127,12 +129,14 @@ export function ShowcaseSkeleton() {
 }
 function LoadingPanels({
   limits,
-  best = false,
+  namespace = 'showcase',
+  twoColumns = false,
 }: {
   limits: number[];
-  best?: boolean;
+  twoColumns?: boolean;
+  namespace?: 'showcase' | 'bestSellers' | 'homeProducts';
 }) {
-  const t = useTranslations(best ? 'bestSellers' : 'showcase');
+  const t = useTranslations(namespace);
   return (
     <AdminFrame
       title={t('title')}
@@ -150,14 +154,18 @@ function LoadingPanels({
         className={cn(
           grid,
           limits.length === 1 && 'md:grid-cols-1',
-          !best && limits.length === 1 && 'mx-auto max-w-2xl',
+          namespace === 'showcase' &&
+            limits.length === 1 &&
+            'mx-auto max-w-2xl',
 
           limits.length === 3 && '2xl:grid-cols-3',
           'p-4 sm:p-5 motion-reduce:[&_.skeleton]:animate-none',
         )}
       >
         <span className="sr-only">{t('loading')}</span>
-        {!best && <div className="skeleton col-span-full h-14 rounded-box" />}
+        {namespace === 'showcase' && (
+          <div className="skeleton col-span-full h-14 rounded-box" />
+        )}
         {limits.map((limit, i) => (
           <div key={i} className={cn(panel, 'space-y-4')}>
             <div className={cn(header, 'skeleton')} />
@@ -165,9 +173,12 @@ function LoadingPanels({
             <div className="skeleton h-10" />
             <div className="skeleton h-10" />
             <div className="skeleton h-5 w-1/2" />
-            {Array.from({ length: limit }, (_, j) => (
-              <div key={j} className="skeleton h-24 rounded-2xl" />
-            ))}
+            <div className={cn('grid gap-3', twoColumns && '2xl:grid-cols-2')}>
+              {' '}
+              {Array.from({ length: limit }, (_, j) => (
+                <div key={j} className="skeleton h-24 rounded-2xl" />
+              ))}
+            </div>
           </div>
         ))}
       </div>
@@ -178,6 +189,7 @@ function LoadingPanels({
 function ShowcasePanel({
   draft,
   bestLayout,
+  latest = false,
   automaticIds = [],
   active = true,
   onSelect,
@@ -188,6 +200,7 @@ function ShowcasePanel({
 }: {
   draft: Draft;
   bestLayout?: 1 | 2;
+  latest?: boolean;
   automaticIds?: string[];
   active?: boolean;
   onSelect?: () => void;
@@ -206,15 +219,19 @@ function ShowcasePanel({
     keywords: locale === 'fa' ? item.nameEn : item.nameFa,
   });
   const best = useTranslations('bestSellers');
+  const home = useTranslations('homeProducts');
+  const latestMessages = useTranslations('latestProducts');
+  const [position, setPosition] = useState('');
+  const categoryPanel = !latest && !bestLayout;
   const { manual, category, ids } = draft;
   const limit =
     bestLayout === 2
       ? ZIGZAG_COUNT
-      : bestLayout === 1
+      : !categoryPanel
         ? HOME_SELECTION_LIMIT
         : draft.limit;
   const current = categories.find((c) => c.id === category);
-  const available = bestLayout
+  const available = !categoryPanel
     ? products
     : products.filter((p) => p.categoryId === category);
   const shown = manual
@@ -223,9 +240,11 @@ function ShowcasePanel({
       ? orderedItems(available, automaticIds)
       : available.slice(0, limit);
   const remaining = available.filter((p) => !ids.includes(p.id));
-  const title = bestLayout
-    ? best(bestLayout === 1 ? 'classic' : 'zigzag')
-    : t(index === 0 ? 'first' : index === 1 ? 'second' : 'third');
+  const title = latest
+    ? home('panelTitle')
+    : bestLayout
+      ? best(bestLayout === 1 ? 'classic' : 'zigzag')
+      : t(index === 0 ? 'first' : index === 1 ? 'second' : 'third');
   const color = colors[index];
   const [drag, setDrag] = useState<{
     start: number;
@@ -282,7 +301,7 @@ function ShowcasePanel({
         <div className="absolute end-3 top-2 size-24 sm:size-28 rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 rtl:-rotate-6">
           <ImagePreview
             round
-            image={bestLayout ? shown[0]?.image : current?.image}
+            image={categoryPanel ? current?.image : shown[0]?.image}
             size={224}
             fallback={
               <Layers aria-hidden className="size-10 text-primary-content" />
@@ -294,7 +313,7 @@ function ShowcasePanel({
         disabled={!active}
         className="min-w-0 space-y-4 disabled:opacity-60"
       >
-        {!bestLayout && (
+        {categoryPanel && (
           <SearchableSelect
             required
             label={t('category')}
@@ -327,7 +346,7 @@ function ShowcasePanel({
             </label>
           ))}
         </fieldset>
-        {!bestLayout && (
+        {categoryPanel && (
           <SizeSwitch
             column={index}
             label={t('productCount')}
@@ -337,9 +356,11 @@ function ShowcasePanel({
             }
           />
         )}
-        {bestLayout && (
+        {!categoryPanel && (
           <p className="text-sm leading-7 text-base-content/75">
-            {best(bestLayout === 2 ? 'zigzagHint' : 'hint')}
+            {latest
+              ? home('hint')
+              : best(bestLayout === 2 ? 'zigzagHint' : 'hint')}
           </p>
         )}
         <div className="flex min-h-6 flex-wrap items-center justify-between gap-2 text-sm">
@@ -349,17 +370,19 @@ function ShowcasePanel({
           {!manual && (
             <span className="inline-flex items-center gap-1.5 text-xs text-base-content/70">
               <RefreshCw size={15} aria-hidden className={color.icon} />
-              {bestLayout ? best('auto') : t('newest')}
+              {latest ? home('auto') : bestLayout ? best('auto') : t('newest')}
             </span>
           )}
         </div>
-        {bestLayout && !manual && !shown.length && (
-          <p className="text-sm text-base-content/70">{best('empty')}</p>
+        {!categoryPanel && !manual && !shown.length && (
+          <p className="text-sm text-base-content/70">
+            {latest ? latestMessages('empty') : best('empty')}
+          </p>
         )}
         <ol
           className={cn(
             '[--storefront-entry-duration:250ms]',
-            bestLayout === 2 && !manual
+            (latest || bestLayout === 2) && !manual
               ? 'grid grid-cols-1 gap-3 2xl:grid-cols-2'
               : 'space-y-3',
           )}
@@ -498,12 +521,42 @@ function ShowcasePanel({
           })}
         </ol>
         {manual && ids.length < limit && remaining.length > 0 && (
-          <SearchableSelect
-            label={bestLayout ? best('add') : t('add')}
-            value=""
-            options={remaining.map(option)}
-            onChange={(id) => update({ ids: [...ids, id] })}
-          />
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <SearchableSelect
+                label={
+                  latest ? home('add') : bestLayout ? best('add') : t('add')
+                }
+                value=""
+                options={remaining.map(option)}
+                onChange={(id) => {
+                  const next = [...ids];
+                  next.splice(
+                    position ? Number(position) - 1 : ids.length,
+                    0,
+                    id,
+                  );
+                  update({ ids: next });
+                  setPosition('');
+                }}
+              />
+            </div>
+            {latest && ids.length > 0 && (
+              <select
+                className="select w-28"
+                aria-label={home('position')}
+                value={Number(position) > ids.length ? '' : position}
+                onChange={(event) => setPosition(event.target.value)}
+              >
+                <option value="">{home('append')}</option>
+                {ids.map((id, i) => (
+                  <option key={id} value={i + 1}>
+                    {format.number(i + 1)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         )}
         {manual && !ids.length && !bestLayout && (
           <FormError severity="warning">{t('choose')}</FormError>
@@ -660,7 +713,7 @@ export function BestSellersEditor({
   if (useSkeletonPreview())
     return (
       <LoadingPanels
-        best
+        namespace="bestSellers"
         limits={drafts.map((draft, i) =>
           draft.manual ? draft.ids.length : automatic[i].length,
         )}
@@ -708,6 +761,69 @@ export function BestSellersEditor({
           </div>
         ))}
       </fieldset>
+    </PublicationFrame>
+  );
+}
+
+export function LatestProductsSkeleton() {
+  return (
+    <LoadingPanels
+      twoColumns
+      namespace="homeProducts"
+      limits={[HOME_SELECTION_LIMIT]}
+    />
+  );
+}
+export function LatestProductsEditor({
+  products,
+  initial,
+  hasDraft,
+}: {
+  products: Product[];
+  initial: string[];
+  hasDraft: boolean;
+}) {
+  const [draft, setDraft] = useState<Draft>({
+    manual: initial.length > 0,
+    ids: initial,
+    category: '',
+    limit: 1,
+  });
+  const selection = draft.manual ? draft.ids : [];
+  if (useSkeletonPreview())
+    return (
+      <LoadingPanels
+        namespace="homeProducts"
+        twoColumns={!draft.manual}
+        limits={[
+          draft.manual
+            ? selection.length
+            : Math.min(products.length, HOME_SELECTION_LIMIT),
+        ]}
+      />
+    );
+  return (
+    <PublicationFrame
+      namespace="homeProducts"
+      serialized={JSON.stringify(selection)}
+      hasDraft={hasDraft}
+      invalid={draft.manual && !selection.length}
+      submit={(action) =>
+        (action === 'save' ? saveLatestProductsDraft : publishLatestProducts)(
+          selection,
+        )
+      }
+    >
+      <div className="min-w-0 p-4 sm:p-5">
+        <ShowcasePanel
+          latest
+          index={1}
+          categories={[]}
+          products={products}
+          draft={draft}
+          update={(change) => setDraft((prev) => ({ ...prev, ...change }))}
+        />
+      </div>
     </PublicationFrame>
   );
 }

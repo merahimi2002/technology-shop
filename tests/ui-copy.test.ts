@@ -2,6 +2,19 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
+import fa from '@/messages/fa.json';
+import en from '@/messages/en.json';
+
+it.each(['homeProducts', 'bestSellers', 'showcase'] as const)(
+  'provides the %s admin skeleton labels in both locales',
+  (namespace) => {
+    for (const messages of [fa, en]) {
+      for (const key of ['title', 'subtitle', 'loading'] as const) {
+        expect(messages[namespace][key]).toMatch(/\S/);
+      }
+    }
+  },
+);
 
 function sources(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

@@ -8,6 +8,11 @@ import { AdminFrame } from './admin-page-frame';
 import { AdminActionButton } from './admin-action-button';
 import { GradientButton } from '@/components/gradient-button';
 import { cn } from '@/lib/utils';
+const previewRoutes = {
+  showcase: 'showcase-preview',
+  bestSellers: 'best-sellers-preview',
+  homeProducts: 'latest-products-preview',
+} as const;
 export function PublicationFrame({
   namespace,
   serialized,
@@ -16,7 +21,7 @@ export function PublicationFrame({
   submit,
   children,
 }: {
-  namespace: 'showcase' | 'bestSellers';
+  namespace: keyof typeof previewRoutes;
   serialized: string;
   invalid: boolean;
   hasDraft: boolean;
@@ -89,7 +94,7 @@ export function PublicationFrame({
             href={
               invalid || pending
                 ? undefined
-                : `/${locale}/${namespace === 'showcase' ? 'showcase-preview' : 'best-sellers-preview'}?selection=${encodeURIComponent(serialized)}`
+                : `/${locale}/${previewRoutes[namespace]}?selection=${encodeURIComponent(serialized)}`
             }
             target="_blank"
             rel="noopener noreferrer"

@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
-  saveHomeProducts,
+  publishLatestProducts,
+  saveLatestProductsDraft,
   publishShowcase,
   saveShowcaseDraft,
   publishBestSellers,
@@ -33,7 +34,7 @@ beforeEach(() => {
 });
 it.each([null, 'CUSTOMER'])('blocks unauthorized saves by %s', async (role) => {
   getCurrentUser.mockResolvedValue(role ? { role } : null);
-  expect(await saveHomeProducts([])).toBe('error');
+  expect(await publishLatestProducts([])).toBe('error');
   expect(upsert).not.toHaveBeenCalled();
 });
 it('rejects invalid IDs, duplicates, inactive products and oversized lists', async () => {
@@ -45,7 +46,7 @@ it('rejects invalid IDs, duplicates, inactive products and oversized lists', asy
     ['inactive'],
     Array.from({ length: HOME_SELECTION_LIMIT + 1 }, (_, i) => String(i)),
   ])
-    expect(await saveHomeProducts(ids)).toBe('invalid');
+    expect(await publishLatestProducts(ids)).toBe('invalid');
   expect(upsert).not.toHaveBeenCalled();
 });
 it.each(['ADMIN', 'OWNER'])(
@@ -53,15 +54,19 @@ it.each(['ADMIN', 'OWNER'])(
   async (role) => {
     getCurrentUser.mockResolvedValue({ role });
     count.mockResolvedValue(2);
-    expect(await saveHomeProducts(['b', 'a'])).toBe('saved');
+    expect(await publishLatestProducts(['b', 'a'])).toBe('saved');
     expect(count).toHaveBeenCalledWith({
       where: { id: { in: ['b', 'a'] }, status: 'ACTIVE' },
     });
     expect(upsert.mock.calls[0][0].update).toEqual({
       homeProductIds: ['b', 'a'],
+      homeProductDraft: {},
     });
-    expect(await saveHomeProducts([])).toBe('saved');
-    expect(upsert.mock.calls[1][0].update).toEqual({ homeProductIds: [] });
+    expect(await publishLatestProducts([])).toBe('saved');
+    expect(upsert.mock.calls[1][0].update).toEqual({
+      homeProductIds: [],
+      homeProductDraft: {},
+    });
     expect(revalidatePath).toHaveBeenCalledWith('/[locale]/(store)', 'page');
   },
 );
@@ -121,7 +126,7 @@ it('retains the chosen order when a product disappears', () => {
 });
 it('reports a write failure without revalidating', async () => {
   upsert.mockRejectedValue(new Error());
-  expect(await saveHomeProducts([])).toBe('error');
+  expect(await publishLatestProducts([])).toBe('error');
   expect(revalidatePath).not.toHaveBeenCalled();
 });
 
@@ -277,4 +282,17 @@ it('keeps the zigzag layout in drafts and validates the count before publishing'
   expect(await publishBestSellers({ layout: 3, ids })).toBe('invalid');
   count.mockResolvedValue(9);
   expect(await publishBestSellers({ layout: 2, ids: [] })).toBe('invalid');
+});
+
+it('saves automatic and ordered latest product drafts without publishing', async () => {
+  count.mockResolvedValue(2);
+  for (const ids of [[], ['b', 'a']]) {
+    expect(await saveLatestProductsDraft(ids)).toBe('saved');
+    expect(upsert.mock.lastCall?.[0].update).toEqual({ homeProductDraft: ids });
+  }
+  expect(revalidatePath).not.toHaveBeenCalledWith('/[locale]/(store)', 'page');
+  expect(await saveLatestProductsDraft(['a', 'a'])).toBe('invalid');
+  getCurrentUser.mockResolvedValue(null);
+  expect(await saveLatestProductsDraft([])).toBe('error');
+  expect(upsert).toHaveBeenCalledTimes(2);
 });

@@ -1,3 +1,4 @@
+import LatestPreview from '@/app/[locale]/(store)/latest-products-preview/page';
 import { renderToReadableStream } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import BestPreview from '@/app/[locale]/(store)/best-sellers-preview/page';
@@ -60,5 +61,28 @@ it.each(['fa', 'en'] as const)(
     expect(requireAdminUser).toHaveBeenCalledWith(locale, '/best-sellers');
     expect(html).toContain((locale === 'fa' ? fa : en).bestSellers.title);
     expect(html).toContain('b,a');
+  },
+);
+
+vi.mock('@/components/store/latest-products', () => ({
+  LatestProducts: ({ preview }: { preview: string[] }) =>
+    preview.length ? preview.join(',') : 'automatic',
+}));
+it.each(['fa', 'en'] as const)(
+  'checks admin access and forwards latest products in %s',
+  async (locale) => {
+    for (const ids of [[], ['b', 'a']]) {
+      const stream = await renderToReadableStream(
+        LatestPreview({
+          params: Promise.resolve({ locale }),
+          searchParams: Promise.resolve({ selection: JSON.stringify(ids) }),
+        }),
+      );
+      await stream.allReady;
+      const html = await new Response(stream).text();
+      expect(requireAdminUser).toHaveBeenCalledWith(locale, '/home-products');
+      expect(html).toContain((locale === 'fa' ? fa : en).showcase.preview);
+      expect(html).toContain(ids.length ? 'b,a' : 'automatic');
+    }
   },
 );

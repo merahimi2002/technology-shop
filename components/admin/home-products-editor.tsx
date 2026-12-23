@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { saveHomeCategories } from '@/app/[locale]/admin/home-categories/actions';
-import { saveHomeProducts } from '@/app/[locale]/admin/home-products/actions';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import {
   ProductRecommendationsEditor,
@@ -33,16 +32,14 @@ export function HomeProductsSkeleton() {
   );
 }
 
-export function HomeProductsEditor({
-  categories = false,
+export function HomeCategoriesEditor({
   products,
   initial,
 }: {
-  categories?: boolean;
   products: RecommendationOption[];
   initial: string[];
 }) {
-  const t = useTranslations(categories ? 'homeCategories' : 'homeProducts');
+  const t = useTranslations('homeCategories');
   const labels = useTranslations('adminProducts');
   const [ids, setIds] = useState(initial);
   const [manual, setManual] = useState(initial.length > 0);
@@ -81,7 +78,7 @@ export function HomeProductsEditor({
         {manual && (
           <ProductRecommendationsEditor
             home
-            categories={categories}
+            categories
             products={products}
             selected={ids}
             onChange={(next) => setIds(next ?? [])}
@@ -98,10 +95,7 @@ export function HomeProductsEditor({
             onClick={() =>
               start(async () => {
                 try {
-                  const save = categories
-                    ? saveHomeCategories
-                    : saveHomeProducts;
-                  const outcome = await save(manual ? ids : []);
+                  const outcome = await saveHomeCategories(manual ? ids : []);
                   if (outcome === 'saved') {
                     toast.success(t('saved'));
                   } else {

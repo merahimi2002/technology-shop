@@ -1,12 +1,17 @@
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getBestSellers } from '@/lib/best-sellers';
 import { getDb } from '@/lib/db';
-import { HomeProductsEditor } from '@/components/admin/home-products-editor';
-import { BestSellersEditor, ShowcaseEditor } from './showcase-editor';
+
+import {
+  BestSellersEditor,
+  ShowcaseEditor,
+  LatestProductsEditor,
+} from './showcase-editor';
 import { categoryImageUrl } from '@/lib/store-navigation';
 import { productImageUrl } from '@/lib/admin/product-image-config';
 import {
   validShowcase,
+  isHomeSelection,
   bestSellerSelection,
   showcaseFields,
   showcaseSize,
@@ -41,6 +46,7 @@ export async function HomeProductSelection({
         ...showcaseSelect,
         showcaseDraft: showcase,
         homeProductIds: true,
+        homeProductDraft: section === '/home-products',
         bestSellerIds: true,
         bestSellerLayout: bestSellers,
         bestSellerDraft: bestSellers,
@@ -105,12 +111,21 @@ export async function HomeProductSelection({
   const draft = bestSellers
     ? bestSellerSelection(settings?.bestSellerDraft)
     : null;
+  const latestDraft =
+    !bestSellers && isHomeSelection(settings?.homeProductDraft)
+      ? settings.homeProductDraft
+      : null;
   const ids = orderedItems(
     products,
     draft?.ids ??
+      latestDraft ??
       (bestSellers ? settings?.bestSellerIds : settings?.homeProductIds) ??
       [],
   ).map((p) => p.id);
+  const options = products.map(({ images, ...p }) => ({
+    ...p,
+    image: productImageUrl(images[0]?.path),
+  }));
   if (bestSellers)
     return (
       <BestSellersEditor
@@ -120,11 +135,14 @@ export async function HomeProductSelection({
           draft?.layout ?? (settings?.bestSellerLayout === 2 ? 2 : 1)
         }
         hasDraft={draft !== null}
-        products={products.map(({ images, ...p }) => ({
-          ...p,
-          image: productImageUrl(images[0]?.path),
-        }))}
+        products={options}
       />
     );
-  return <HomeProductsEditor products={products} initial={ids} />;
+  return (
+    <LatestProductsEditor
+      products={options}
+      initial={ids}
+      hasDraft={latestDraft !== null}
+    />
+  );
 }

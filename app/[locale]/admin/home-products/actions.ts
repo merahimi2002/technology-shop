@@ -12,7 +12,11 @@ import {
   type ShowcaseSlot,
 } from '@/lib/home-products';
 
-export async function saveHomeProducts(ids: unknown) {
+export async function saveLatestProductsDraft(ids: unknown) {
+  return saveSelection(ids, 'homeProductDraft');
+}
+
+export async function publishLatestProducts(ids: unknown) {
   return saveSelection(ids, 'homeProductIds');
 }
 
@@ -82,12 +86,14 @@ async function writeShowcase(
 
 async function saveSelection(
   input: unknown,
-  field: 'homeProductIds' | 'bestSellerIds' | 'bestSellerDraft',
+  field:
+    'homeProductIds' | 'homeProductDraft' | 'bestSellerIds' | 'bestSellerDraft',
 ): Promise<'saved' | 'invalid' | 'error'> {
   const user = await getCurrentUser();
   if (!user || !canAccessAdmin(user.role)) return 'error';
-  const best = field === 'homeProductIds' ? null : bestSellerSelection(input);
-  const ids = field === 'homeProductIds' ? input : best?.ids;
+  const latest = field === 'homeProductIds' || field === 'homeProductDraft';
+  const best = latest ? null : bestSellerSelection(input);
+  const ids = latest ? input : best?.ids;
   if (!isHomeSelection(ids)) return 'invalid';
   try {
     const db = getDb();
@@ -114,7 +120,9 @@ async function saveSelection(
           }
         : field === 'bestSellerDraft'
           ? { bestSellerDraft: best! }
-          : { homeProductIds: ids };
+          : field === 'homeProductDraft'
+            ? { homeProductDraft: ids }
+            : { homeProductIds: ids, homeProductDraft: {} };
     await db.siteSettings.upsert({
       where: { id: 'site' },
       update: data,
@@ -124,11 +132,10 @@ async function saveSelection(
   } catch {
     return 'error';
   }
-  if (field !== 'bestSellerDraft') revalidatePath('/[locale]/(store)', 'page');
+  if (field === 'bestSellerIds' || field === 'homeProductIds')
+    revalidatePath('/[locale]/(store)', 'page');
   revalidatePath(
-    field !== 'homeProductIds'
-      ? '/[locale]/admin/best-sellers'
-      : '/[locale]/admin/home-products',
+    !latest ? '/[locale]/admin/best-sellers' : '/[locale]/admin/home-products',
     'page',
   );
   return 'saved';

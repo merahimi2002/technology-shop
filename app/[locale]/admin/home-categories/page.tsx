@@ -1,6 +1,6 @@
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
-import { HomeProductsEditor } from '@/components/admin/home-products-editor';
+import { HomeCategoriesEditor } from '@/components/admin/home-products-editor';
 import { orderedItems } from '@/lib/home-products';
 import { categoryImageUrl } from '@/lib/store-navigation';
 
@@ -30,7 +30,5 @@ export default async function Page({
   const initialIds = orderedItems(options, settings?.homeCategoryIds ?? []).map(
     (item) => item.id,
   );
-  return (
-    <HomeProductsEditor categories products={options} initial={initialIds} />
-  );
+  return <HomeCategoriesEditor products={options} initial={initialIds} />;
 }

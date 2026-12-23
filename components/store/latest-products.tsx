@@ -42,16 +42,25 @@ function LatestProductsSkeleton({
   );
 }
 
-async function LatestProductList({ locale }: { locale: 'fa' | 'en' }) {
+async function LatestProductList({
+  locale,
+  preview,
+}: {
+  locale: 'fa' | 'en';
+  preview?: string[];
+}) {
   await connection();
   const products = await Promise.resolve()
     .then(async () => {
       const db = getDb();
-      const settings = await db.siteSettings.findUnique({
-        where: { id: 'site' },
-        select: { homeProductIds: true },
-      });
-      const ids = settings?.homeProductIds ?? [];
+      const settings =
+        preview === undefined
+          ? await db.siteSettings.findUnique({
+              where: { id: 'site' },
+              select: { homeProductIds: true },
+            })
+          : null;
+      const ids = preview ?? settings?.homeProductIds ?? [];
       const select = {
         ...catalogProductCardSelect,
         category: { select: { slug: true, nameFa: true, nameEn: true } },
@@ -120,7 +129,8 @@ async function LatestProductList({ locale }: { locale: 'fa' | 'en' }) {
 
 export async function LatestProducts({
   params,
-}: Pick<PageProps<'/[locale]'>, 'params'>) {
+  preview,
+}: Pick<PageProps<'/[locale]'>, 'params'> & { preview?: string[] }) {
   const { locale: routeLocale } = await params;
   const locale = routeLocale === 'fa' ? 'fa' : 'en';
   const messages = (locale === 'fa' ? fa : en).latestProducts;
@@ -131,14 +141,18 @@ export async function LatestProducts({
       aria-labelledby="latest-products-title"
       className="mx-auto max-w-[90rem] scroll-mt-48 px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16 lg:pb-24 xl:scroll-mt-32"
     >
-      <Title id="latest-products-title" className="mb-6 scroll-mt-32 sm:mb-8">
+      <Title
+        as={preview ? 'h1' : 'h2'}
+        id="latest-products-title"
+        className="mb-6 scroll-mt-32 sm:mb-8"
+      >
         {messages.title}
       </Title>
       <StorefrontLoading
         fallback={<LatestProductsSkeleton label={messages.loading} />}
       >
         <Suspense fallback={null}>
-          <LatestProductList locale={locale} />
+          <LatestProductList preview={preview} locale={locale} />
         </Suspense>
       </StorefrontLoading>
     </section>
