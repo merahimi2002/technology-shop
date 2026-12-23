@@ -5,6 +5,7 @@ import { ArrowLeft, Trophy } from 'lucide-react';
 import { createTranslator } from 'next-intl';
 import fa from '@/messages/fa.json';
 import en from '@/messages/en.json';
+import { GradientButton } from '@/components/gradient-button';
 import { Subtitle } from '@/components/subtitle';
 import { Title } from '@/components/title';
 import { ImagePreview } from '@/components/ui/image-preview';
@@ -153,7 +154,7 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
                   ) : (
                     <>
                       {card.discount && (
-                        <span className="badge badge-secondary badge-sm">
+                        <span className="badge badge-sm border-0 bg-linear-to-br from-[color-mix(in_srgb,var(--color-accent)_78%,black)] to-[color-mix(in_srgb,var(--color-accent)_44%,black)] font-bold text-white">
                           {card.discount}
                         </span>
                       )}
@@ -207,13 +208,12 @@ export async function BestSellers({
               {t('bestSellers.title')}
             </Title>
           </header>
-          <Link
+          <GradientButton
             href={'/' + locale + '/products'}
-            className="btn btn-ghost btn-sm text-primary"
+            icon={<ArrowLeft />}
           >
             {t('navigation.allProducts')}
-            <ArrowLeft size={16} aria-hidden className="ltr:rotate-180" />
-          </Link>
+          </GradientButton>
         </div>
         <StorefrontLoading
           fallback={<Skeleton label={t('bestSellers.loading')} />}

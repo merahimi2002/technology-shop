@@ -1,4 +1,5 @@
 export const HOME_SELECTION_LIMIT = 12;
+export const SHOWCASE_LIMIT = 2;
 
 export function isHomeSelection(ids: unknown): ids is string[] {
   return (
@@ -26,4 +27,23 @@ export function homepageCategories<T extends { id: string }>(
 ) {
   const chosen = orderedItems(categories, ids);
   return chosen.length ? chosen : categories;
+}
+
+export function showcaseCategories(
+  activeByNewest: string[],
+  first?: string | null,
+  second?: string | null,
+) {
+  const active = new Set(activeByNewest);
+  const preferredSecond = second && active.has(second) ? second : undefined;
+  const primary =
+    first && active.has(first)
+      ? first
+      : (activeByNewest.find((id) => id !== preferredSecond) ??
+        preferredSecond);
+  const secondary =
+    preferredSecond && preferredSecond !== primary
+      ? preferredSecond
+      : activeByNewest.find((id) => id !== primary);
+  return [primary, secondary].filter((id): id is string => !!id);
 }

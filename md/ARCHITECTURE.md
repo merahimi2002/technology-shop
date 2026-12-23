@@ -317,3 +317,7 @@ All interface copy lives in `messages/fa.json` and `messages/en.json`: body text
 The tab title is set on the server by `generateMetadata` from the locale's `brand.name`, and during in-page locale changes from the same catalog. The logo generator also emits no default display text in the component. IDs, routes, CSS classes, event names, and API keys are not UI text; the ThemeProvider's programming error is an internal development message. User-entered search text is not translated and is placed inside a translated format.
 
 Manual mode changes in `ThemeProvider` update only the state and daisyUI theme and keep `data-theme-changing` active for 1,000 ms. CSS animates colors independently from locale layout transforms; a later click replaces the previous cleanup timer. At the end, the temporary marker is removed and the browser toolbar color is synced to the final color. This transition does not use View Transition or a snapshot.
+
+### Category spotlight
+
+The dedicated Products menu editor at `/[locale]/admin/category-showcase` saves two distinct categories together in one SiteSettings update. Each slot accepts up to 2 ordered active products in its category. Empty or inactive selections use the newest active products from that category. Unavailable categories fall back to the newest remaining category without duplicating the other slot. Only one spotlight appears when just one category has active products.

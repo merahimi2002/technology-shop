@@ -6,10 +6,12 @@ import { useHorizontalDrag } from './use-horizontal-drag';
 
 export function HomeProductCarousel({
   children,
+  labelledBy = 'latest-products-title',
   trackClass,
   count,
 }: {
   children: ReactNode;
+  labelledBy?: string;
   trackClass: string;
   count: number;
 }) {
@@ -65,7 +67,7 @@ export function HomeProductCarousel({
       <ul
         ref={track}
         {...drag}
-        aria-labelledby="latest-products-title"
+        aria-labelledby={labelledBy}
         className={trackClass}
       >
         {children}

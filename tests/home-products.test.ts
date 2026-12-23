@@ -1,9 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
   saveHomeProducts,
+  saveShowcase,
   saveBestSellers,
 } from '@/app/[locale]/admin/home-products/actions';
-import { orderedItems, HOME_SELECTION_LIMIT } from '@/lib/home-products';
+import {
+  showcaseCategories,
+  orderedItems,
+  HOME_SELECTION_LIMIT,
+} from '@/lib/home-products';
 const { getCurrentUser, count, upsert, revalidatePath } = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   count: vi.fn(),
@@ -12,7 +17,11 @@ const { getCurrentUser, count, upsert, revalidatePath } = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/auth/session', () => ({ getCurrentUser }));
 vi.mock('@/lib/db', () => ({
-  getDb: () => ({ product: { count }, siteSettings: { upsert } }),
+  getDb: () => ({
+    category: { findUnique: async () => ({ id: 'audio' }) },
+    product: { count },
+    siteSettings: { upsert },
+  }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath }));
 beforeEach(() => {
@@ -53,6 +62,34 @@ it.each(['ADMIN', 'OWNER'])(
     expect(revalidatePath).toHaveBeenCalledWith('/[locale]/(store)', 'page');
   },
 );
+it('rejects a third product in either spotlight', async () => {
+  const ids = ['x', 'y', 'z'];
+  count.mockResolvedValue(3);
+  expect(await saveShowcase(ids, 'a')).toBe('invalid');
+  expect(await saveShowcase([], 'a', { category: 'b', ids })).toBe('invalid');
+  expect(upsert).not.toHaveBeenCalled();
+});
+it('scopes spotlight picks to the category and refreshes the standalone editor', async () => {
+  count.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+  expect(await saveShowcase(['a', 'b'], 'audio')).toBe('invalid');
+  expect(upsert).not.toHaveBeenCalled();
+  expect(await saveShowcase(['b', 'a'], 'audio')).toBe('saved');
+  expect(count).toHaveBeenLastCalledWith({
+    where: { categoryId: 'audio', id: { in: ['b', 'a'] }, status: 'ACTIVE' },
+  });
+  expect(upsert.mock.calls[0][0].update).toEqual({
+    showcaseCategoryId: 'audio',
+    secondShowcaseCategoryId: null,
+    secondShowcaseProductIds: [],
+    showcaseProductIds: ['b', 'a'],
+  });
+  expect(revalidatePath).toHaveBeenCalledWith(
+    '/[locale]/admin/category-showcase',
+    'page',
+  );
+  expect(await saveShowcase([], 'audio')).toBe('saved');
+  expect(upsert.mock.calls[1][0].update.showcaseProductIds).toEqual([]);
+});
 it('retains the chosen order when a product disappears', () => {
   expect(
     orderedItems([{ id: 'a' }, { id: 'b' }], ['b', 'deleted', 'a']),
@@ -86,4 +123,32 @@ it('rejects invalid best sellers and unauthorized users', async () => {
   getCurrentUser.mockResolvedValue({ role: 'CUSTOMER' });
   expect(await saveBestSellers([])).toBe('error');
   expect(upsert).not.toHaveBeenCalled();
+});
+it('saves two distinct categories together and rejects invalid second picks', async () => {
+  expect(await saveShowcase([], 'a', { category: 'a', ids: [] })).toBe(
+    'invalid',
+  );
+  count.mockResolvedValueOnce(0).mockResolvedValueOnce(2);
+  expect(await saveShowcase([], 'a', { category: 'b', ids: ['x'] })).toBe(
+    'invalid',
+  );
+  expect(upsert).not.toHaveBeenCalled();
+  expect(await saveShowcase([], 'a', { category: 'b', ids: ['y', 'x'] })).toBe(
+    'saved',
+  );
+  expect(upsert.mock.calls[0][0].update).toEqual({
+    showcaseCategoryId: 'a',
+    showcaseProductIds: [],
+    secondShowcaseCategoryId: 'b',
+    secondShowcaseProductIds: ['y', 'x'],
+  });
+});
+it('keeps fallback categories distinct and respects the second choice', () => {
+  expect(showcaseCategories(['a', 'a', 'b', 'c'])).toEqual(['a', 'b']);
+  expect(showcaseCategories(['a', 'b', 'c'], 'deleted', 'a')).toEqual([
+    'b',
+    'a',
+  ]);
+  expect(showcaseCategories(['a', 'a'])).toEqual(['a']);
+  expect(showcaseCategories([])).toEqual([]);
 });

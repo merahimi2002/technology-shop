@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { CategoryShowcase } from '@/components/store/category-showcase';
 import { Readings } from '@/components/store/readings';
 import { BestSellers } from '@/components/store/best-sellers';
 import { LatestProducts } from '@/components/store/latest-products';
@@ -63,6 +64,9 @@ export default function Home({ params }: PageProps<'/[locale]'>) {
       </Suspense>
       <Suspense fallback={null}>
         <Readings params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <CategoryShowcase params={params} />
       </Suspense>
     </main>
   );

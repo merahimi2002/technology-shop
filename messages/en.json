@@ -231,6 +231,24 @@
     "rank": "Rank {rank, number}",
     "storeSubtitle": "Tech Shop highlights"
   },
+  "showcase": {
+    "subtitle": "Choose a different category for each spotlight and save both together.",
+    "first": "First spotlight",
+    "second": "Second spotlight",
+    "duplicate": "Choose a different category for the second spotlight.",
+    "limited": "Two spotlights require active products in at least two categories.",
+    "loading": "Loading category spotlight…",
+    "title": "Category spotlight",
+    "category": "Category",
+    "hint": "Show up to 2 active products from one category, or select and order them yourself.",
+    "auto": "Newest in category",
+    "mode": "Display mode",
+    "add": "Add a product from this category",
+    "saved": "Spotlight saved.",
+    "error": "Could not save. Try again.",
+    "invalid": "Refresh and check the category and products.",
+    "all": "View collection"
+  },
   "homeProducts": {
     "position": "Order",
     "positionFor": "Homepage position for {name}",

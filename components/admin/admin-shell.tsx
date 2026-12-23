@@ -10,6 +10,7 @@ import {
   ChevronsRight,
   BookOpen,
   Trophy,
+  Layers,
   GalleryHorizontal,
   GalleryVerticalEnd,
   LayoutGrid,
@@ -50,6 +51,7 @@ type SidebarSection = {
     | 'sliderProducts.title'
     | 'articles.title'
     | 'bestSellers.title'
+    | 'showcase.title'
     | 'homeProducts.title'
     | 'homeCategories.title'
     | 'adminProducts.heading'
@@ -92,6 +94,7 @@ const sections: readonly SidebarSection[] = [
         labelKey: 'bestSellers.title',
         Icon: Trophy,
       },
+      { path: '/category-showcase', labelKey: 'showcase.title', Icon: Layers },
       {
         path: '/slider-products',
         labelKey: 'sliderProducts.title',

@@ -24,6 +24,7 @@ const pages = [
   ['/slider-products', 'sliderProducts.title'],
   ['/articles', 'articles.title'],
   ['/best-sellers', 'bestSellers.title'],
+  ['/category-showcase', 'showcase.title'],
   ['/home-products', 'homeProducts.title'],
   ['/home-categories', 'homeCategories.title'],
   ['/products', 'adminProducts.heading'],

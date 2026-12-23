@@ -293,6 +293,10 @@ model OrderItem {
 }
 
 model SiteSettings {
+ secondShowcaseCategoryId String?
+ secondShowcaseProductIds String[] @default([])
+ showcaseCategoryId String?
+ showcaseProductIds String[] @default([])
  bestSellerIds String[] @default([])
  homeProductIds String[] @default([])
  sliderCategoryIds String[] @default([])
