@@ -1,6 +1,12 @@
 import 'server-only';
+import { cache } from 'react';
 import { getDb } from '@/lib/db';
-import { HOME_SELECTION_LIMIT, orderedItems } from '@/lib/home-products';
+import {
+  HOME_SELECTION_LIMIT,
+  orderedItems,
+  ZIGZAG_COUNT,
+  type BestSellerSelection,
+} from '@/lib/home-products';
 import { catalogProductCardSelect } from '@/components/store/catalog-product-card';
 
 const select = {
@@ -8,24 +14,9 @@ const select = {
   category: { select: { slug: true, nameFa: true, nameEn: true } },
 } as const;
 
-export async function getBestSellers() {
+// Aggregate at product level so separate variants contribute to the same rank.
+const loadSales = cache(async () => {
   const db = getDb();
-  const settings = await db.siteSettings.findUnique({
-    where: { id: 'site' },
-    select: { bestSellerIds: true, homeProductIds: true },
-  });
-  async function load(ids: string[]) {
-    if (!ids.length) return [];
-    const items = await db.product.findMany({
-      where: { status: 'ACTIVE', id: { in: ids } },
-      select,
-    });
-    return orderedItems(items, ids);
-  }
-  const manual = await load(settings?.bestSellerIds ?? []);
-  if (manual.length) return { products: manual, ranked: true };
-
-  // Aggregate at product level so separate variants contribute to the same rank.
   const sold = await db.$queryRaw<{ id: string }[]>`
  SELECT p.id
  FROM "OrderItem" i
@@ -37,7 +28,59 @@ export async function getBestSellers() {
  ORDER BY SUM(i.quantity) DESC, p.id ASC
  LIMIT ${HOME_SELECTION_LIMIT}
  `;
-  const ranked = await load(sold.map((item) => item.id));
+  return sold.map((item) => item.id);
+});
+
+export async function getBestSellers(preview?: BestSellerSelection) {
+  const db = getDb();
+  const settings = await db.siteSettings.findUnique({
+    where: { id: 'site' },
+    select: {
+      bestSellerIds: true,
+      bestSellerLayout: true,
+      homeProductIds: true,
+    },
+  });
+  async function load(ids: string[]) {
+    if (!ids.length) return [];
+    const items = await db.product.findMany({
+      where: { status: 'ACTIVE', id: { in: ids } },
+      select,
+    });
+    return orderedItems(items, ids);
+  }
+  const zigzag = (preview?.layout ?? settings?.bestSellerLayout) === 2;
+  const manual = await load(preview?.ids ?? settings?.bestSellerIds ?? []);
+  if (zigzag) {
+    const products = [...manual];
+    const append = (items: typeof products) => {
+      for (const item of items) {
+        if (products.length === ZIGZAG_COUNT) break;
+        if (!products.some((p) => p.id === item.id)) products.push(item);
+      }
+    };
+    if (products.length < ZIGZAG_COUNT) append(await load(await loadSales()));
+    const rankedCount = products.length;
+    if (products.length < ZIGZAG_COUNT)
+      append(
+        (await load(settings?.homeProductIds ?? [])).filter((p) =>
+          p.variants.some((v) => v.stock > 0),
+        ),
+      );
+    if (products.length < ZIGZAG_COUNT)
+      append(
+        await db.product.findMany({
+          where: { status: 'ACTIVE', id: { notIn: products.map((p) => p.id) } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          take: ZIGZAG_COUNT - products.length,
+          select,
+        }),
+      );
+    return { products, ranked: rankedCount > 0, rankedCount, zigzag: true };
+  }
+  if (manual.length) return { products: manual, ranked: true };
+
+  const ranked = await load(await loadSales());
   if (ranked.length) return { products: ranked, ranked: true };
 
   const picks = await load(settings?.homeProductIds ?? []);

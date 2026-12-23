@@ -302,6 +302,8 @@ model SiteSettings {
  showcaseCategoryId String?
  showcaseProductIds String[] @default([])
  bestSellerIds String[] @default([])
+ bestSellerDraft Json @default("{}")
+ bestSellerLayout Int @default(1)
  homeProductIds String[] @default([])
  sliderCategoryIds String[] @default([])
  homeCategoryIds String[] @default([])

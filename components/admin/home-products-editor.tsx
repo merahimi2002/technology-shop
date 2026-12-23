@@ -4,10 +4,7 @@ import { toast } from 'sonner';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { saveHomeCategories } from '@/app/[locale]/admin/home-categories/actions';
-import {
-  saveHomeProducts,
-  saveBestSellers,
-} from '@/app/[locale]/admin/home-products/actions';
+import { saveHomeProducts } from '@/app/[locale]/admin/home-products/actions';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import {
   ProductRecommendationsEditor,
@@ -38,28 +35,22 @@ export function HomeProductsSkeleton() {
 
 export function HomeProductsEditor({
   categories = false,
-  bestSellers = false,
   products,
   initial,
 }: {
   categories?: boolean;
-  bestSellers?: boolean;
   products: RecommendationOption[];
   initial: string[];
 }) {
-  const t = useTranslations(
-    bestSellers
-      ? 'bestSellers'
-      : categories
-        ? 'homeCategories'
-        : 'homeProducts',
-  );
+  const t = useTranslations(categories ? 'homeCategories' : 'homeProducts');
   const labels = useTranslations('adminProducts');
   const [ids, setIds] = useState(initial);
   const [manual, setManual] = useState(initial.length > 0);
   const [pending, start] = useTransition();
-  if (useSkeletonPreview()) return <HomeProductsSkeleton />;
-  return (
+  const loading = useSkeletonPreview();
+  return loading ? (
+    <HomeProductsSkeleton />
+  ) : (
     <div className="min-w-0 p-4 sm:p-5">
       <fieldset
         disabled={pending}
@@ -90,13 +81,13 @@ export function HomeProductsEditor({
         {manual && (
           <ProductRecommendationsEditor
             home
-            homeAddLabel={bestSellers ? t('add') : undefined}
             categories={categories}
             products={products}
             selected={ids}
             onChange={(next) => setIds(next ?? [])}
           />
         )}
+
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-base-content/10 pt-4">
           <AdminActionButton
             pending={pending}
@@ -107,11 +98,9 @@ export function HomeProductsEditor({
             onClick={() =>
               start(async () => {
                 try {
-                  const save = bestSellers
-                    ? saveBestSellers
-                    : categories
-                      ? saveHomeCategories
-                      : saveHomeProducts;
+                  const save = categories
+                    ? saveHomeCategories
+                    : saveHomeProducts;
                   const outcome = await save(manual ? ids : []);
                   if (outcome === 'saved') {
                     toast.success(t('saved'));

@@ -48,3 +48,42 @@ it('can start without settings or sales', async () => {
   m.products.mockResolvedValue([]);
   expect(await getBestSellers()).toEqual({ ranked: false, products: [] });
 });
+
+it('previews manual order or automatic sales independently of the live list', async () => {
+  m.settings.mockResolvedValue({ bestSellerIds: ['a'] });
+  m.products.mockResolvedValue([a, b]);
+  m.sales.mockResolvedValue([{ id: 'b' }]);
+  expect(
+    (await getBestSellers({ layout: 1, ids: ['b', 'a'] })).products,
+  ).toEqual([b, a]);
+  expect((await getBestSellers({ layout: 1, ids: [] })).products).toEqual([b]);
+  expect((await getBestSellers()).products).toEqual([a]);
+});
+
+it('fills two columns without duplicating sales or assigning ranks to filler products', async () => {
+  m.settings.mockResolvedValue({
+    bestSellerLayout: 2,
+    bestSellerIds: [],
+    homeProductIds: ['b'],
+  });
+  m.sales.mockResolvedValue([{ id: 'b' }]);
+  m.products
+    .mockResolvedValueOnce([b])
+    .mockResolvedValueOnce([b])
+    .mockResolvedValueOnce(
+      Array.from({ length: 9 }, (_, i) => ({ ...a, id: String(i) })),
+    );
+  const result = await getBestSellers();
+  expect(result.rankedCount).toBe(1);
+  expect(result.zigzag).toBe(true);
+  expect(new Set(result.products.map((p) => p.id)).size).toBe(10);
+  expect(m.products.mock.lastCall?.[0].take).toBe(9);
+});
+it('previews the ten selected products in order even when layout one is live', async () => {
+  const ids = Array.from({ length: 10 }, (_, i) => String(i));
+  m.settings.mockResolvedValue({ bestSellerLayout: 1 });
+  m.products.mockResolvedValue(ids.map((id) => ({ ...a, id })).reverse());
+  const result = await getBestSellers({ layout: 2, ids });
+  expect(result.products.map((p) => p.id)).toEqual(ids);
+  expect(m.sales).not.toHaveBeenCalled();
+});

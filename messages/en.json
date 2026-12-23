@@ -216,6 +216,13 @@
     "create": "New article"
   },
   "bestSellers": {
+    "layout": "Best sellers layout",
+    "classic": "Featured layout",
+    "zigzag": "Zigzag layout",
+    "zigzagHint": "Two rows of five feature the first product at the start and the tenth at the opposite end. Automatic mode fills gaps in sales rankings with unranked suggestions.",
+    "needTen": "This layout requires 10 active products.",
+    "needOne": "Choose at least one product.",
+    "published": "Best sellers published.",
     "mode": "Display mode",
     "error": "Could not save. Try again.",
     "invalid": "The product list changed. Refresh the page.",

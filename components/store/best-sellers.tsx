@@ -9,6 +9,7 @@ import { GradientButton } from '@/components/gradient-button';
 import { Subtitle } from '@/components/subtitle';
 import { Title } from '@/components/title';
 import { ImagePreview } from '@/components/ui/image-preview';
+import { ZIGZAG_COUNT, type BestSellerSelection } from '@/lib/home-products';
 import { getBestSellers } from '@/lib/best-sellers';
 import { cn } from '@/lib/utils';
 import { getCatalogProductCardProps } from './catalog-product-card';
@@ -19,42 +20,65 @@ import { StorefrontRetry } from './storefront-retry';
 import entry from './product-entry.module.css';
 
 const grid = 'grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3';
-const featured = 'sm:row-span-2';
-function Skeleton({ label, count = 5 }: { label: string; count?: number }) {
+function featuredPosition(index: number, count: number, zigzag = false) {
+  if (index === 0 && count > 1) return 'sm:row-span-2';
+  if (zigzag && count === ZIGZAG_COUNT && index === count - 1)
+    return 'sm:row-span-2 sm:row-start-4 sm:col-start-2 xl:row-start-3 xl:col-start-3';
+  return null;
+}
+function Skeleton({
+  label,
+  count = 5,
+  zigzag = false,
+}: {
+  label: string;
+  count?: number;
+  zigzag?: boolean;
+}) {
   return (
     <div
       role="status"
       className={cn(grid, 'motion-reduce:[&_.skeleton]:animate-none')}
     >
       <span className="sr-only">{label}</span>
-      <div className={featured}>
-        <ProductCardSkeleton />
-      </div>
-      {Array.from({ length: count - 1 }, (_, i) => (
-        <div
-          key={i}
-          className="flex items-center gap-4 rounded-box bg-base-100 p-4 min-h-38"
-        >
-          <div className="skeleton size-24 shrink-0 rounded-box" />
-          <div className="flex-1 space-y-3">
-            <div className="skeleton h-3 w-1/2" />
-            <div className="skeleton h-5" />
-            <div className="skeleton h-4 w-2/3" />
+      {Array.from({ length: count }, (_, i) => {
+        const position = featuredPosition(i, count, zigzag);
+        return position ? (
+          <div key={i} className={position}>
+            <ProductCardSkeleton />
           </div>
-        </div>
-      ))}
+        ) : (
+          <div
+            key={i}
+            className="flex items-center gap-4 rounded-box bg-base-100 p-4 min-h-38"
+          >
+            <div className="skeleton size-24 shrink-0 rounded-box" />
+            <div className="flex-1 space-y-3">
+              <div className="skeleton h-3 w-1/2" />
+              <div className="skeleton h-5" />
+              <div className="skeleton h-4 w-2/3" />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-async function List({ locale }: { locale: 'fa' | 'en' }) {
+async function List({
+  locale,
+  preview,
+}: {
+  locale: 'fa' | 'en';
+  preview?: BestSellerSelection;
+}) {
   await connection();
   const t = createTranslator({
     messages: locale === 'fa' ? fa : en,
     locale,
     namespace: 'bestSellers',
   });
-  const result = await getBestSellers().catch(() => null);
+  const result = await getBestSellers(preview).catch(() => null);
   if (!result?.products.length)
     return (
       <StorefrontReady>
@@ -65,11 +89,17 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
         )}
       </StorefrontReady>
     );
-  const { products, ranked } = result;
+  const { products, zigzag } = result;
   const digits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
   return (
     <StorefrontReady
-      preview={<Skeleton label={t('loading')} count={products.length} />}
+      preview={
+        <Skeleton
+          label={t('loading')}
+          count={products.length}
+          zigzag={zigzag}
+        />
+      }
     >
       <ol
         className={cn(
@@ -79,7 +109,10 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
         aria-labelledby="best-sellers-title"
       >
         {products.map((product, index) => {
-          const lead = index === 0 && products.length > 1;
+          const ranked =
+            index <
+            (result.rankedCount ?? (result.ranked ? products.length : 0));
+          const lead = featuredPosition(index, products.length, zigzag);
           const card = getCatalogProductCardProps({
             product,
             locale,
@@ -95,7 +128,7 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
               key={product.id}
               className={cn(
                 'group relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-3xl border border-base-content/10 bg-base-100 p-4 shadow-sm motion-safe:transition-colors hover:border-primary/40',
-                lead && featured,
+                lead,
                 lead &&
                   'flex-col items-stretch bg-linear-to-br from-primary/10 via-base-100 to-secondary/10 p-5',
 
@@ -106,6 +139,7 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
               <div
                 className={cn(
                   'relative grid aspect-square w-[34%] max-w-36 shrink-0 place-items-center rounded-2xl bg-radial from-primary/15 to-transparent',
+
                   lead && 'aspect-auto min-h-52 w-full max-w-none flex-1',
                 )}
               >
@@ -178,6 +212,7 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
                 </div>
                 <ProductCardActions
                   vertical
+
                   product={{
                     href: card.href,
                     name: card.name,
@@ -197,7 +232,8 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
 
 export async function BestSellers({
   params,
-}: Pick<PageProps<'/[locale]'>, 'params'>) {
+  preview,
+}: Pick<PageProps<'/[locale]'>, 'params'> & { preview?: BestSellerSelection }) {
   const locale = (await params).locale === 'fa' ? 'fa' : 'en';
   const t = createTranslator({ messages: locale === 'fa' ? fa : en, locale });
   return (
@@ -230,10 +266,16 @@ export async function BestSellers({
           </GradientButton>
         </div>
         <StorefrontLoading
-          fallback={<Skeleton label={t('bestSellers.loading')} />}
+          fallback={
+            <Skeleton
+              label={t('bestSellers.loading')}
+              zigzag={preview?.layout === 2}
+              count={preview?.layout === 2 ? ZIGZAG_COUNT : 5}
+            />
+          }
         >
           <Suspense fallback={null}>
-            <List locale={locale} />
+            <List locale={locale} preview={preview} />
           </Suspense>
         </StorefrontLoading>
       </div>

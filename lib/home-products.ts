@@ -1,4 +1,24 @@
 export const HOME_SELECTION_LIMIT = 12;
+export const ZIGZAG_COUNT = 10;
+export type BestSellerSelection = { layout: 1 | 2; ids: string[] };
+export function bestSellerSelection(
+  value: unknown,
+): BestSellerSelection | null {
+  // Older drafts and preview links stored the ordered IDs alone.
+  if (isHomeSelection(value)) return { layout: 1, ids: value };
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('layout' in value) ||
+    !('ids' in value)
+  )
+    return null;
+  const { layout, ids } = value;
+  if ((layout !== 1 && layout !== 2) || !isHomeSelection(ids)) return null;
+  if (layout === 2 && ids.length !== 0 && ids.length !== ZIGZAG_COUNT)
+    return null;
+  return { layout, ids };
+}
 export const showcaseSizes = [1, 2, 3] as const;
 export type ShowcaseSize = (typeof showcaseSizes)[number];
 export function showcaseSize(n?: number): ShowcaseSize {

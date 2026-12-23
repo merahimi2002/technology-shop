@@ -1,5 +1,6 @@
 import { renderToReadableStream } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
+import BestPreview from '@/app/[locale]/(store)/best-sellers-preview/page';
 import Page from '@/app/[locale]/(store)/showcase-preview/page';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import fa from '@/messages/fa.json';
@@ -36,5 +37,28 @@ it.each(['fa', 'en'] as const)(
     expect(html).toContain(messages.title);
     expect(html).toContain(messages.preview);
     expect(html).toContain('sample-category');
+  },
+);
+
+vi.mock('@/components/store/best-sellers', () => ({
+  BestSellers: ({ preview }: { preview: { ids: string[] } }) =>
+    preview.ids.join(','),
+}));
+it.each(['fa', 'en'] as const)(
+  'protects the %s best sellers preview and keeps selection order',
+  async (locale) => {
+    const stream = await renderToReadableStream(
+      BestPreview({
+        params: Promise.resolve({ locale }),
+        searchParams: Promise.resolve({
+          selection: JSON.stringify(['b', 'a']),
+        }),
+      }),
+    );
+    await stream.allReady;
+    const html = await new Response(stream).text();
+    expect(requireAdminUser).toHaveBeenCalledWith(locale, '/best-sellers');
+    expect(html).toContain((locale === 'fa' ? fa : en).bestSellers.title);
+    expect(html).toContain('b,a');
   },
 );

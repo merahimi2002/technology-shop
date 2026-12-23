@@ -3,7 +3,8 @@ import {
   saveHomeProducts,
   publishShowcase,
   saveShowcaseDraft,
-  saveBestSellers,
+  publishBestSellers,
+  saveBestSellersDraft,
 } from '@/app/[locale]/admin/home-products/actions';
 import {
   showcaseSlots,
@@ -126,25 +127,33 @@ it('reports a write failure without revalidating', async () => {
 
 it('keeps the best seller order separate from latest products and restores automatic mode', async () => {
   count.mockResolvedValue(2);
-  expect(await saveBestSellers(['b', 'a'])).toBe('saved');
-  expect(upsert.mock.calls[0][0].update).toEqual({ bestSellerIds: ['b', 'a'] });
+  expect(await publishBestSellers(['b', 'a'])).toBe('saved');
+  expect(upsert.mock.calls[0][0].update).toEqual({
+    bestSellerDraft: {},
+    bestSellerLayout: 1,
+    bestSellerIds: ['b', 'a'],
+  });
   expect(revalidatePath).toHaveBeenCalledWith(
     '/[locale]/admin/best-sellers',
     'page',
   );
   expect(revalidatePath).toHaveBeenCalledWith('/[locale]/(store)', 'page');
-  expect(await saveBestSellers([])).toBe('saved');
-  expect(upsert.mock.calls[1][0].update).toEqual({ bestSellerIds: [] });
+  expect(await publishBestSellers([])).toBe('saved');
+  expect(upsert.mock.calls[1][0].update).toEqual({
+    bestSellerDraft: {},
+    bestSellerLayout: 1,
+    bestSellerIds: [],
+  });
 });
 it('rejects invalid best sellers and unauthorized users', async () => {
   count.mockResolvedValue(0);
-  expect(await saveBestSellers(['inactive'])).toBe('invalid');
-  expect(await saveBestSellers(['a', 'a'])).toBe('invalid');
+  expect(await publishBestSellers(['inactive'])).toBe('invalid');
+  expect(await publishBestSellers(['a', 'a'])).toBe('invalid');
   expect(
-    await saveBestSellers(Array.from({ length: 13 }, (_, i) => String(i))),
+    await publishBestSellers(Array.from({ length: 13 }, (_, i) => String(i))),
   ).toBe('invalid');
   getCurrentUser.mockResolvedValue({ role: 'CUSTOMER' });
-  expect(await saveBestSellers([])).toBe('error');
+  expect(await publishBestSellers([])).toBe('error');
   expect(upsert).not.toHaveBeenCalled();
 });
 it('saves two distinct categories together and rejects invalid second picks', async () => {
@@ -236,4 +245,36 @@ it('blocks unauthorized draft and publish requests', async () => {
   expect(await saveShowcaseDraft([slot('a')])).toBe('error');
   expect(await publishShowcase([slot('a')])).toBe('error');
   expect(upsert).not.toHaveBeenCalled();
+});
+
+it('saves automatic and manual drafts without touching the homepage', async () => {
+  count.mockResolvedValue(1);
+  for (const ids of [[], ['a']]) {
+    expect(await saveBestSellersDraft(ids)).toBe('saved');
+    expect(upsert.mock.lastCall?.[0].update).toEqual({
+      bestSellerDraft: { layout: 1, ids },
+    });
+  }
+  expect(revalidatePath).not.toHaveBeenCalledWith('/[locale]/(store)', 'page');
+});
+
+it('keeps the zigzag layout in drafts and validates the count before publishing', async () => {
+  const ids = Array.from({ length: 10 }, (_, i) => String(i));
+  count.mockResolvedValue(10);
+  expect(await saveBestSellersDraft({ layout: 2, ids })).toBe('saved');
+  expect(upsert.mock.lastCall?.[0].update).toEqual({
+    bestSellerDraft: { layout: 2, ids },
+  });
+  expect(await publishBestSellers({ layout: 2, ids })).toBe('saved');
+  expect(upsert.mock.lastCall?.[0].update).toEqual({
+    bestSellerIds: ids,
+    bestSellerLayout: 2,
+    bestSellerDraft: {},
+  });
+  expect(await publishBestSellers({ layout: 2, ids: ids.slice(1) })).toBe(
+    'invalid',
+  );
+  expect(await publishBestSellers({ layout: 3, ids })).toBe('invalid');
+  count.mockResolvedValue(9);
+  expect(await publishBestSellers({ layout: 2, ids: [] })).toBe('invalid');
 });

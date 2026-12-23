@@ -1,0 +1,1 @@
+ALTER TABLE "SiteSettings" ADD COLUMN "bestSellerLayout" INTEGER NOT NULL DEFAULT 1;

@@ -1,11 +1,13 @@
 import { requireAdminUser } from '@/lib/auth/admin-session';
+import { getBestSellers } from '@/lib/best-sellers';
 import { getDb } from '@/lib/db';
 import { HomeProductsEditor } from '@/components/admin/home-products-editor';
-import { ShowcaseEditor } from './showcase-editor';
+import { BestSellersEditor, ShowcaseEditor } from './showcase-editor';
 import { categoryImageUrl } from '@/lib/store-navigation';
 import { productImageUrl } from '@/lib/admin/product-image-config';
 import {
   validShowcase,
+  bestSellerSelection,
   showcaseFields,
   showcaseSize,
   showcaseSelect,
@@ -24,7 +26,15 @@ export async function HomeProductSelection({
   const showcase = section === '/category-showcase';
   const bestSellers = section === '/best-sellers';
   const db = getDb();
-  const [settings, products, categories] = await Promise.all([
+  const [automatic, settings, products, categories] = await Promise.all([
+    bestSellers
+      ? Promise.all(
+          ([1, 2] as const).map(async (layout) => {
+            const result = await getBestSellers({ layout, ids: [] });
+            return result.products.map((product) => product.id);
+          }),
+        )
+      : [],
     db.siteSettings.findUnique({
       where: { id: 'site' },
       select: {
@@ -32,6 +42,8 @@ export async function HomeProductSelection({
         showcaseDraft: showcase,
         homeProductIds: true,
         bestSellerIds: true,
+        bestSellerLayout: bestSellers,
+        bestSellerDraft: bestSellers,
       },
     }),
     db.product.findMany({
@@ -90,15 +102,29 @@ export async function HomeProductSelection({
       />
     );
   }
+  const draft = bestSellers
+    ? bestSellerSelection(settings?.bestSellerDraft)
+    : null;
   const ids = orderedItems(
     products,
-    (bestSellers ? settings?.bestSellerIds : settings?.homeProductIds) ?? [],
+    draft?.ids ??
+      (bestSellers ? settings?.bestSellerIds : settings?.homeProductIds) ??
+      [],
   ).map((p) => p.id);
-  return (
-    <HomeProductsEditor
-      bestSellers={bestSellers}
-      products={products}
-      initial={ids}
-    />
-  );
+  if (bestSellers)
+    return (
+      <BestSellersEditor
+        automatic={automatic}
+        initial={ids}
+        initialLayout={
+          draft?.layout ?? (settings?.bestSellerLayout === 2 ? 2 : 1)
+        }
+        hasDraft={draft !== null}
+        products={products.map(({ images, ...p }) => ({
+          ...p,
+          image: productImageUrl(images[0]?.path),
+        }))}
+      />
+    );
+  return <HomeProductsEditor products={products} initial={ids} />;
 }

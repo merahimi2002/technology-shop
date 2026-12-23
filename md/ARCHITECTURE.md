@@ -36,7 +36,16 @@ Admins and owners manage independent image slides at `/[locale]/admin/slider-pro
 
 Admins and owners select up to 12 categories at `/[locale]/admin/home-categories`. The homepage carousel reads ordered `SiteSettings.homeCategoryIds` and skips deleted entries. An empty selection or no remaining matches restores all categories sorted by localized name. The navigation menu always uses the complete list.
 
-Admins and owners can order up to 12 active products at `/[locale]/admin/best-sellers`. The selection uses `SiteSettings.bestSellerIds` independently of the latest products. An empty or entirely inactive selection ranks active products by total units across variants in paid, processing, shipped and delivered orders. Ties use product ID. Without qualifying sales, up to five in-stock homepage picks appear without ranks, falling back to recent in-stock products.
+**Best sellers.** At `/[locale]/admin/best-sellers`, admins and owners can switch between two [layout cards](DESIGN_SYSTEM.md#best-sellers-editor). Each card retains its own mode and ordered IDs while the editor is open. Only the selected card participates in preview, save and publish.
+
+- Preview opens `/[locale]/best-sellers-preview` in a new tab. The route checks admin access and validates the current selection without writing it.
+- Save writes the selected layout and IDs to `SiteSettings.bestSellerDraft`. Empty IDs select automatic mode. An empty object means no draft. Reloading restores the shared draft when present, otherwise the published configuration. The other card starts in automatic mode.
+- Publish validates the selection, updates `SiteSettings.bestSellerLayout` and `SiteSettings.bestSellerIds`, and clears the draft in one write.
+
+The editor loads both automatic lists through `getBestSellers`, the same function used for preview and the homepage. It ranks active products by units sold across variants in paid, processing, shipped and delivered orders. Product ID breaks ties.
+
+- **Featured** accepts 1–12 distinct active products in manual mode. Automatic mode also applies when all manual products become inactive. Without qualifying sales it shows up to five unranked, in-stock homepage picks, falling back to recent in-stock products.
+- **Zigzag** requires ten active products. Manual mode requires exactly ten unique IDs. Automatic mode fills the list from sales, then in-stock homepage picks, then recent active products. If manual products become inactive, remaining selections keep their order and the same sources fill the gaps. Suggestions receive no sales rank and products never repeat.
 
 Admins and owners manage the homepage carousel at `/[locale]/admin/home-products`. The server validates up to 12 unique active product IDs and stores their order in `SiteSettings.homeProductIds`. A blank position appends the product. A one-based position inserts it before the product at that position, shifting later products down. The homepage skips deleted and inactive products. Automatic mode stores an empty array. When no selected products remain active, the homepage displays the 12 newest active products. This selection is independent of product detail recommendations.
 

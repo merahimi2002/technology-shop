@@ -1,23 +1,24 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useId, useState } from 'react';
 import { useLocale, useTranslations, useFormatter } from 'next-intl';
-import { Eye, GripVertical, RefreshCw, X, Layers } from 'lucide-react';
-import { BsRocketTakeoff } from 'react-icons/bs';
-import { toast } from 'sonner';
+import { GripVertical, RefreshCw, X, Layers } from 'lucide-react';
+import { PublicationFrame } from './publication-frame';
 import { AdminFrame } from './admin-page-frame';
-import { AdminActionButton } from './admin-action-button';
-import { GradientButton } from '@/components/gradient-button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { FormError } from '@/components/ui/form-error';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import {
   saveShowcaseDraft,
+  saveBestSellersDraft,
+  publishBestSellers,
   publishShowcase,
 } from '@/app/[locale]/admin/home-products/actions';
 import {
   showcaseSizes,
+  HOME_SELECTION_LIMIT,
+  ZIGZAG_COUNT,
   showcaseSize,
   orderedItems,
   reorderShowcase,
@@ -74,6 +75,7 @@ function SizeSwitch({
   value: ShowcaseSize;
   onChange: (n: ShowcaseSize) => void;
   maximum?: number;
+
   column?: number;
 }) {
   const format = useFormatter();
@@ -123,8 +125,14 @@ const header =
 export function ShowcaseSkeleton() {
   return <LoadingPanels limits={[2, 2]} />;
 }
-function LoadingPanels({ limits }: { limits: number[] }) {
-  const t = useTranslations('showcase');
+function LoadingPanels({
+  limits,
+  best = false,
+}: {
+  limits: number[];
+  best?: boolean;
+}) {
+  const t = useTranslations(best ? 'bestSellers' : 'showcase');
   return (
     <AdminFrame
       title={t('title')}
@@ -141,13 +149,15 @@ function LoadingPanels({ limits }: { limits: number[] }) {
         role="status"
         className={cn(
           grid,
-          limits.length === 1 && 'mx-auto max-w-2xl md:grid-cols-1',
+          limits.length === 1 && 'md:grid-cols-1',
+          !best && limits.length === 1 && 'mx-auto max-w-2xl',
+
           limits.length === 3 && '2xl:grid-cols-3',
           'p-4 sm:p-5 motion-reduce:[&_.skeleton]:animate-none',
         )}
       >
         <span className="sr-only">{t('loading')}</span>
-        <div className="skeleton col-span-full h-14 rounded-box" />
+        {!best && <div className="skeleton col-span-full h-14 rounded-box" />}
         {limits.map((limit, i) => (
           <div key={i} className={cn(panel, 'space-y-4')}>
             <div className={cn(header, 'skeleton')} />
@@ -167,12 +177,20 @@ function LoadingPanels({ limits }: { limits: number[] }) {
 
 function ShowcasePanel({
   draft,
+  bestLayout,
+  automaticIds = [],
+  active = true,
+  onSelect,
   index,
   categories,
   products,
   update,
 }: {
   draft: Draft;
+  bestLayout?: 1 | 2;
+  automaticIds?: string[];
+  active?: boolean;
+  onSelect?: () => void;
   index: number;
   categories: Item[];
   products: Product[];
@@ -187,14 +205,27 @@ function ShowcasePanel({
     label: name(item),
     keywords: locale === 'fa' ? item.nameEn : item.nameFa,
   });
-  const { manual, category, ids, limit } = draft;
+  const best = useTranslations('bestSellers');
+  const { manual, category, ids } = draft;
+  const limit =
+    bestLayout === 2
+      ? ZIGZAG_COUNT
+      : bestLayout === 1
+        ? HOME_SELECTION_LIMIT
+        : draft.limit;
   const current = categories.find((c) => c.id === category);
-  const available = products.filter((p) => p.categoryId === category);
+  const available = bestLayout
+    ? products
+    : products.filter((p) => p.categoryId === category);
   const shown = manual
     ? orderedItems(available, ids)
-    : available.slice(0, limit);
+    : bestLayout
+      ? orderedItems(available, automaticIds)
+      : available.slice(0, limit);
   const remaining = available.filter((p) => !ids.includes(p.id));
-  const title = t(index === 0 ? 'first' : index === 1 ? 'second' : 'third');
+  const title = bestLayout
+    ? best(bestLayout === 1 ? 'classic' : 'zigzag')
+    : t(index === 0 ? 'first' : index === 1 ? 'second' : 'third');
   const color = colors[index];
   const [drag, setDrag] = useState<{
     start: number;
@@ -216,7 +247,9 @@ function ShowcasePanel({
     setOffset(0);
   }
   return (
-    <fieldset className={cn(panel, 'space-y-4')}>
+    <fieldset
+      className={cn(panel, 'space-y-4', bestLayout && active && color.border)}
+    >
       <legend className="sr-only">{title}</legend>
       <div
         className={cn(
@@ -230,12 +263,26 @@ function ShowcasePanel({
         )}
       >
         <h2 className="min-w-0 text-lg font-extrabold wrap-anywhere sm:text-xl">
-          {title}
+          {bestLayout ? (
+            <label className="flex cursor-pointer items-center gap-2 after:absolute after:inset-0">
+              <input
+                type="radio"
+                name="bestSellerLayout"
+                className={cn('radio shrink-0', color.radio)}
+                checked={active}
+                value={bestLayout}
+                onChange={onSelect}
+              />
+              {title}
+            </label>
+          ) : (
+            title
+          )}
         </h2>
         <div className="absolute end-3 top-2 size-24 sm:size-28 rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 rtl:-rotate-6">
           <ImagePreview
             round
-            image={current?.image}
+            image={bestLayout ? shown[0]?.image : current?.image}
             size={224}
             fallback={
               <Layers aria-hidden className="size-10 text-primary-content" />
@@ -243,196 +290,225 @@ function ShowcasePanel({
           />
         </div>
       </div>
-      <SearchableSelect
-        required
-        label={t('category')}
-        options={categories.map(option)}
-        value={category}
-        onChange={(next) => update({ category: next, ids: [] })}
-      />
-      <fieldset className="grid grid-cols-2 rounded-field border border-base-content/10 bg-base-200/50 p-1">
-        <legend className="sr-only">{t('mode')}</legend>
-        {[true, false].map((isManual) => (
-          <label
-            key={String(isManual)}
-            className={cn(
-              'flex min-h-9 cursor-pointer items-center justify-center rounded-field text-sm font-semibold has-focus-visible:outline-2 motion-safe:transition-colors',
-              color.focus,
-              manual === isManual
-                ? color.mode
-                : 'text-base-content/65 hover:bg-base-100',
-            )}
-          >
-            <input
-              type="radio"
-              name={'showcase-' + index}
-              className="sr-only"
-              checked={manual === isManual}
-              onChange={() => update({ manual: isManual })}
-            />
-            {t(isManual ? 'manual' : 'automatic')}
-          </label>
-        ))}
-      </fieldset>
-      <SizeSwitch
-        column={index}
-        label={t('productCount')}
-        value={limit}
-        onChange={(next) => update({ limit: next, ids: ids.slice(0, next) })}
-      />
-      <div className="flex min-h-6 flex-wrap items-center justify-between gap-2 text-sm">
-        <strong aria-live="polite" className={color.icon}>
-          {t('count', { count: shown.length, limit })}
-        </strong>
-        {!manual && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-base-content/70">
-            <RefreshCw size={15} aria-hidden className={color.icon} />
-            {t('newest')}
-          </span>
+      <fieldset
+        disabled={!active}
+        className="min-w-0 space-y-4 disabled:opacity-60"
+      >
+        {!bestLayout && (
+          <SearchableSelect
+            required
+            label={t('category')}
+            options={categories.map(option)}
+            value={category}
+            onChange={(next) => update({ category: next, ids: [] })}
+          />
         )}
-      </div>
-      <ol className="space-y-3 [--storefront-entry-duration:250ms]">
-        {shown.map((product, row) => {
-          const active = drag?.row === row;
-          const target = drag
-            ? destination(drag.row, offset, drag.distance)
-            : row;
-          const shift =
-            drag && row > drag.row && row <= target
-              ? -drag.distance
-              : drag && row < drag.row && row >= target
-                ? drag.distance
-                : 0;
-          return (
-            <li
-              key={product.id}
+        <fieldset className="grid grid-cols-2 rounded-field border border-base-content/10 bg-base-200/50 p-1">
+          <legend className="sr-only">{t('mode')}</legend>
+          {[true, false].map((isManual) => (
+            <label
+              key={String(isManual)}
               className={cn(
-                'relative flex min-h-24 items-center gap-2 rounded-2xl border border-base-content/10 bg-base-100 p-2 sm:p-3',
-                entry.enter,
-                active && ['z-10 shadow-lg', color.border],
+                'flex min-h-9 cursor-pointer items-center justify-center rounded-field text-sm font-semibold has-focus-visible:outline-2 motion-safe:transition-colors',
+                color.focus,
+                manual === isManual
+                  ? color.mode
+                  : 'text-base-content/65 hover:bg-base-100',
               )}
-              style={{
-                transform: active
-                  ? 'translateY(' + offset + 'px)'
-                  : shift
-                    ? 'translateY(' + shift + 'px)'
-                    : undefined,
-              }}
             >
-              <span
+              <input
+                type="radio"
+                name={'showcase-' + index}
+                className="sr-only"
+                checked={manual === isManual}
+                onChange={() => update({ manual: isManual })}
+              />
+              {t(isManual ? 'manual' : 'automatic')}
+            </label>
+          ))}
+        </fieldset>
+        {!bestLayout && (
+          <SizeSwitch
+            column={index}
+            label={t('productCount')}
+            value={draft.limit}
+            onChange={(next) =>
+              update({ limit: next, ids: ids.slice(0, next) })
+            }
+          />
+        )}
+        {bestLayout && (
+          <p className="text-sm leading-7 text-base-content/75">
+            {best(bestLayout === 2 ? 'zigzagHint' : 'hint')}
+          </p>
+        )}
+        <div className="flex min-h-6 flex-wrap items-center justify-between gap-2 text-sm">
+          <strong aria-live="polite" className={color.icon}>
+            {t('count', { count: shown.length, limit })}
+          </strong>
+          {!manual && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-base-content/70">
+              <RefreshCw size={15} aria-hidden className={color.icon} />
+              {bestLayout ? best('auto') : t('newest')}
+            </span>
+          )}
+        </div>
+        {bestLayout && !manual && !shown.length && (
+          <p className="text-sm text-base-content/70">{best('empty')}</p>
+        )}
+        <ol
+          className={cn(
+            '[--storefront-entry-duration:250ms]',
+            bestLayout === 2 && !manual
+              ? 'grid grid-cols-1 gap-3 2xl:grid-cols-2'
+              : 'space-y-3',
+          )}
+        >
+          {shown.map((product, row) => {
+            const active = drag?.row === row;
+            const target = drag
+              ? destination(drag.row, offset, drag.distance)
+              : row;
+            const shift =
+              drag && row > drag.row && row <= target
+                ? -drag.distance
+                : drag && row < drag.row && row >= target
+                  ? drag.distance
+                  : 0;
+            return (
+              <li
+                key={product.id}
                 className={cn(
-                  'badge badge-soft badge-sm shrink-0 border-0 font-bold',
-                  color.badge,
+                  'relative flex min-h-24 items-center gap-2 rounded-2xl border border-base-content/10 bg-base-100 p-2 sm:p-3',
+                  entry.enter,
+                  active && ['z-10 shadow-lg', color.border],
                 )}
+                style={{
+                  transform: active
+                    ? 'translateY(' + offset + 'px)'
+                    : shift
+                      ? 'translateY(' + shift + 'px)'
+                      : undefined,
+                }}
               >
-                {format.number(row + 1)}
-              </span>
-              <div className="size-12 shrink-0 sm:size-16 [&>span]:bg-transparent">
-                <ImagePreview image={product.image} size={128} />
-              </div>
-              <span className="min-w-0 flex-1 text-start text-sm font-bold wrap-anywhere">
-                <bdi>{name(product)}</bdi>
-              </span>
-              {manual && (
-                <div className="flex shrink-0 items-center">
-                  {ids.length > 1 && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm btn-square touch-none cursor-grab text-base-content/60 active:cursor-grabbing"
-                      aria-label={t('swap', { name: name(product) })}
-                      title={t('swap', { name: name(product) })}
-                      onClick={(e) => {
-                        if (e.detail === 0) move(row, (row + 1) % ids.length);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                          e.preventDefault();
-                          move(
+                <span
+                  className={cn(
+                    'badge badge-soft badge-sm shrink-0 border-0 font-bold',
+                    color.badge,
+                  )}
+                >
+                  {format.number(row + 1)}
+                </span>
+                <div className="size-12 shrink-0 sm:size-16 [&>span]:bg-transparent">
+                  <ImagePreview image={product.image} size={128} />
+                </div>
+                <span className="min-w-0 flex-1 text-start text-sm font-bold wrap-anywhere">
+                  <bdi>{name(product)}</bdi>
+                </span>
+                {manual && (
+                  <div className="flex shrink-0 items-center">
+                    {ids.length > 1 && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm btn-square touch-none cursor-grab text-base-content/60 active:cursor-grabbing"
+                        aria-label={t('swap', { name: name(product) })}
+                        title={t('swap', { name: name(product) })}
+                        onClick={(e) => {
+                          if (e.detail === 0) move(row, (row + 1) % ids.length);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            move(
+                              row,
+                              Math.min(
+                                ids.length - 1,
+                                Math.max(
+                                  0,
+                                  row + (e.key === 'ArrowUp' ? -1 : 1),
+                                ),
+                              ),
+                            );
+                          }
+                        }}
+                        onPointerDown={(e) => {
+                          if (!e.isPrimary || e.button !== 0) return;
+                          const item = e.currentTarget.closest('li');
+                          const sibling =
+                            row === 0
+                              ? item?.nextElementSibling
+                              : item?.previousElementSibling;
+                          if (!item || !sibling) return;
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          setDrag({
+                            start: e.clientY,
                             row,
-                            Math.min(
-                              ids.length - 1,
-                              Math.max(0, row + (e.key === 'ArrowUp' ? -1 : 1)),
+                            distance: Math.abs(
+                              item.getBoundingClientRect().top -
+                                sibling.getBoundingClientRect().top,
+                            ),
+                          });
+                        }}
+                        onPointerMove={(e) => {
+                          const d = drag;
+                          if (d?.row !== row) return;
+                          const delta = e.clientY - d.start;
+                          setOffset(
+                            Math.max(
+                              -row * d.distance,
+                              Math.min(
+                                delta,
+                                (ids.length - 1 - row) * d.distance,
+                              ),
                             ),
                           );
-                        }
-                      }}
-                      onPointerDown={(e) => {
-                        if (!e.isPrimary || e.button !== 0) return;
-                        const item = e.currentTarget.closest('li');
-                        const sibling =
-                          row === 0
-                            ? item?.nextElementSibling
-                            : item?.previousElementSibling;
-                        if (!item || !sibling) return;
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        setDrag({
-                          start: e.clientY,
-                          row,
-                          distance: Math.abs(
-                            item.getBoundingClientRect().top -
-                              sibling.getBoundingClientRect().top,
-                          ),
-                        });
-                      }}
-                      onPointerMove={(e) => {
-                        const d = drag;
-                        if (d?.row !== row) return;
-                        const delta = e.clientY - d.start;
-                        setOffset(
-                          Math.max(
-                            -row * d.distance,
-                            Math.min(
-                              delta,
-                              (ids.length - 1 - row) * d.distance,
-                            ),
-                          ),
-                        );
-                      }}
-                      onPointerUp={(e) => {
-                        const d = drag;
-                        if (!d || d.row !== row) return;
-                        const delta = e.clientY - d.start;
-                        move(
-                          row,
-                          Math.abs(delta) < 5
-                            ? (row + 1) % ids.length
-                            : destination(row, delta, d.distance),
-                        );
-                        resetDrag();
-                      }}
-                      onLostPointerCapture={resetDrag}
-                      onPointerCancel={resetDrag}
+                        }}
+                        onPointerUp={(e) => {
+                          const d = drag;
+                          if (!d || d.row !== row) return;
+                          const delta = e.clientY - d.start;
+                          move(
+                            row,
+                            Math.abs(delta) < 5
+                              ? (row + 1) % ids.length
+                              : destination(row, delta, d.distance),
+                          );
+                          resetDrag();
+                        }}
+                        onLostPointerCapture={resetDrag}
+                        onPointerCancel={resetDrag}
+                      >
+                        <GripVertical size={18} aria-hidden />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-square btn-sm btn-ghost hover:btn-error"
+                      aria-label={t('remove', { name: name(product) })}
+                      onClick={() =>
+                        update({ ids: ids.filter((id) => id !== product.id) })
+                      }
                     >
-                      <GripVertical size={18} aria-hidden />
+                      <X size={16} aria-hidden />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-square btn-sm btn-ghost hover:btn-error"
-                    aria-label={t('remove', { name: name(product) })}
-                    onClick={() =>
-                      update({ ids: ids.filter((id) => id !== product.id) })
-                    }
-                  >
-                    <X size={16} aria-hidden />
-                  </button>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {manual && ids.length < limit && remaining.length > 0 && (
-        <SearchableSelect
-          label={t('add')}
-          value=""
-          options={remaining.map(option)}
-          onChange={(id) => update({ ids: [...ids, id] })}
-        />
-      )}
-      {manual && !ids.length && (
-        <FormError severity="warning">{t('choose')}</FormError>
-      )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {manual && ids.length < limit && remaining.length > 0 && (
+          <SearchableSelect
+            label={bestLayout ? best('add') : t('add')}
+            value=""
+            options={remaining.map(option)}
+            onChange={(id) => update({ ids: [...ids, id] })}
+          />
+        )}
+        {manual && !ids.length && !bestLayout && (
+          <FormError severity="warning">{t('choose')}</FormError>
+        )}
+      </fieldset>
     </fieldset>
   );
 }
@@ -451,13 +527,10 @@ export function ShowcaseEditor({
   products: Product[];
 }) {
   const t = useTranslations('showcase');
-  const labels = useTranslations('adminProducts');
+
   const [drafts, setDrafts] = useState(() =>
     slots.map((slot) => ({ ...slot, manual: !!slot.ids.length })),
   );
-  const locale = useLocale();
-  const [pending, start] = useTransition();
-  const [operation, setOperation] = useState<'save' | 'publish'>('save');
   const [count, setCount] = useState<ShowcaseSize>(
     showcaseSize(Math.min(initialCount, slots.length)),
   );
@@ -474,107 +547,19 @@ export function ShowcaseEditor({
     ids: manual ? ids : [],
   }));
   const serialized = JSON.stringify(selection);
-  const [last, setLast] = useState({ serialized, draft: hasDraft });
-  const status =
-    invalid || last.serialized !== serialized
-      ? 'unsaved'
-      : last.draft
-        ? 'draft'
-        : 'live';
   if (useSkeletonPreview())
     return <LoadingPanels limits={visible.map((d) => d.limit)} />;
-  function save(action: 'save' | 'publish') {
-    if (invalid || pending) return;
-    setOperation(action);
-    start(async () => {
-      try {
-        const result = await (
-          action === 'save' ? saveShowcaseDraft : publishShowcase
-        )(selection);
-        if (result === 'saved') {
-          setLast({ serialized, draft: action === 'save' });
-          toast.success(t(action === 'save' ? 'saved' : 'published'));
-        } else toast.error(t(result));
-      } catch {
-        toast.error(t('error'));
-      }
-    });
-  }
-  const saving = pending && operation === 'save';
-  const publishing = pending && operation === 'publish';
-  const spinner = (
-    <span
-      aria-hidden
-      className="loading loading-spinner size-4 motion-reduce:animate-none"
-    />
-  );
   return (
-    <AdminFrame
-      label={t('title')}
-      title={t('title')}
-      titleBadge={
-        <span
-          role="status"
-          className={cn(
-            'badge badge-soft shrink-0',
-            status === 'live'
-              ? 'badge-success'
-              : status === 'draft'
-                ? 'badge-info'
-                : 'badge-warning',
-          )}
-        >
-          {t(status)}
-        </span>
-      }
-      subtitle={t('subtitle')}
-      action={
-        <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:[&>*]:btn-sm">
-          <a
-            className="btn btn-soft btn-primary rounded-full"
-            aria-disabled={invalid || pending}
-            href={
-              invalid || pending
-                ? undefined
-                : `/${locale}/showcase-preview?selection=${encodeURIComponent(serialized)}`
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('previewHint')}
-          >
-            <Eye size={17} aria-hidden />
-            {t('preview')}
-          </a>
-          <AdminActionButton
-            type="button"
-            className="btn btn-soft btn-success rounded-full px-5"
-            pending={saving}
-            pendingLabel={labels('saving')}
-            disabled={invalid || pending}
-            onClick={() => save('save')}
-          >
-            {t('save')}
-          </AdminActionButton>
-          <GradientButton
-            type="button"
-            icon={
-              publishing ? (
-                spinner
-              ) : (
-                <BsRocketTakeoff className="ltr:rotate-180" />
-              )
-            }
-            aria-busy={publishing}
-            aria-label={publishing ? t('publishing') : undefined}
-            disabled={invalid || pending}
-            onClick={() => save('publish')}
-          >
-            {t('publish')}
-          </GradientButton>
-        </div>
+    <PublicationFrame
+      namespace="showcase"
+      serialized={serialized}
+      hasDraft={hasDraft}
+      invalid={invalid}
+      submit={(action) =>
+        (action === 'save' ? saveShowcaseDraft : publishShowcase)(selection)
       }
     >
-      <fieldset className="min-w-0 p-4 sm:p-5" disabled={pending}>
+      <div className="min-w-0 p-4 sm:p-5">
         <div className="mb-4 rounded-box border border-base-content/10 bg-base-100/80 px-4 py-2">
           <SizeSwitch
             label={t('showcaseCount')}
@@ -636,7 +621,93 @@ export function ShowcaseEditor({
           ))}
         </div>
         {duplicate && <FormError>{t('duplicate')}</FormError>}
+      </div>
+    </PublicationFrame>
+  );
+}
+
+export function BestSellersEditor({
+  automatic,
+  products,
+  initial,
+  initialLayout,
+  hasDraft,
+}: {
+  products: Product[];
+  initial: string[];
+  initialLayout: 1 | 2;
+  automatic: string[][];
+  hasDraft: boolean;
+}) {
+  const t = useTranslations('bestSellers');
+  const [layout, setLayout] = useState(initialLayout);
+  const [drafts, setDrafts] = useState<Draft[]>(() =>
+    [1, 2].map((n) => ({
+      manual: n === initialLayout && initial.length > 0,
+      ids: n === initialLayout ? initial : [],
+      category: '',
+      limit: 1,
+    })),
+  );
+  const { manual, ids } = drafts[layout - 1];
+  const selection = { layout, ids: manual ? ids : [] };
+  const invalid =
+    layout === 2
+      ? manual
+        ? ids.length !== ZIGZAG_COUNT
+        : products.length < ZIGZAG_COUNT
+      : manual && !ids.length;
+  if (useSkeletonPreview())
+    return (
+      <LoadingPanels
+        best
+        limits={drafts.map((draft, i) =>
+          draft.manual ? draft.ids.length : automatic[i].length,
+        )}
+      />
+    );
+  return (
+    <PublicationFrame
+      namespace="bestSellers"
+      serialized={JSON.stringify(selection)}
+      hasDraft={hasDraft}
+      invalid={invalid}
+      submit={(action) =>
+        (action === 'save' ? saveBestSellersDraft : publishBestSellers)(
+          selection,
+        )
+      }
+    >
+      <fieldset className={cn(grid, 'p-4 sm:p-5')}>
+        <legend className="sr-only">{t('layout')}</legend>
+        {([1, 2] as const).map((n) => (
+          <div key={n} className="min-w-0 space-y-3">
+            <ShowcasePanel
+              bestLayout={n}
+              automaticIds={automatic[n - 1]}
+              active={layout === n}
+              onSelect={() => setLayout(n)}
+              index={n - 1}
+              categories={[]}
+              products={products}
+              draft={drafts[n - 1]}
+              update={(change) => {
+                if (n !== layout) return;
+                setDrafts((prev) =>
+                  prev.map((draft, index) =>
+                    index === n - 1 ? { ...draft, ...change } : draft,
+                  ),
+                );
+              }}
+            />
+            {invalid && layout === n && (
+              <FormError severity="warning">
+                {t(n === 2 ? 'needTen' : 'needOne')}
+              </FormError>
+            )}
+          </div>
+        ))}
       </fieldset>
-    </AdminFrame>
+    </PublicationFrame>
   );
 }

@@ -6,6 +6,7 @@ import { canAccessAdmin } from '@/lib/auth/admin-access';
 import { getDb } from '@/lib/db';
 import {
   isHomeSelection,
+  bestSellerSelection,
   validShowcase,
   showcaseFields,
   type ShowcaseSlot,
@@ -15,7 +16,11 @@ export async function saveHomeProducts(ids: unknown) {
   return saveSelection(ids, 'homeProductIds');
 }
 
-export async function saveBestSellers(ids: unknown) {
+export async function saveBestSellersDraft(ids: unknown) {
+  return saveSelection(ids, 'bestSellerDraft');
+}
+
+export async function publishBestSellers(ids: unknown) {
   return saveSelection(ids, 'bestSellerIds');
 }
 
@@ -76,11 +81,13 @@ async function writeShowcase(
 }
 
 async function saveSelection(
-  ids: unknown,
-  field: 'homeProductIds' | 'bestSellerIds',
+  input: unknown,
+  field: 'homeProductIds' | 'bestSellerIds' | 'bestSellerDraft',
 ): Promise<'saved' | 'invalid' | 'error'> {
   const user = await getCurrentUser();
   if (!user || !canAccessAdmin(user.role)) return 'error';
+  const best = field === 'homeProductIds' ? null : bestSellerSelection(input);
+  const ids = field === 'homeProductIds' ? input : best?.ids;
   if (!isHomeSelection(ids)) return 'invalid';
   try {
     const db = getDb();
@@ -92,9 +99,22 @@ async function saveSelection(
       })) !== ids.length
     )
       return 'invalid';
-    const data = {
-      [field]: ids,
-    };
+    if (
+      best?.layout === 2 &&
+      !ids.length &&
+      (await db.product.count({ where: { status: 'ACTIVE' } })) < 10
+    )
+      return 'invalid';
+    const data =
+      field === 'bestSellerIds'
+        ? {
+            bestSellerIds: ids,
+            bestSellerDraft: {},
+            bestSellerLayout: best?.layout,
+          }
+        : field === 'bestSellerDraft'
+          ? { bestSellerDraft: best! }
+          : { homeProductIds: ids };
     await db.siteSettings.upsert({
       where: { id: 'site' },
       update: data,
@@ -104,9 +124,9 @@ async function saveSelection(
   } catch {
     return 'error';
   }
-  revalidatePath('/[locale]/(store)', 'page');
+  if (field !== 'bestSellerDraft') revalidatePath('/[locale]/(store)', 'page');
   revalidatePath(
-    field === 'bestSellerIds'
+    field !== 'homeProductIds'
       ? '/[locale]/admin/best-sellers'
       : '/[locale]/admin/home-products',
     'page',
