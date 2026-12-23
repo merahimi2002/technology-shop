@@ -3,6 +3,10 @@
 import { useId, useState } from 'react';
 import { useLocale, useTranslations, useFormatter } from 'next-intl';
 import { GripVertical, RefreshCw, X, Layers } from 'lucide-react';
+import {
+  saveHomeCategoriesDraft,
+  publishHomeCategories,
+} from '@/app/[locale]/admin/home-categories/actions';
 import { PublicationFrame } from './publication-frame';
 import { AdminFrame } from './admin-page-frame';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -18,6 +22,7 @@ import {
   publishShowcase,
 } from '@/app/[locale]/admin/home-products/actions';
 import {
+  categoryCounts,
   showcaseSizes,
   HOME_SELECTION_LIMIT,
   ZIGZAG_COUNT,
@@ -74,12 +79,14 @@ function SizeSwitch<T extends number>({
   value,
   onChange,
   maximum = Infinity,
+  zeroLabel,
 }: {
   label: string;
   choices: readonly T[];
   value: number;
   onChange: (n: T) => void;
   maximum?: number;
+  zeroLabel?: string;
   column?: number;
 }) {
   const format = useFormatter();
@@ -111,7 +118,7 @@ function SizeSwitch<T extends number>({
                 checked={value === n && n <= maximum}
                 onChange={() => onChange(n)}
               />
-              {format.number(n)}
+              {n === 0 ? zeroLabel : format.number(n)}
             </label>
           );
         })}
@@ -136,7 +143,7 @@ function LoadingPanels({
 }: {
   limits: number[];
   twoColumns?: boolean;
-  namespace?: 'showcase' | 'bestSellers' | 'homeProducts';
+  namespace?: 'showcase' | 'homeProducts' | 'homeCategories';
 }) {
   const t = useTranslations(namespace);
   return (
@@ -154,10 +161,8 @@ function LoadingPanels({
       <div
         role="status"
         className={cn(
-          namespace === 'homeProducts' ? 'min-w-0 lg:w-1/2' : grid,
-          namespace !== 'homeProducts' &&
-            limits.length === 1 &&
-            'md:grid-cols-1',
+          namespace !== 'showcase' ? 'min-w-0 lg:w-1/2' : grid,
+          namespace === 'showcase' && limits.length === 1 && 'md:grid-cols-1',
           namespace === 'showcase' &&
             limits.length === 1 &&
             'mx-auto max-w-2xl',
@@ -193,7 +198,7 @@ function LoadingPanels({
 function ShowcasePanel({
   draft,
   bestLayout,
-  latest = false,
+  carousel,
   automaticCount = HOME_SELECTION_LIMIT,
   onCountChange,
   automaticIds = [],
@@ -206,7 +211,7 @@ function ShowcasePanel({
 }: {
   draft: Draft;
   bestLayout?: 1 | 2;
-  latest?: boolean;
+  carousel?: 'homeProducts' | 'homeCategories';
   automaticCount?: number;
   onCountChange?: (count: number) => void;
   automaticIds?: string[];
@@ -214,7 +219,7 @@ function ShowcasePanel({
   onSelect?: () => void;
   index: number;
   categories: Item[];
-  products: Product[];
+  products: Item[];
   update: (change: Partial<Draft>) => void;
 }) {
   const t = useTranslations('showcase');
@@ -227,13 +232,15 @@ function ShowcasePanel({
     keywords: locale === 'fa' ? item.nameEn : item.nameFa,
   });
   const best = useTranslations('bestSellers');
-  const home = useTranslations('homeProducts');
+  const home = useTranslations(carousel ?? 'homeProducts');
+  const categoryLabels = useTranslations('homeCategories');
+  const isCategories = carousel === 'homeCategories';
   const latestMessages = useTranslations('latestProducts');
-  const categoryPanel = !latest && !bestLayout;
+  const categoryPanel = !carousel && !bestLayout;
   const { manual, category, ids } = draft;
   const limit =
-    latest && !manual
-      ? automaticCount
+    carousel && !manual
+      ? automaticCount || products.length
       : bestLayout === 2
         ? ZIGZAG_COUNT
         : !categoryPanel
@@ -242,14 +249,14 @@ function ShowcasePanel({
   const current = categories.find((c) => c.id === category);
   const available = !categoryPanel
     ? products
-    : products.filter((p) => p.categoryId === category);
+    : products.filter((p) => 'categoryId' in p && p.categoryId === category);
   const shown = manual
     ? orderedItems(available, ids)
     : bestLayout
       ? orderedItems(available, automaticIds)
       : available.slice(0, limit);
   const remaining = available.filter((p) => !ids.includes(p.id));
-  const title = latest
+  const title = carousel
     ? home('panelTitle')
     : bestLayout
       ? best(bestLayout === 1 ? 'classic' : 'zigzag')
@@ -366,42 +373,56 @@ function ShowcasePanel({
             }
           />
         )}
-        {latest && !manual && (
+        {carousel && !manual && (
           <SizeSwitch
-            choices={latestCounts}
+            choices={isCategories ? categoryCounts : latestCounts}
+            zeroLabel={categoryLabels('all')}
             column={2}
-            label={t('productCount')}
+            label={
+              isCategories ? categoryLabels('categoryCount') : t('productCount')
+            }
             value={automaticCount}
             onChange={(n) => onCountChange?.(n)}
           />
         )}
         {!categoryPanel && (
           <p className="text-sm leading-7 text-base-content/75">
-            {latest
+            {carousel
               ? home('hint')
               : best(bestLayout === 2 ? 'zigzagHint' : 'hint')}
           </p>
         )}
         <div className="flex min-h-6 flex-wrap items-center justify-between gap-2 text-sm">
           <strong aria-live="polite" className={color.icon}>
-            {t('count', { count: shown.length, limit })}
+            {(isCategories ? categoryLabels : t)('count', {
+              count: shown.length,
+              limit,
+            })}
           </strong>
           {!manual && (
             <span className="inline-flex items-center gap-1.5 text-xs text-base-content/70">
               <RefreshCw size={15} aria-hidden className={color.icon} />
-              {latest ? home('auto') : bestLayout ? best('auto') : t('newest')}
+              {carousel
+                ? home('auto')
+                : bestLayout
+                  ? best('auto')
+                  : t('newest')}
             </span>
           )}
         </div>
         {!categoryPanel && !manual && !shown.length && (
           <p className="text-sm text-base-content/70">
-            {latest ? latestMessages('empty') : best('empty')}
+            {isCategories
+              ? categoryLabels('empty')
+              : carousel
+                ? latestMessages('empty')
+                : best('empty')}
           </p>
         )}
         <ol
           className={cn(
             '[--storefront-entry-duration:250ms]',
-            (latest || bestLayout === 2) && !manual
+            (carousel || bestLayout === 2) && !manual
               ? 'grid grid-cols-1 gap-3 2xl:grid-cols-2'
               : 'space-y-3',
           )}
@@ -442,7 +463,11 @@ function ShowcasePanel({
                   {format.number(row + 1)}
                 </span>
                 <div className="size-12 shrink-0 sm:size-16 [&>span]:bg-transparent">
-                  <ImagePreview image={product.image} size={128} />
+                  <ImagePreview
+                    round={isCategories}
+                    image={product.image}
+                    size={128}
+                  />
                 </div>
                 <span className="min-w-0 flex-1 text-start text-sm font-bold wrap-anywhere">
                   <bdi>{name(product)}</bdi>
@@ -541,14 +566,16 @@ function ShowcasePanel({
         </ol>
         {manual && ids.length < limit && remaining.length > 0 && (
           <SearchableSelect
-            label={latest ? home('add') : bestLayout ? best('add') : t('add')}
+            label={carousel ? home('add') : bestLayout ? best('add') : t('add')}
             value=""
             options={remaining.map(option)}
             onChange={(id) => update({ ids: [...ids, id] })}
           />
         )}
         {manual && !ids.length && !bestLayout && (
-          <FormError severity="warning">{t('choose')}</FormError>
+          <FormError severity="warning">
+            {isCategories ? categoryLabels('needOne') : t('choose')}
+          </FormError>
         )}
       </fieldset>
     </fieldset>
@@ -669,6 +696,99 @@ export function ShowcaseEditor({
   );
 }
 
+export function BestSellersSkeleton({
+  counts = [5, ZIGZAG_COUNT],
+  manual = [false, false],
+}: {
+  counts?: number[];
+  manual?: boolean[];
+}) {
+  const t = useTranslations('bestSellers');
+  return (
+    <AdminFrame
+      title={t('title')}
+      label={t('title')}
+      subtitle={t('subtitle')}
+      titleBadge={
+        <span
+          aria-hidden
+          className="skeleton h-6 w-20 rounded-full motion-reduce:animate-none"
+        />
+      }
+      action={
+        <div
+          aria-hidden
+          className="flex max-w-full flex-wrap gap-2 motion-reduce:[&_.skeleton]:animate-none"
+        >
+          <div className="skeleton h-8 w-24 rounded-full sm:h-10 sm:w-32" />
+          <div className="skeleton h-8 w-20 rounded-full sm:h-10 sm:w-24" />
+          <div className="skeleton h-8 w-20 rounded-full sm:h-10 sm:w-24" />
+        </div>
+      }
+    >
+      <div
+        role="status"
+        className={cn(
+          grid,
+          'p-4 sm:p-5 motion-reduce:[&_.skeleton]:animate-none',
+        )}
+      >
+        <span className="sr-only">{t('loading')}</span>
+        {counts.map((count, i) => (
+          <div
+            key={i}
+            aria-hidden
+            className={cn(panel, 'space-y-4 self-start')}
+          >
+            <div className={cn(header, 'gap-2 bg-base-200')}>
+              <div className="skeleton size-6 shrink-0 rounded-full bg-base-300" />
+              <div className="skeleton h-5 w-36 bg-base-300" />
+              <div className="skeleton absolute end-3 top-2 size-24 rounded-full bg-base-300 sm:size-28" />
+            </div>
+            <div className="grid grid-cols-2 gap-1 rounded-field bg-base-200/50 p-1">
+              <div className="skeleton h-9" />
+              <div className="skeleton h-9" />
+            </div>
+            <div className="space-y-3 py-2">
+              <div className="skeleton h-3" />
+              <div className="skeleton h-3 w-5/6" />
+              {i === 0 && <div className="skeleton h-3 w-2/3" />}
+            </div>
+            <div className="flex h-6 items-center justify-between">
+              <div className="skeleton h-4 w-24" />
+              {!manual[i] && <div className="skeleton h-3 w-1/3" />}
+            </div>
+            <ol
+              className={cn(
+                'grid gap-3',
+                i === 1 && !manual[i] && '2xl:grid-cols-2',
+              )}
+            >
+              {Array.from({ length: count }, (_, j) => (
+                <li
+                  key={j}
+                  className="flex min-h-24 min-w-0 items-center gap-2 rounded-2xl border border-base-content/10 p-2 sm:p-3"
+                >
+                  <div className="skeleton h-5 w-7 shrink-0 rounded-full" />
+                  <div className="skeleton size-12 shrink-0 rounded-xl sm:size-16" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="skeleton h-3 w-5/6" />
+                    <div className="skeleton h-3 w-1/2" />
+                  </div>
+                  {manual[i] && <div className="skeleton h-7 w-14" />}
+                </li>
+              ))}
+            </ol>
+            {manual[i] &&
+              count < (i === 1 ? ZIGZAG_COUNT : HOME_SELECTION_LIMIT) && (
+                <div className="skeleton h-10" />
+              )}
+          </div>
+        ))}
+      </div>
+    </AdminFrame>
+  );
+}
 export function BestSellersEditor({
   automatic,
   products,
@@ -702,9 +822,9 @@ export function BestSellersEditor({
       : manual && !ids.length;
   if (useSkeletonPreview())
     return (
-      <LoadingPanels
-        namespace="bestSellers"
-        limits={drafts.map((draft, i) =>
+      <BestSellersSkeleton
+        manual={drafts.map((d) => d.manual)}
+        counts={drafts.map((draft, i) =>
           draft.manual ? draft.ids.length : automatic[i].length,
         )}
       />
@@ -764,13 +884,24 @@ export function LatestProductsSkeleton() {
     />
   );
 }
-export function LatestProductsEditor({
+export function HomeCategoriesSkeleton() {
+  return (
+    <LoadingPanels
+      twoColumns
+      namespace="homeCategories"
+      limits={[HOME_SELECTION_LIMIT]}
+    />
+  );
+}
+export function CarouselEditor({
+  namespace = 'homeProducts',
   products,
   initialCount = HOME_SELECTION_LIMIT,
   initial,
   hasDraft,
 }: {
-  products: Product[];
+  namespace?: 'homeProducts' | 'homeCategories';
+  products: Item[];
   initialCount?: number;
   initial: string[];
   hasDraft: boolean;
@@ -786,30 +917,34 @@ export function LatestProductsEditor({
   if (useSkeletonPreview())
     return (
       <LoadingPanels
-        namespace="homeProducts"
+        namespace={namespace}
         twoColumns={!draft.manual}
         limits={[
           draft.manual
             ? selection.ids.length
-            : Math.min(products.length, count),
+            : Math.min(products.length, count || products.length),
         ]}
       />
     );
   return (
     <PublicationFrame
-      namespace="homeProducts"
+      namespace={namespace}
       serialized={JSON.stringify(selection)}
       hasDraft={hasDraft}
       invalid={draft.manual && !selection.ids.length}
       submit={(action) =>
-        (action === 'save' ? saveLatestProductsDraft : publishLatestProducts)(
-          selection,
-        )
+        namespace === 'homeCategories'
+          ? (action === 'save'
+              ? saveHomeCategoriesDraft
+              : publishHomeCategories)(selection)
+          : (action === 'save'
+              ? saveLatestProductsDraft
+              : publishLatestProducts)(selection)
       }
     >
       <div className="min-w-0 p-4 sm:p-5 lg:w-1/2">
         <ShowcasePanel
-          latest
+          carousel={namespace}
           automaticCount={count}
           onCountChange={setCount}
           index={1}

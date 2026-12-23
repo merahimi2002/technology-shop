@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import fa from '@/messages/fa.json';
 import en from '@/messages/en.json';
 
-it.each(['homeProducts', 'bestSellers', 'showcase'] as const)(
+it.each(['homeCategories', 'homeProducts', 'bestSellers', 'showcase'] as const)(
   'provides the %s admin skeleton labels in both locales',
   (namespace) => {
     for (const messages of [fa, en]) {

@@ -309,6 +309,8 @@ model SiteSettings {
  homeProductCount Int @default(12)
  sliderCategoryIds String[] @default([])
  homeCategoryIds String[] @default([])
+ homeCategoryCount Int @default(0)
+ homeCategoryDraft Json @default("{}")
  id String @id @default("site")
  theme String @default("light")
  themes String[] @default(["night", "lemonade", "halloween", "bumblebee"])

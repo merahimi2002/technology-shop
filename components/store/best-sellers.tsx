@@ -10,11 +10,11 @@ import { Subtitle } from '@/components/subtitle';
 import { Title } from '@/components/title';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { ZIGZAG_COUNT, type BestSellerSelection } from '@/lib/home-products';
-import { getBestSellers } from '@/lib/best-sellers';
+import { getBestSellers, getBestSellerSettings } from '@/lib/best-sellers';
 import { cn } from '@/lib/utils';
 import { getCatalogProductCardProps } from './catalog-product-card';
 import { ProductCardActions } from './product-card-actions';
-import { ProductCardSkeleton } from './product-card-skeleton';
+
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
 import entry from './product-entry.module.css';
@@ -38,25 +38,43 @@ function Skeleton({
   return (
     <div
       role="status"
-      className={cn(grid, 'motion-reduce:[&_.skeleton]:animate-none')}
+      className={cn(
+        grid,
+        count === 1 && 'sm:grid-cols-1 xl:grid-cols-1',
+        'motion-reduce:[&_.skeleton]:animate-none',
+      )}
     >
       <span className="sr-only">{label}</span>
       {Array.from({ length: count }, (_, i) => {
         const position = featuredPosition(i, count, zigzag);
-        return position ? (
-          <div key={i} className={position}>
-            <ProductCardSkeleton />
-          </div>
-        ) : (
+        return (
           <div
             key={i}
-            className="flex items-center gap-4 rounded-box bg-base-100 p-4 min-h-38"
+            aria-hidden
+            className={cn(
+              'flex min-w-0 items-center gap-3 rounded-3xl border border-base-content/10 bg-base-100 p-4 shadow-sm',
+              position,
+              position && 'flex-col items-stretch p-5',
+            )}
           >
-            <div className="skeleton size-24 shrink-0 rounded-box" />
-            <div className="flex-1 space-y-3">
-              <div className="skeleton h-3 w-1/2" />
-              <div className="skeleton h-5" />
-              <div className="skeleton h-4 w-2/3" />
+            <div
+              className={cn(
+                'skeleton aspect-square w-[34%] max-w-36 shrink-0 rounded-2xl',
+                position && 'aspect-auto min-h-52 w-full max-w-none flex-1',
+              )}
+            />
+            <div className="flex w-full min-w-0 items-center gap-2">
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="skeleton h-3 w-2/5" />
+                <div className="skeleton h-4 w-full" />
+                <div className="skeleton h-4 w-3/4" />
+                <div className="skeleton h-5 w-1/2" />
+              </div>
+              <div className="flex w-10 shrink-0 flex-col items-center gap-4 py-2">
+                {[0, 1, 2].map((n) => (
+                  <div key={n} className="skeleton size-6 rounded-full" />
+                ))}
+              </div>
             </div>
           </div>
         );
@@ -65,6 +83,18 @@ function Skeleton({
   );
 }
 
+async function PublishedSkeleton({ label }: { label: string }) {
+  await connection();
+  const settings = await getBestSellerSettings().catch(() => null);
+  const zigzag = settings?.bestSellerLayout === 2;
+  return (
+    <Skeleton
+      label={label}
+      zigzag={zigzag}
+      count={zigzag ? ZIGZAG_COUNT : settings?.bestSellerIds.length || 5}
+    />
+  );
+}
 async function List({
   locale,
   preview,
@@ -267,11 +297,21 @@ export async function BestSellers({
         </div>
         <StorefrontLoading
           fallback={
-            <Skeleton
-              label={t('bestSellers.loading')}
-              zigzag={preview?.layout === 2}
-              count={preview?.layout === 2 ? ZIGZAG_COUNT : 5}
-            />
+            preview ? (
+              <Skeleton
+                label={t('bestSellers.loading')}
+                zigzag={preview.layout === 2}
+                count={
+                  preview.layout === 2 ? ZIGZAG_COUNT : preview.ids.length || 5
+                }
+              />
+            ) : (
+              <Suspense
+                fallback={<Skeleton label={t('bestSellers.loading')} />}
+              >
+                <PublishedSkeleton label={t('bestSellers.loading')} />
+              </Suspense>
+            )
           }
         >
           <Suspense fallback={null}>

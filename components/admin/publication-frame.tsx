@@ -12,6 +12,7 @@ const previewRoutes = {
   showcase: 'showcase-preview',
   bestSellers: 'best-sellers-preview',
   homeProducts: 'latest-products-preview',
+  homeCategories: 'home-categories-preview',
 } as const;
 export function PublicationFrame({
   namespace,

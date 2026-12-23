@@ -4,14 +4,22 @@ import { revalidatePath } from 'next/cache';
 import { getCurrentUser } from '@/lib/auth/session';
 import { canAccessAdmin } from '@/lib/auth/admin-access';
 import { getDb } from '@/lib/db';
-import { isHomeSelection } from '@/lib/home-products';
+import { isCategorySelection } from '@/lib/home-products';
 
-export async function saveHomeCategories(
-  ids: unknown,
+export async function saveHomeCategoriesDraft(selection: unknown) {
+  return writeCategories(selection, false);
+}
+export async function publishHomeCategories(selection: unknown) {
+  return writeCategories(selection, true);
+}
+async function writeCategories(
+  selection: unknown,
+  publish: boolean,
 ): Promise<'saved' | 'invalid' | 'error'> {
   const user = await getCurrentUser();
   if (!user || !canAccessAdmin(user.role)) return 'error';
-  if (!isHomeSelection(ids)) return 'invalid';
+  if (!isCategorySelection(selection)) return 'invalid';
+  const { ids, count } = selection;
   try {
     const db = getDb();
     if (
@@ -21,16 +29,23 @@ export async function saveHomeCategories(
       })) !== ids.length
     )
       return 'invalid';
+    const data = publish
+      ? {
+          homeCategoryIds: ids,
+          homeCategoryCount: count,
+          homeCategoryDraft: {},
+        }
+      : { homeCategoryDraft: { ids, count } };
     await db.siteSettings.upsert({
       where: { id: 'site' },
-      update: { homeCategoryIds: ids },
-      create: { id: 'site', homeCategoryIds: ids },
+      update: data,
+      create: { id: 'site', ...data },
       select: { id: true },
     });
   } catch {
     return 'error';
   }
-  revalidatePath('/[locale]/(store)', 'page');
+  if (publish) revalidatePath('/[locale]/(store)', 'page');
   revalidatePath('/[locale]/admin/home-categories', 'page');
   return 'saved';
 }

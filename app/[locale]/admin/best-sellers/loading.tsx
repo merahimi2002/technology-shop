@@ -1,1 +1,1 @@
-export { HomeProductsSkeleton as default } from '@/components/admin/home-products-editor';
+export { BestSellersSkeleton as default } from '@/components/admin/showcase-editor';

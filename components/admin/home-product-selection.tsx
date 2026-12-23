@@ -5,7 +5,7 @@ import { getDb } from '@/lib/db';
 import {
   BestSellersEditor,
   ShowcaseEditor,
-  LatestProductsEditor,
+  CarouselEditor,
 } from './showcase-editor';
 import { categoryImageUrl } from '@/lib/store-navigation';
 import { productImageUrl } from '@/lib/admin/product-image-config';
@@ -139,7 +139,7 @@ export async function HomeProductSelection({
       />
     );
   return (
-    <LatestProductsEditor
+    <CarouselEditor
       initialCount={latestDraft?.count ?? settings?.homeProductCount}
       products={options}
       initial={ids}

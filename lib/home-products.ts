@@ -82,12 +82,35 @@ export function orderedItems<T extends { id: string }>(
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
+export const categoryCounts = [3, 6, 9, 12, 0] as const;
+export type CategorySelection = {
+  ids: string[];
+  count: (typeof categoryCounts)[number];
+};
+export function isCategorySelection(
+  value: unknown,
+): value is CategorySelection {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'ids' in value &&
+    isHomeSelection(value.ids) &&
+    'count' in value &&
+    categoryCounts.some((n) => n === value.count)
+  );
+}
+
 export function homepageCategories<T extends { id: string }>(
   categories: T[],
   ids: string[],
+  count = 0,
 ) {
   const chosen = orderedItems(categories, ids);
-  return chosen.length ? chosen : categories;
+  return chosen.length
+    ? chosen
+    : count
+      ? categories.slice(0, count)
+      : categories;
 }
 
 export function showcaseSlots(

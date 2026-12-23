@@ -31,16 +31,19 @@ const loadSales = cache(async () => {
   return sold.map((item) => item.id);
 });
 
-export async function getBestSellers(preview?: BestSellerSelection) {
-  const db = getDb();
-  const settings = await db.siteSettings.findUnique({
+export const getBestSellerSettings = cache(async () =>
+  getDb().siteSettings.findUnique({
     where: { id: 'site' },
     select: {
       bestSellerIds: true,
       bestSellerLayout: true,
       homeProductIds: true,
     },
-  });
+  }),
+);
+export async function getBestSellers(preview?: BestSellerSelection) {
+  const db = getDb();
+  const settings = await getBestSellerSettings();
   async function load(ids: string[]) {
     if (!ids.length) return [];
     const items = await db.product.findMany({

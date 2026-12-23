@@ -519,11 +519,15 @@ On initial loading, before result and total are known, show at most five tempora
 
 ### Homepage publishing controls
 
-Latest products, Best sellers and Category spotlight share `PublicationFrame`. A soft badge beside the title shows unsaved changes, draft or published status. Preview uses soft primary, Save uses soft success and Publish uses `GradientButton` with `BsRocketTakeoff`.
+Homepage categories, Latest products, Best sellers and Category spotlight share `PublicationFrame`. A soft badge beside the title shows unsaved changes, draft or published status. Preview uses soft primary, Save uses soft success and Publish uses `GradientButton` with `BsRocketTakeoff`.
 
 Latest products uses a single primary panel with the same gradient header, circular image, mode switch and numbered product rows as Best sellers. The panel and its loading skeleton use half the content width at `lg` and above, aligned to the inline start. They use the full width on smaller screens. Automatic mode offers four radio buttons for 3, 6, 9 or 12 products and shows the selected number of newest active products in two columns at `2xl` and one column below it. Manual mode uses a searchable selector and a single list with drag and keyboard reordering.
 
+Homepage categories shares the Latest products editor, including the half-width desktop panel, numbered rows, manual search and drag or keyboard reordering. Category photos are circular. Automatic mode follows localized name order and offers an additional All option.
+
 ### Best sellers editor
+
+The route skeleton reserves the status badge, three actions and both layout cards with five and ten temporary rows. Skeleton preview uses the loaded counts and modes. The storefront skeleton shares the featured positions with the product grid and reserves space for the vertical actions.
 
 The two layout cards use the category spotlight panel style. They sit side by side from `md` and stack on smaller screens. Each header contains a layout radio. Featured uses secondary and Zigzag uses primary. Only the selected card enables editing.
 
