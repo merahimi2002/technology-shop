@@ -60,11 +60,13 @@ it.each(['ADMIN', 'OWNER'])(
     });
     expect(upsert.mock.calls[0][0].update).toEqual({
       homeProductIds: ['b', 'a'],
+      homeProductCount: 12,
       homeProductDraft: {},
     });
     expect(await publishLatestProducts([])).toBe('saved');
     expect(upsert.mock.calls[1][0].update).toEqual({
       homeProductIds: [],
+      homeProductCount: 12,
       homeProductDraft: {},
     });
     expect(revalidatePath).toHaveBeenCalledWith('/[locale]/(store)', 'page');
@@ -288,11 +290,36 @@ it('saves automatic and ordered latest product drafts without publishing', async
   count.mockResolvedValue(2);
   for (const ids of [[], ['b', 'a']]) {
     expect(await saveLatestProductsDraft(ids)).toBe('saved');
-    expect(upsert.mock.lastCall?.[0].update).toEqual({ homeProductDraft: ids });
+    expect(upsert.mock.lastCall?.[0].update).toEqual({
+      homeProductDraft: { ids, count: 12 },
+    });
   }
   expect(revalidatePath).not.toHaveBeenCalledWith('/[locale]/(store)', 'page');
   expect(await saveLatestProductsDraft(['a', 'a'])).toBe('invalid');
   getCurrentUser.mockResolvedValue(null);
   expect(await saveLatestProductsDraft([])).toBe('error');
   expect(upsert).toHaveBeenCalledTimes(2);
+});
+
+it('persists the selected latest products count through draft and publication', async () => {
+  for (const count of [1, 6, 12]) {
+    const selection = { ids: [], count };
+    expect(await saveLatestProductsDraft(selection)).toBe('saved');
+    expect(upsert.mock.lastCall?.[0].update).toEqual({
+      homeProductDraft: selection,
+    });
+    expect(await publishLatestProducts(selection)).toBe('saved');
+    expect(upsert.mock.lastCall?.[0].update).toEqual({
+      homeProductIds: [],
+      homeProductCount: count,
+      homeProductDraft: {},
+    });
+  }
+});
+it('rejects invalid automatic counts', async () => {
+  for (const count of [0, -1, 13, 1.5, '5', null]) {
+    expect(await publishLatestProducts({ ids: [], count })).toBe('invalid');
+    expect(await saveLatestProductsDraft({ ids: [], count })).toBe('invalid');
+  }
+  expect(upsert).not.toHaveBeenCalled();
 });

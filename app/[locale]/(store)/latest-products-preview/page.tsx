@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import fa from '@/messages/fa.json';
 import en from '@/messages/en.json';
 import { LatestProducts } from '@/components/store/latest-products';
-import { isHomeSelection } from '@/lib/home-products';
+import { latestSelection } from '@/lib/home-products';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -23,7 +23,8 @@ async function Preview({
   } catch {
     notFound();
   }
-  if (!isHomeSelection(ids)) notFound();
+  const preview = latestSelection(ids);
+  if (!preview) notFound();
   const messages = locale === 'fa' ? fa : en;
   return (
     <main id="main-content" className="flex-1 pt-12">
@@ -32,7 +33,7 @@ async function Preview({
           {messages.showcase.preview}
         </span>
       </header>
-      <LatestProducts params={params} preview={ids} />
+      <LatestProducts params={params} preview={preview} />
     </main>
   );
 }

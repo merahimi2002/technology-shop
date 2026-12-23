@@ -11,7 +11,7 @@ import { categoryImageUrl } from '@/lib/store-navigation';
 import { productImageUrl } from '@/lib/admin/product-image-config';
 import {
   validShowcase,
-  isHomeSelection,
+  latestSelection,
   bestSellerSelection,
   showcaseFields,
   showcaseSize,
@@ -46,6 +46,7 @@ export async function HomeProductSelection({
         ...showcaseSelect,
         showcaseDraft: showcase,
         homeProductIds: true,
+        homeProductCount: section === '/home-products',
         homeProductDraft: section === '/home-products',
         bestSellerIds: true,
         bestSellerLayout: bestSellers,
@@ -111,14 +112,13 @@ export async function HomeProductSelection({
   const draft = bestSellers
     ? bestSellerSelection(settings?.bestSellerDraft)
     : null;
-  const latestDraft =
-    !bestSellers && isHomeSelection(settings?.homeProductDraft)
-      ? settings.homeProductDraft
-      : null;
+  const latestDraft = bestSellers
+    ? null
+    : latestSelection(settings?.homeProductDraft);
   const ids = orderedItems(
     products,
     draft?.ids ??
-      latestDraft ??
+      latestDraft?.ids ??
       (bestSellers ? settings?.bestSellerIds : settings?.homeProductIds) ??
       [],
   ).map((p) => p.id);
@@ -140,6 +140,7 @@ export async function HomeProductSelection({
     );
   return (
     <LatestProductsEditor
+      initialCount={latestDraft?.count ?? settings?.homeProductCount}
       products={options}
       initial={ids}
       hasDraft={latestDraft !== null}

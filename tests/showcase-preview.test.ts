@@ -65,8 +65,12 @@ it.each(['fa', 'en'] as const)(
 );
 
 vi.mock('@/components/store/latest-products', () => ({
-  LatestProducts: ({ preview }: { preview: string[] }) =>
-    preview.length ? preview.join(',') : 'automatic',
+  LatestProducts: ({
+    preview,
+  }: {
+    preview: { ids: string[]; count: number };
+  }) =>
+    preview.ids.length ? preview.ids.join(',') : 'automatic-' + preview.count,
 }));
 it.each(['fa', 'en'] as const)(
   'checks admin access and forwards latest products in %s',
@@ -75,14 +79,16 @@ it.each(['fa', 'en'] as const)(
       const stream = await renderToReadableStream(
         LatestPreview({
           params: Promise.resolve({ locale }),
-          searchParams: Promise.resolve({ selection: JSON.stringify(ids) }),
+          searchParams: Promise.resolve({
+            selection: JSON.stringify(ids.length ? ids : { ids, count: 6 }),
+          }),
         }),
       );
       await stream.allReady;
       const html = await new Response(stream).text();
       expect(requireAdminUser).toHaveBeenCalledWith(locale, '/home-products');
       expect(html).toContain((locale === 'fa' ? fa : en).showcase.preview);
-      expect(html).toContain(ids.length ? 'b,a' : 'automatic');
+      expect(html).toContain(ids.length ? 'b,a' : 'automatic-6');
     }
   },
 );

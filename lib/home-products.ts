@@ -1,4 +1,27 @@
 export const HOME_SELECTION_LIMIT = 12;
+export type LatestSelection = { ids: string[]; count: number };
+export function latestSelection(input: unknown): LatestSelection | null {
+  // Legacy drafts and preview links only contain IDs.
+  if (isHomeSelection(input))
+    return { ids: input, count: HOME_SELECTION_LIMIT };
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    !('ids' in input) ||
+    !('count' in input)
+  )
+    return null;
+  const { ids, count } = input;
+  if (
+    !isHomeSelection(ids) ||
+    typeof count !== 'number' ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > HOME_SELECTION_LIMIT
+  )
+    return null;
+  return { ids, count };
+}
 export const ZIGZAG_COUNT = 10;
 export type BestSellerSelection = { layout: 1 | 2; ids: string[] };
 export function bestSellerSelection(

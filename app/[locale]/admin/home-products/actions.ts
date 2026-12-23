@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { canAccessAdmin } from '@/lib/auth/admin-access';
 import { getDb } from '@/lib/db';
 import {
-  isHomeSelection,
+  latestSelection,
   bestSellerSelection,
   validShowcase,
   showcaseFields,
@@ -93,8 +93,9 @@ async function saveSelection(
   if (!user || !canAccessAdmin(user.role)) return 'error';
   const latest = field === 'homeProductIds' || field === 'homeProductDraft';
   const best = latest ? null : bestSellerSelection(input);
-  const ids = latest ? input : best?.ids;
-  if (!isHomeSelection(ids)) return 'invalid';
+  const carousel = latest ? latestSelection(input) : null;
+  const ids = carousel?.ids ?? best?.ids;
+  if (!ids) return 'invalid';
   try {
     const db = getDb();
 
@@ -121,8 +122,12 @@ async function saveSelection(
         : field === 'bestSellerDraft'
           ? { bestSellerDraft: best! }
           : field === 'homeProductDraft'
-            ? { homeProductDraft: ids }
-            : { homeProductIds: ids, homeProductDraft: {} };
+            ? { homeProductDraft: carousel! }
+            : {
+                homeProductIds: ids,
+                homeProductCount: carousel!.count,
+                homeProductDraft: {},
+              };
     await db.siteSettings.upsert({
       where: { id: 'site' },
       update: data,

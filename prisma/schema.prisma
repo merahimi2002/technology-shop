@@ -306,6 +306,7 @@ model SiteSettings {
  bestSellerLayout Int @default(1)
  homeProductIds String[] @default([])
  homeProductDraft Json @default("{}")
+ homeProductCount Int @default(12)
  sliderCategoryIds String[] @default([])
  homeCategoryIds String[] @default([])
  id String @id @default("site")

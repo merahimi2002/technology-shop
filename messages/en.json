@@ -278,7 +278,6 @@
   "homeProducts": {
     "loading": "Loading latest products…",
     "panelTitle": "Carousel products",
-    "append": "End of list",
     "position": "Order",
     "positionFor": "Homepage position for {name}",
     "positionHint": "Enter a position before pressing +. Leave it blank to add the product at the end.",
@@ -286,7 +285,7 @@
     "title": "Latest products",
     "subtitle": "Choose and order the latest products on the homepage",
     "published": "Latest products published.",
-    "hint": "Automatic mode shows the 12 newest active products. In manual mode, choose products and arrange their order.",
+    "hint": "Choose how many of the newest active products to show in automatic mode. In manual mode, choose products and arrange their order.",
     "mode": "Display mode",
     "auto": "Automatic from latest products",
     "add": "Add to latest products",

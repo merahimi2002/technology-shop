@@ -521,7 +521,7 @@ On initial loading, before result and total are known, show at most five tempora
 
 Latest products, Best sellers and Category spotlight share `PublicationFrame`. A soft badge beside the title shows unsaved changes, draft or published status. Preview uses soft primary, Save uses soft success and Publish uses `GradientButton` with `BsRocketTakeoff`.
 
-Latest products uses a single primary panel with the same gradient header, circular image, mode switch and numbered product rows as Best sellers. Automatic mode shows up to 12 newest active products in two columns at `2xl` and one column below it. Manual mode uses a searchable selector, an insertion position and a single list with drag and keyboard reordering.
+Latest products uses a single primary panel with the same gradient header, circular image, mode switch and numbered product rows as Best sellers. The panel and its loading skeleton use half the content width at `lg` and above, aligned to the inline start. They use the full width on smaller screens. Automatic mode offers four radio buttons for 3, 6, 9 or 12 products and shows the selected number of newest active products in two columns at `2xl` and one column below it. Manual mode uses a searchable selector and a single list with drag and keyboard reordering.
 
 ### Best sellers editor
 

@@ -1,0 +1,2 @@
+ALTER TABLE "SiteSettings" ADD COLUMN IF NOT EXISTS "homeProductCount" INTEGER NOT NULL DEFAULT 12
+  CHECK ("homeProductCount" BETWEEN 1 AND 12);

@@ -9,7 +9,11 @@ import {
   catalogProductCardSelect,
 } from './catalog-product-card';
 import { HomeProductCarousel } from './home-product-carousel';
-import { HOME_SELECTION_LIMIT, orderedItems } from '@/lib/home-products';
+import {
+  HOME_SELECTION_LIMIT,
+  orderedItems,
+  type LatestSelection,
+} from '@/lib/home-products';
 import { ProductCardSkeleton } from './product-card-skeleton';
 import productEntry from './product-entry.module.css';
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
@@ -47,7 +51,7 @@ async function LatestProductList({
   preview,
 }: {
   locale: 'fa' | 'en';
-  preview?: string[];
+  preview?: LatestSelection;
 }) {
   await connection();
   const products = await Promise.resolve()
@@ -57,10 +61,10 @@ async function LatestProductList({
         preview === undefined
           ? await db.siteSettings.findUnique({
               where: { id: 'site' },
-              select: { homeProductIds: true },
+              select: { homeProductIds: true, homeProductCount: true },
             })
           : null;
-      const ids = preview ?? settings?.homeProductIds ?? [];
+      const ids = preview?.ids ?? settings?.homeProductIds ?? [];
       const select = {
         ...catalogProductCardSelect,
         category: { select: { slug: true, nameFa: true, nameEn: true } },
@@ -75,7 +79,8 @@ async function LatestProductList({
       return db.product.findMany({
         where: { status: 'ACTIVE' },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-        take: latestProductCount,
+        take:
+          preview?.count ?? settings?.homeProductCount ?? latestProductCount,
         select,
       });
     })
@@ -130,7 +135,7 @@ async function LatestProductList({
 export async function LatestProducts({
   params,
   preview,
-}: Pick<PageProps<'/[locale]'>, 'params'> & { preview?: string[] }) {
+}: Pick<PageProps<'/[locale]'>, 'params'> & { preview?: LatestSelection }) {
   const { locale: routeLocale } = await params;
   const locale = routeLocale === 'fa' ? 'fa' : 'en';
   const messages = (locale === 'fa' ? fa : en).latestProducts;
@@ -149,7 +154,12 @@ export async function LatestProducts({
         {messages.title}
       </Title>
       <StorefrontLoading
-        fallback={<LatestProductsSkeleton label={messages.loading} />}
+        fallback={
+          <LatestProductsSkeleton
+            count={preview?.ids.length || preview?.count}
+            label={messages.loading}
+          />
+        }
       >
         <Suspense fallback={null}>
           <LatestProductList preview={preview} locale={locale} />
