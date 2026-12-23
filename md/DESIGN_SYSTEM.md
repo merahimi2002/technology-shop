@@ -4,7 +4,7 @@ This is the topic reference for appearance, color, brand identity, typography, m
 
 ## UI and motion rules
 
-Uploaded slides reuse ProductHero, including the glass podium, draggable artwork, contact shadow, GSAP transitions and progress ring. Transparent group artwork fits the stage with its bottom edge on the podium. The homepage slider centers image-only slides. Optional localized copy uses Title and Subtitle, and a linked GradientButton appears when configured. The admin editor reuses ImageEditor. Slider and article management share a responsive card grid and loading skeleton. Slide previews fit the full artwork inside each frame. The new button and each card open a dedicated editor.
+Uploaded slides reuse ProductHero, including the glass podium, draggable artwork, contact shadow, GSAP transitions and progress ring. Transparent group artwork fits the stage with its bottom edge on the podium. The homepage slider centers image-only slides. Optional localized copy uses Title and Subtitle, and a linked GradientButton appears when configured. The [slider editor](#slider-editor) reuses `ImageEditor`.
 
 On the home page, the hero navigation dots, progress ring, and vertical scrollbar thumb use the active theme's `accent` color. The active dot is fully opaque and the inactive dots are dimmed.
 
@@ -519,11 +519,21 @@ On initial loading, before result and total are known, show at most five tempora
 
 ### Homepage publishing controls
 
-Homepage categories, Latest products, Best sellers and Category spotlight share `PublicationFrame`. A soft badge beside the title shows unsaved changes, draft or published status. Preview uses soft primary, Save uses soft success and Publish uses `GradientButton` with `BsRocketTakeoff`.
+Slider, Latest categories, Latest products, Best sellers and Category spotlight share `PublicationFrame`. A soft badge beside the title shows unsaved changes, draft or published status. Preview uses soft primary, Save uses soft success and Publish uses `GradientButton` with `BsRocketTakeoff`.
 
 Latest products uses a single primary panel with the same gradient header, circular image, mode switch and numbered product rows as Best sellers. The panel and its loading skeleton use half the content width at `lg` and above, aligned to the inline start. They use the full width on smaller screens. Automatic mode offers four radio buttons for 3, 6, 9 or 12 products and shows the selected number of newest active products in two columns at `2xl` and one column below it. Manual mode uses a searchable selector and a single list with drag and keyboard reordering.
 
 Homepage categories shares the Latest products editor, including the half-width desktop panel, numbered rows, manual search and drag or keyboard reordering. Category photos are circular. Automatic mode follows localized name order and offers an additional All option.
+
+### Slider editor
+
+Use `اسلایدر` in Persian and `Slider` in English. A single soft accent **New slide** button sits beside **Preview** in the shared publication header. Six radio buttons above the cards select one to six slots. The slider has no manual or automatic mode switch.
+
+- One card is centered. Multiple cards stack on phones, use two columns from `md` and up to three from `xl`. Six cards form two rows of three on wide screens. The skeleton follows the same grid.
+- Radio labels, gradient headers and soft Edit buttons repeat secondary, primary and accent in slot order. Each card includes a numbered header, circular thumbnail and searchable slide picker. Selecting a slide already in use swaps the two positions.
+- Filled cards show the full image without cropping, localized title and summary. Place a soft error **Delete** button beside **Edit**. Empty slots show a prompt to choose or create a slide.
+
+See [Architecture](ARCHITECTURE.md) for the draft lifecycle and [Development](DEVELOPMENT.md#slider-checks) for verification.
 
 ### Best sellers editor
 

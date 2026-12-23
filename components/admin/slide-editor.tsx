@@ -33,9 +33,11 @@ export function SlideEditorSkeleton() {
 }
 export function SlideEditor({
   slide,
+  slots,
   position,
 }: {
   slide?: HomeSlide;
+  slots?: string;
   position: number;
 }) {
   const router = useRouter();
@@ -69,8 +71,8 @@ export function SlideEditor({
     start(async () => {
       try {
         const result = data
-          ? await saveSlide(slide?.id ?? null, data)
-          : await deleteSlide(slide!.id);
+          ? await saveSlide(slide?.id ?? null, data, slots)
+          : await deleteSlide(slide!.id, slots);
         if (result === 'saved' || result === 'deleted') {
           toast.success(t(result));
           router.replace('/' + locale + '/admin/slider-products');
@@ -108,7 +110,7 @@ export function SlideEditor({
                 setImage(value);
                 setError('');
               }}
-              image={slide ? slideImage(slide) : null}
+              image={slide ? slideImage(slide, true) : null}
               busy={pending}
               onInvalidFile={toast.error}
             />
@@ -246,7 +248,7 @@ export function SlideEditor({
           {!confirming && (
             <AdminActionButton
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-soft btn-success rounded-full px-5"
               pending={pending && !deleting}
               pendingLabel={a('saving')}
             >

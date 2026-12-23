@@ -1,12 +1,23 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, useRef, useTransition } from 'react';
+import { toast } from 'sonner';
+import { AdminActionButton } from './admin-action-button';
+import { ModalCloseButton } from '@/components/modal-close-button';
 import { useLocale, useTranslations, useFormatter } from 'next-intl';
 import { GripVertical, RefreshCw, X, Layers } from 'lucide-react';
 import {
   saveHomeCategoriesDraft,
   publishHomeCategories,
 } from '@/app/[locale]/admin/home-categories/actions';
+import Link from 'next/link';
+import Image from 'next/image';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
+import {
+  deleteSlide,
+  publishSlider,
+  saveSliderDraft,
+} from '@/app/[locale]/admin/slider-products/actions';
 import { PublicationFrame } from './publication-frame';
 import { AdminFrame } from './admin-page-frame';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -22,6 +33,8 @@ import {
   publishShowcase,
 } from '@/app/[locale]/admin/home-products/actions';
 import {
+  sliderCounts,
+  swapSlide,
   categoryCounts,
   showcaseSizes,
   HOME_SELECTION_LIMIT,
@@ -100,7 +113,7 @@ function SizeSwitch<T extends number>({
         className="flex flex-wrap items-center gap-1"
       >
         {choices.map((n, i) => {
-          const color = colors[column ?? i];
+          const color = colors[column ?? i % colors.length];
           return (
             <label
               key={n}
@@ -338,6 +351,7 @@ function ShowcasePanel({
             onChange={(next) => update({ category: next, ids: [] })}
           />
         )}
+
         <fieldset className="grid grid-cols-2 rounded-field border border-base-content/10 bg-base-200/50 p-1">
           <legend className="sr-only">{t('mode')}</legend>
           {[true, false].map((isManual) => (
@@ -472,6 +486,7 @@ function ShowcasePanel({
                 <span className="min-w-0 flex-1 text-start text-sm font-bold wrap-anywhere">
                   <bdi>{name(product)}</bdi>
                 </span>
+
                 {manual && (
                   <div className="flex shrink-0 items-center">
                     {ids.length > 1 && (
@@ -953,6 +968,303 @@ export function CarouselEditor({
           draft={draft}
           update={(change) => setDraft((prev) => ({ ...prev, ...change }))}
         />
+      </div>
+    </PublicationFrame>
+  );
+}
+
+type SlideCard = {
+  id: string;
+  position: number;
+  title: string;
+  summary: string;
+  image: string;
+};
+function sliderGrid(count: number) {
+  return cn(
+    'grid min-w-0 gap-4',
+    count === 1 ? 'mx-auto max-w-2xl' : 'md:grid-cols-2',
+    count >= 3 && 'xl:grid-cols-3',
+  );
+}
+export function SliderSkeleton({ count = 3 }: { count?: number }) {
+  const t = useTranslations('sliderProducts');
+  return (
+    <AdminFrame
+      title={t('title')}
+      subtitle={t('subtitle')}
+      label={t('title')}
+      titleBadge={
+        <span className="skeleton h-6 w-20 rounded-full motion-reduce:animate-none" />
+      }
+      action={
+        <div className="skeleton h-10 w-64 max-w-full rounded-full motion-reduce:animate-none" />
+      }
+    >
+      <div
+        role="status"
+        className="p-4 sm:p-5 motion-reduce:[&_.skeleton]:animate-none"
+      >
+        <span className="sr-only">{t('loading')}</span>
+        <div className="skeleton mb-4 h-14 rounded-box" />
+        <div className={sliderGrid(count)}>
+          {Array.from({ length: count }, (_, i) => (
+            <div key={i} className={cn(panel, 'space-y-4')}>
+              <div className={cn(header, 'skeleton')} />
+              <div className="skeleton h-10" />
+              <div className="skeleton aspect-3/2 rounded-box" />
+              <div className="skeleton h-5 w-3/4" />
+              <div className="skeleton h-4" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </AdminFrame>
+  );
+}
+function SlideDeleteButton({
+  id,
+  name,
+  slots,
+}: {
+  id: string;
+  name: string;
+  slots: string;
+}) {
+  const t = useTranslations('sliderProducts');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const [pending, start] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-soft btn-error rounded-full"
+        aria-label={t('deleteNamed', { name })}
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <Trash2 size={16} aria-hidden />
+        {t('delete')}
+      </button>
+      <dialog
+        ref={dialog}
+        className="modal"
+        aria-labelledby={title}
+        onCancel={(event) => {
+          if (pending) event.preventDefault();
+        }}
+      >
+        <div className="modal-box">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id={title} className="text-lg font-bold wrap-anywhere">
+              {t('deleteNamed', { name })}
+            </h2>
+            <ModalCloseButton disabled={pending} label={t('cancel')} />
+          </div>
+          <p className="mt-4 text-sm leading-7">{t('confirm')}</p>
+          <div className="modal-action">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={pending}
+              onClick={() => dialog.current?.close()}
+            >
+              {t('cancel')}
+            </button>
+            <AdminActionButton
+              type="button"
+              className="btn btn-error"
+              pending={pending}
+              pendingLabel={t('deleting')}
+              icon={Trash2}
+              onClick={() =>
+                start(async () => {
+                  const result = await deleteSlide(id, slots).catch(
+                    () => 'error' as const,
+                  );
+                  dialog.current?.close();
+                  if (result === 'deleted') toast.success(t('deleted'));
+                  else toast.error(t('error'));
+                })
+              }
+            >
+              {t('remove')}
+            </AdminActionButton>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+export function SliderEditor({
+  cards,
+  initial,
+  hasDraft,
+}: {
+  cards: SlideCard[];
+  initial: string[];
+  hasDraft: boolean;
+}) {
+  const t = useTranslations('sliderProducts');
+  const locale = useLocale();
+  const format = useFormatter();
+  const base = '/' + locale + '/admin/slider-products/';
+  const [count, setCount] = useState(Math.max(1, initial.length));
+  const [order, setOrder] = useState(() => [
+    ...initial,
+    ...cards.map((c) => c.id).filter((id) => !initial.includes(id)),
+  ]);
+  const ids = Array.from({ length: count }, (_, i) => order[i] ?? '');
+  const selection = { ids, count };
+  const serialized = JSON.stringify(selection);
+  const options = cards.map((card) => ({
+    value: card.id,
+    label:
+      format.number(card.position) +
+      ' · ' +
+      (card.title || t('slide', { index: card.position })),
+    keywords: card.summary,
+  }));
+  if (useSkeletonPreview()) return <SliderSkeleton count={count} />;
+  const newSlideUrl =
+    base +
+    'new?slots=' +
+    encodeURIComponent(JSON.stringify({ ids, index: ids.indexOf('') }));
+  return (
+    <PublicationFrame
+      namespace="sliderProducts"
+      beforePreview={(pending) => (
+        <Link
+          href={newSlideUrl}
+          aria-disabled={pending}
+          onClick={(event) => {
+            if (pending) event.preventDefault();
+          }}
+          className="btn btn-soft btn-accent rounded-full"
+        >
+          <Plus size={17} aria-hidden />
+          {t('newSlide')}
+        </Link>
+      )}
+      serialized={serialized}
+      invalid={ids.includes('')}
+      hasDraft={hasDraft}
+      submit={(action) =>
+        (action === 'save' ? saveSliderDraft : publishSlider)(selection)
+      }
+    >
+      <div className="min-w-0 p-4 sm:p-5">
+        <div className="mb-4 rounded-box border border-base-content/10 bg-base-100/80 px-4 py-2">
+          <SizeSwitch
+            choices={sliderCounts}
+            label={t('slideCount')}
+            value={count}
+            onChange={setCount}
+          />
+        </div>
+        <div className={sliderGrid(count)}>
+          {ids.map((id, index) => {
+            const card = cards.find((item) => item.id === id);
+            const color = index % 3;
+            const slots = JSON.stringify({ ids, index });
+            const suffix = '?slots=' + encodeURIComponent(slots);
+            const edit = base + id + suffix;
+            return (
+              <section
+                key={index}
+                className={cn(panel, 'flex flex-col gap-4', entry.enter)}
+              >
+                <div
+                  className={cn(
+                    header,
+                    'bg-linear-to-l rtl:bg-linear-to-r',
+                    color === 0
+                      ? 'from-secondary/25 to-secondary/10'
+                      : color === 1
+                        ? 'from-primary/20 to-primary/5'
+                        : 'from-accent/20 to-accent/5',
+                  )}
+                >
+                  <h2 className="text-lg font-extrabold sm:text-xl">
+                    {t('slide', { index: index + 1 })}
+                  </h2>
+                  <div className="absolute end-3 top-2 size-24 rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 sm:size-28 rtl:-rotate-6">
+                    <ImagePreview
+                      image={card?.image}
+                      round
+                      size={224}
+                      fallback={
+                        <Layers
+                          aria-hidden
+                          className={cn('size-10', colors[color].icon)}
+                        />
+                      }
+                    />
+                  </div>
+                </div>
+                {cards.length > 0 && (
+                  <SearchableSelect
+                    required
+                    label={t('pick')}
+                    value={id}
+                    options={options}
+                    onChange={(next) =>
+                      setOrder((prev) => swapSlide(prev, index, next))
+                    }
+                  />
+                )}
+                {card ? (
+                  <div className="group flex flex-1 flex-col gap-3">
+                    <figure className="relative aspect-3/2 overflow-hidden rounded-box bg-base-200/50">
+                      <Image
+                        fill
+                        unoptimized
+                        src={card.image}
+                        alt=""
+                        className="object-contain p-4 motion-safe:transition-transform motion-safe:group-hover:scale-105"
+                      />
+                    </figure>
+                    <h3 className="text-base font-bold wrap-anywhere group-hover:text-primary">
+                      {card.title ||
+                        t('position') + ' ' + format.number(card.position)}
+                    </h3>
+                    {card.summary && (
+                      <p className="line-clamp-2 text-sm leading-6 wrap-anywhere text-base-content/70">
+                        {card.summary}
+                      </p>
+                    )}
+                    <div className="mt-auto flex flex-wrap gap-2">
+                      <Link
+                        href={edit}
+                        aria-label={t('editNamed', {
+                          name: card.title || t('slide', { index: index + 1 }),
+                        })}
+                        className={cn(
+                          'btn btn-soft flex-1 rounded-full',
+                          ['btn-secondary', 'btn-primary', 'btn-accent'][color],
+                        )}
+                      >
+                        <Pencil size={16} aria-hidden />
+                        {t('edit')}
+                      </Link>
+                      <SlideDeleteButton
+                        id={id}
+                        slots={slots}
+                        name={card.title || t('slide', { index: index + 1 })}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <p className="grid aspect-3/2 place-items-center rounded-box border border-dashed border-base-content/20 p-4 text-center text-sm text-base-content/65">
+                    {t('emptySlot')}
+                  </p>
+                )}
+              </section>
+            );
+          })}
+        </div>
       </div>
     </PublicationFrame>
   );

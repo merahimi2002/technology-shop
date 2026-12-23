@@ -1,5 +1,7 @@
 import { downloadCategoryImage } from '@/lib/category-image';
 import { getDb } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth/session';
+import { canAccessAdmin } from '@/lib/auth/admin-access';
 
 export async function GET(
   _request: Request,
@@ -12,10 +14,20 @@ export async function GET(
   const { id } = await params;
 
   try {
-    const slide = await getDb().homeSlide.findUnique({
+    const draft = new URL(_request.url).searchParams.get('draft') === '1';
+    if (draft) {
+      const user = await getCurrentUser();
+      if (!user || !canAccessAdmin(user.role))
+        return new Response(null, { status: 404, headers });
+    }
+    const db = getDb();
+    const query = {
       where: { id },
       select: { imagePath: true },
-    });
+    } as const;
+    const slide = draft
+      ? await db.homeSlide.findUnique(query)
+      : await db.publishedSlide.findUnique(query);
     if (!slide?.imagePath) return new Response(null, { status: 404, headers });
 
     const image = await downloadCategoryImage(slide.imagePath);

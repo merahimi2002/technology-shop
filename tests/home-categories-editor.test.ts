@@ -2,12 +2,34 @@ import { createElement as h, type ReactNode } from 'react';
 import { renderToStaticMarkup, renderToReadableStream } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { it, expect, vi } from 'vitest';
-import { CarouselEditor } from '@/components/admin/showcase-editor';
+
+import {
+  SliderEditor,
+  CarouselEditor,
+} from '@/components/admin/showcase-editor';
+import SliderPreview from '@/app/[locale]/(store)/slider-preview/page';
 import Preview from '@/app/[locale]/(store)/home-categories-preview/page';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getHomeCategories } from '@/lib/store-navigation';
 import en from '@/messages/en.json';
 import fa from '@/messages/fa.json';
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock('@/lib/home-slides', () => ({
+  editableSlides: async () =>
+    ['a', 'b'].map((id) => ({
+      id,
+      titleEn: id,
+      updatedAt: new Date(1),
+      href: '',
+    })),
+}));
+vi.mock('@/components/store/product-hero', () => ({
+  ProductHero: ({ slides }: { slides: { image: string }[] }) =>
+    slides.map((s) => s.image).join(','),
+}));
 vi.mock('@/lib/auth/admin-session', () => ({ requireAdminUser: vi.fn() }));
 vi.mock('@/lib/store-navigation', () => ({
   getHomeCategories: vi.fn(async () => []),
@@ -31,6 +53,7 @@ vi.mock('@/components/admin/admin-page-frame', () => ({
 vi.mock('@/components/gradient-button', () => ({
   GradientButton: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock('@/app/[locale]/admin/slider-products/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/home-products/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/home-categories/actions', () => ({}));
 vi.mock('@/components/ui/image-preview', () => ({ ImagePreview: () => null }));
@@ -98,5 +121,90 @@ it.each(['fa', 'en'] as const)(
     );
     expect(requireAdminUser).toHaveBeenCalledWith(locale, '/home-categories');
     expect(getHomeCategories).toHaveBeenCalledWith(locale, selection);
+  },
+);
+
+it.each(['fa', 'en'] as const)(
+  'shows slider controls and protects the ordered %s draft preview',
+  async (locale) => {
+    const messages = locale === 'fa' ? fa : en;
+    const products = ['a', 'b'].map((id) => ({
+      id,
+      nameFa: id,
+      nameEn: id,
+      image: null,
+    }));
+    const html = renderToStaticMarkup(
+      h(NextIntlClientProvider, {
+        locale,
+        messages,
+        timeZone: 'UTC',
+        children: h(SliderEditor, {
+          cards: products.map((p, i) => ({
+            id: p.id,
+            position: i + 1,
+            image: '/slider/art.webp',
+            title: 'Gallery title',
+            summary: 'Gallery summary',
+          })),
+          initial: ['a', 'b'],
+          hasDraft: true,
+        }),
+      }),
+    );
+    for (const label of [
+      messages.sliderProducts.slideCount,
+      'Gallery title',
+      'Gallery summary',
+      '/slider/art.webp',
+      '/' + locale + '/admin/slider-products/a',
+      messages.sliderProducts.newSlide,
+      messages.sliderProducts.edit,
+
+      messages.showcase.draft,
+      messages.showcase.publish,
+    ])
+      expect(html).toContain(label);
+    expect(html.match(/type="radio"/g)).toHaveLength(6);
+    expect(html.match(/slider-products\/new\?slots=/g)).toHaveLength(1);
+    expect(html.indexOf('slider-products/new?')).toBeLessThan(
+      html.indexOf('slider-preview?'),
+    );
+    expect(html.match(/btn btn-soft flex-1 rounded-full/g)).toHaveLength(2);
+    const full = renderToStaticMarkup(
+      h(NextIntlClientProvider, {
+        locale,
+        messages,
+        timeZone: 'UTC',
+        children: h(SliderEditor, {
+          cards: [],
+          initial: ['', '', '', '', '', ''],
+          hasDraft: true,
+        }),
+      }),
+    );
+    expect(full.match(/<section/g)).toHaveLength(6);
+    expect(html.match(/btn btn-soft btn-error rounded-full/g)).toHaveLength(2);
+    expect(html).toContain(messages.sliderProducts.confirm);
+    expect(full).not.toContain('btn btn-soft btn-error');
+    expect(full).toContain('xl:grid-cols-3');
+    expect(full).not.toContain('/slider-preview?selection=');
+    expect(html).not.toContain(messages.showcase.automatic);
+    expect(html).not.toContain(messages.showcase.manual);
+    expect(html).toContain('/' + locale + '/slider-preview?selection=');
+    const stream = await renderToReadableStream(
+      SliderPreview({
+        params: Promise.resolve({ locale }),
+        searchParams: Promise.resolve({
+          selection: JSON.stringify({ ids: ['b', 'a'], count: 2 }),
+        }),
+      }),
+    );
+    await stream.allReady;
+    const rendered = await new Response(stream).text();
+    expect(requireAdminUser).toHaveBeenCalledWith(locale, '/slider-products');
+    expect(rendered).toContain(
+      '/api/slides/b/image?v=1&amp;draft=1,/api/slides/a/image?v=1&amp;draft=1',
+    );
   },
 );

@@ -37,16 +37,26 @@ export const slideInput = z
     { path: ['href'] },
   );
 
-export function slideImage(slide: HomeSlide) {
-  return '/api/slides/' + slide.id + '/image?v=' + slide.updatedAt.getTime();
+export function slideImage(slide: HomeSlide, draft = false) {
+  return (
+    '/api/slides/' +
+    slide.id +
+    '/image?v=' +
+    slide.updatedAt.getTime() +
+    (draft ? '&draft=1' : '')
+  );
 }
 
-export function localizedSlide(slide: HomeSlide, locale: string) {
+export function localizedSlide(
+  slide: HomeSlide,
+  locale: string,
+  draft = false,
+) {
   const pick = (fa: string, en: string) =>
     locale === 'fa' ? fa || en : en || fa;
   return {
     id: slide.id,
-    image: slideImage(slide),
+    image: slideImage(slide, draft),
     title: pick(slide.titleFa, slide.titleEn),
     subtitle: pick(slide.subtitleFa, slide.subtitleEn),
     description: pick(slide.descriptionFa, slide.descriptionEn),

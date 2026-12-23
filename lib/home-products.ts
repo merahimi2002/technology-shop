@@ -100,7 +100,7 @@ export function isCategorySelection(
   );
 }
 
-export function homepageCategories<T extends { id: string }>(
+export function carouselItems<T extends { id: string }>(
   categories: T[],
   ids: string[],
   count = 0,
@@ -112,6 +112,8 @@ export function homepageCategories<T extends { id: string }>(
       ? categories.slice(0, count)
       : categories;
 }
+
+export const homepageCategories = carouselItems;
 
 export function showcaseSlots(
   activeByNewest: string[],
@@ -183,4 +185,62 @@ export function showcaseFields(slots: ShowcaseSlot[]) {
     thirdShowcaseCategoryId: third?.category ?? null,
     thirdShowcaseProductIds: third?.ids ?? [],
   };
+}
+
+export const sliderCounts = [1, 2, 3, 4, 5, 6] as const;
+export function isSliderSelection(
+  value: unknown,
+): value is { ids: string[]; count: number } {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'ids' in value &&
+    isHomeSelection(value.ids) &&
+    'count' in value &&
+    value.count === value.ids.length &&
+    value.count >= 1 &&
+    value.count <= sliderCounts.length
+  );
+}
+export function swapSlide(ids: string[], index: number, id: string) {
+  const next = Array.from(
+    { length: Math.max(ids.length, index + 1) },
+    (_, i) => ids[i] ?? '',
+  );
+  const other = next.indexOf(id);
+  if (other !== -1) next[other] = next[index];
+  next[index] = id;
+  return next;
+}
+
+export function isSliderDraft(
+  value: unknown,
+): value is { ids: string[]; count: number } {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'ids' in value &&
+    Array.isArray(value.ids) &&
+    'count' in value &&
+    value.count === value.ids.length &&
+    value.count >= 1 &&
+    value.count <= sliderCounts.length &&
+    isHomeSelection(value.ids.filter((id) => id !== ''))
+  );
+}
+export function sliderContext(input: unknown) {
+  if (typeof input !== 'string' || input.length > 8192) return null;
+  try {
+    const { ids, index } = JSON.parse(input);
+    if (
+      isSliderDraft({ ids, count: ids.length }) &&
+      Number.isInteger(index) &&
+      index >= -1 &&
+      index < ids.length
+    )
+      return { ids: ids as string[], index: index as number };
+  } catch {
+    return null;
+  }
+  return null;
 }

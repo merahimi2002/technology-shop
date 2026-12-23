@@ -159,6 +159,15 @@ For animation changes, inspect the initial state, intermediate frames, final sta
 
 Playwright, axe, jsdom, and multi-stage CI are not part of the base dependencies. Add automated browser tests when implementing essential sign-in or purchase flows, based on their real behavior.
 
+### Slider checks
+
+Use test slides and check both locales. Run `npm test -- tests/home-slide.test.ts tests/slider-image.test.ts tests/home-categories-editor.test.ts tests/ui-copy.test.ts` for the selection, image access, preview and translation checks.
+
+1. Select one, three and six slots. Compare the loading skeleton and loaded cards on phones and wide screens. Check that the header contains one New slide action.
+2. Select a slide already in use and verify the swap. Reduce the count and confirm hidden slides remain in the picker. Add a slide with all slots filled and verify the order stays intact.
+3. Cancel a deletion, then confirm one. Check that only the chosen slot empties, publication controls are disabled and the public image still loads. Create a slide and check that it fills the first empty slot.
+4. Save, reload and preview the ordered draft. Verify that only publishing changes the storefront. Test publication in an isolated environment.
+
 ### Theme settings review
 
 Last review: 2026-11-20. `npm run check` passed with 96 tests in 12 files, including lint, TypeScript, Vitest, and formatting. The latest Webpack build succeeded after layout and loading-state changes. The final hover, translation, and back-button changes were followed by `check`; no new build was run for those three changes.

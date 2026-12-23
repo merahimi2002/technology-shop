@@ -1,28 +1,59 @@
 import { requireAdminUser } from '@/lib/auth/admin-session';
-import { listSlides } from '@/lib/home-slides';
-import { ContentCards } from '@/components/admin/content-cards';
+import { getDb } from '@/lib/db';
+import { editableSlides } from '@/lib/home-slides';
+
 import { localizedSlide } from '@/lib/home-slide';
+import {
+  isCategorySelection,
+  isSliderDraft,
+  carouselItems,
+  sliderCounts,
+} from '@/lib/home-products';
+import { SliderEditor } from '@/components/admin/showcase-editor';
 
 export default async function Page({
   params,
 }: PageProps<'/[locale]/admin/slider-products'>) {
   const { locale } = await params;
   await requireAdminUser(locale, '/slider-products');
-  const slides = await listSlides();
+  const [slides, settings] = await Promise.all([
+    editableSlides(),
+    getDb().siteSettings.findUnique({
+      where: { id: 'site' },
+      select: { sliderDraft: true, sliderDirty: true, sliderSelection: true },
+    }),
+  ]);
+  const valid = (v: unknown) => isSliderDraft(v) || isCategorySelection(v);
+  const draft = valid(settings?.sliderDraft) ? settings.sliderDraft : null;
+  const selection =
+    draft ??
+    (valid(settings?.sliderSelection) ? settings.sliderSelection : null);
+  const initial =
+    selection &&
+    selection.count === selection.ids.length &&
+    selection.count > 0 &&
+    selection.count <= sliderCounts.length
+      ? selection.ids.map((id) => (slides.some((s) => s.id === id) ? id : ''))
+      : carouselItems(slides, selection?.ids ?? [], selection?.count)
+          .slice(0, sliderCounts.length)
+          .map((s) => s.id);
+  const cards = slides.map((row) => {
+    const slide = localizedSlide(row, locale, true);
+    return {
+      id: row.id,
+      position: row.position,
+      image: slide.image,
+      title: slide.title || slide.subtitle,
+      summary:
+        slide.description || (slide.title && slide.subtitle) || slide.href,
+    };
+  });
   return (
-    <ContentCards
-      slides
-      cards={slides.map((row) => {
-        const slide = localizedSlide(row, locale);
-        return {
-          slot: row.id,
-          position: row.position,
-          image: slide.image,
-          title: slide.title || slide.subtitle,
-          summary:
-            slide.description || (slide.title && slide.subtitle) || slide.href,
-        };
-      })}
+    <SliderEditor
+      key={slides.map((row) => row.updatedAt.getTime()).join('-')}
+      cards={cards}
+      initial={initial}
+      hasDraft={!!draft || !!settings?.sliderDirty}
     />
   );
 }

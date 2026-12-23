@@ -308,6 +308,9 @@ model SiteSettings {
  homeProductDraft Json @default("{}")
  homeProductCount Int @default(12)
  sliderCategoryIds String[] @default([])
+ sliderSelection Json @default("{\"ids\":[],\"count\":0}")
+ sliderDraft Json @default("{}")
+ sliderDirty Boolean @default(false)
  homeCategoryIds String[] @default([])
  homeCategoryCount Int @default(0)
  homeCategoryDraft Json @default("{}")
@@ -331,6 +334,22 @@ model HomeSlide {
   buttonEn String
   href String
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model PublishedSlide {
+  id String @id
+  position Int
+  imagePath String
+  titleFa String
+  titleEn String
+  subtitleFa String
+  subtitleEn String
+  descriptionFa String
+  descriptionEn String
+  buttonFa String
+  buttonEn String
+  href String
+  updatedAt DateTime @db.Timestamptz(3)
 }
 
 model HomeArticle {

@@ -4,6 +4,12 @@ This document records database and authentication controls and their current lim
 
 ## Server-side database connection
 
+### Slide images
+
+Public requests to `/api/slides/[id]/image` read only `PublishedSlide`. With `?draft=1`, the route checks for an `ADMIN` or `OWNER` session before reading `HomeSlide`. Unauthorized draft requests return 404. The route sets `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
+
+Replacing or deleting a draft image leaves the published image available. Cleanup checks both tables before removing a file and retains it if either lookup fails. Cleanup is best effort.
+
 ### Category images
 
 Retrieving or changing category images requires an `ADMIN` or `OWNER` session. Sharp decodes the source again and converts it to WebP; SVG, animated images, files over 2 MB, and images over 16 million pixels are rejected. Files are not sent to Storage before validation. Paths are random, do not use the submitted filename, and are never overwritten. The bucket is private, and its key is read only from the server environment. The image route sets `nosniff` and `private, no-store`. If Storage does not have a valid key, a request containing an image fails without creating a new record. Cleanup of unreferenced files is best effort; durable retries still need implementation.

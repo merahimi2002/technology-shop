@@ -35,8 +35,10 @@ type Card = {
 export function ContentCards({
   cards,
   slides = false,
+  embedded = false,
 }: {
   cards: Card[];
+  embedded?: boolean;
   slides?: boolean;
 }) {
   const t = useTranslations('articles');
@@ -47,17 +49,25 @@ export function ContentCards({
     (slides ? '/admin/slider-products/' : '/admin/articles/');
   if (useSkeletonPreview()) return <ContentCardsSkeleton slides={slides} />;
   return (
-    <div className="p-4 sm:p-5">
-      <div className="mb-5 flex justify-end">
-        <Link href={base + 'new'} className="btn btn-primary">
-          <Plus size={18} aria-hidden />
-          {slides ? s('newSlide') : t('create')}
-        </Link>
-      </div>
+    <div className={embedded ? undefined : 'p-4 sm:p-5'}>
+      {!embedded && (
+        <div className="mb-5 flex justify-end">
+          <Link href={base + 'new'} className="btn btn-primary">
+            <Plus size={18} aria-hidden />
+            {slides ? s('newSlide') : t('create')}
+          </Link>
+        </div>
+      )}
       {slides && !cards.length && (
         <p className="text-sm text-base-content/65">{s('empty')}</p>
       )}
-      <ul className={grid}>
+      <ul
+        className={
+          embedded
+            ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'
+            : grid
+        }
+      >
         {cards.map((card, index) => (
           <li
             className={entry.enter + ' min-w-0'}

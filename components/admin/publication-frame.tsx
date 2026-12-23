@@ -9,6 +9,7 @@ import { AdminActionButton } from './admin-action-button';
 import { GradientButton } from '@/components/gradient-button';
 import { cn } from '@/lib/utils';
 const previewRoutes = {
+  sliderProducts: 'slider-preview',
   showcase: 'showcase-preview',
   bestSellers: 'best-sellers-preview',
   homeProducts: 'latest-products-preview',
@@ -20,6 +21,7 @@ export function PublicationFrame({
   invalid,
   hasDraft,
   submit,
+  beforePreview,
   children,
 }: {
   namespace: keyof typeof previewRoutes;
@@ -30,6 +32,7 @@ export function PublicationFrame({
     action: 'save' | 'publish',
   ) => Promise<'saved' | 'invalid' | 'error'>;
   children: ReactNode;
+  beforePreview?: (pending: boolean) => ReactNode;
 }) {
   const t = useTranslations('showcase');
   const section = useTranslations(namespace);
@@ -89,6 +92,7 @@ export function PublicationFrame({
       subtitle={section('subtitle')}
       action={
         <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:[&>*]:btn-sm">
+          {beforePreview?.(pending)}
           <a
             className="btn btn-soft btn-primary rounded-full"
             aria-disabled={invalid || pending}

@@ -9,16 +9,13 @@ export default function Layout({
   const locale = useLocale();
   const t = useTranslations('sliderProducts');
   const segment = useSelectedLayoutSegment();
+  if (segment === null) return children;
   return (
     <AdminFrame
       label={t('title')}
       title={t('title')}
       subtitle={t('subtitle')}
-      back={
-        segment !== null
-          ? { href: '/' + locale + '/admin/slider-products', label: t('back') }
-          : undefined
-      }
+      back={{ href: '/' + locale + '/admin/slider-products', label: t('back') }}
     >
       {children}
     </AdminFrame>
