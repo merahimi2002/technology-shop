@@ -199,6 +199,11 @@ export function SiteHeader({
       href: `/${locale}/offers`,
       label: t('navigation.specialOffers'),
     },
+    {
+      key: 'store-articles',
+      href: `/${locale}/articles`,
+      label: t('articles.archive'),
+    },
   ];
   const accountHref = `/${locale}/account`;
   const account = useRef<HTMLDialogElement>(null);

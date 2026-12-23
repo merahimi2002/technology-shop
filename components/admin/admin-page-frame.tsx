@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { IoArrowRedoSharp } from 'react-icons/io5';
 import { GradientButton } from '@/components/gradient-button';
 import { Plus } from 'lucide-react';
 import { useLocale } from 'next-intl';
@@ -74,6 +76,18 @@ export function AdminPageFrame({
             ? 'admin.pageSubtitle'
             : 'siteSettings.title',
       )}
+      back={
+        products && !catalogList
+          ? {
+              href: '/' + locale + '/admin/' + page,
+              label: t(
+                page === 'categories'
+                  ? 'adminProducts.backToCategories'
+                  : 'adminProducts.backToProducts',
+              ),
+            }
+          : undefined
+      }
       action={
         catalogList && (
           <GradientButton href={`/${locale}/admin/${page}/new`}>
@@ -108,6 +122,7 @@ export function AdminFrame({
   label,
   title,
   subtitle,
+  back,
   action,
   description,
   children,
@@ -115,6 +130,7 @@ export function AdminFrame({
   label: string;
   title: string;
   subtitle: string;
+  back?: { href: string; label: string };
   action?: ReactNode;
   description?: string;
   children: ReactNode;
@@ -134,7 +150,25 @@ export function AdminFrame({
             {subtitle}
           </Subtitle>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Title as="h1">{title}</Title>
+            {back ? (
+              <div className="flex items-center gap-3">
+                <Link
+                  href={back.href}
+                  aria-label={back.label}
+                  title={back.label}
+                  className="inline-flex size-11 shrink-0 items-center justify-center text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <IoArrowRedoSharp
+                    size={26}
+                    aria-hidden="true"
+                    className="ltr:-scale-x-100"
+                  />
+                </Link>
+                <Title as="h1">{title}</Title>
+              </div>
+            ) : (
+              <Title as="h1">{title}</Title>
+            )}
             {action}
           </div>
           {description && (

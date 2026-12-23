@@ -12,12 +12,14 @@ export function ImageCrop({
   src,
   previewTarget,
   size = 640,
+  landscape = false,
   round = false,
   onReady,
 }: {
   src: string;
   previewTarget: HTMLElement | null;
   size?: number;
+  landscape?: boolean;
   round?: boolean;
   onReady: (ready: boolean) => void;
 }) {
@@ -30,11 +32,13 @@ export function ImageCrop({
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState({ x: 0.5, y: 0.5 });
+  const ratio = landscape ? 1.5 : 1;
+  const outputHeight = Math.round(size / ratio);
   const side = image
-    ? Math.min(image.naturalWidth, image.naturalHeight) / zoom
+    ? Math.min(image.naturalWidth, image.naturalHeight * ratio) / zoom
     : 0;
   const width = image ? image.naturalWidth - side : 0;
-  const height = image ? image.naturalHeight - side : 0;
+  const height = image ? image.naturalHeight - side / ratio : 0;
 
   useEffect(() => {
     const photo = new window.Image();
@@ -59,15 +63,25 @@ export function ImageCrop({
       width * position.x,
       height * position.y,
       side,
-      side,
+      side / ratio,
       0,
       0,
       size,
-      size,
+      outputHeight,
     );
     canvas.current?.setAttribute('data-ready', '');
     onReady(true);
-  }, [image, width, height, side, position, size, onReady]);
+  }, [
+    image,
+    width,
+    height,
+    side,
+    position,
+    size,
+    ratio,
+    outputHeight,
+    onReady,
+  ]);
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -77,11 +91,11 @@ export function ImageCrop({
             ref={canvas}
             data-image-crop
             width={size}
-            height={size}
+            height={outputHeight}
             role="img"
             aria-label={t('photoPreview')}
             className={cn(
-              'block size-16 touch-none cursor-grab bg-base-200 active:cursor-grabbing sm:size-24',
+              'block size-full touch-none cursor-grab bg-base-200 active:cursor-grabbing',
               round ? 'rounded-full' : 'rounded-box',
             )}
             onPointerDown={(event) => {

@@ -22,6 +22,7 @@ const pages = [
   ['', 'admin.dashboard'],
   ['/users', 'admin.heading'],
   ['/slider-products', 'sliderProducts.title'],
+  ['/articles', 'articles.title'],
   ['/best-sellers', 'bestSellers.title'],
   ['/home-products', 'homeProducts.title'],
   ['/home-categories', 'homeCategories.title'],

@@ -318,3 +318,15 @@ model HomeSlide {
   href String
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }
+
+model HomeArticle {
+  slot Int @id @default(autoincrement())
+  titleFa String
+  titleEn String
+  summaryFa String
+  summaryEn String
+  bodyFa String
+  bodyEn String
+  imagePath String?
+  revision Int @default(1)
+}

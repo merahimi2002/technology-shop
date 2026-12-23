@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ChevronsLeft,
   ChevronsRight,
+  BookOpen,
   Trophy,
   GalleryHorizontal,
   GalleryVerticalEnd,
@@ -47,6 +48,7 @@ type SidebarSection = {
     | 'admin.sidebarReviews'
     | 'productDetails.questions'
     | 'sliderProducts.title'
+    | 'articles.title'
     | 'bestSellers.title'
     | 'homeProducts.title'
     | 'homeCategories.title'
@@ -132,6 +134,7 @@ const sections: readonly SidebarSection[] = [
       },
     ],
   },
+  { path: '/articles', labelKey: 'articles.title', Icon: BookOpen },
 ];
 
 function SidebarEntry({

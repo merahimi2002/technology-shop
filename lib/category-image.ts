@@ -13,7 +13,7 @@ export class CategoryImageError extends Error {
   }
 }
 
-export async function encodeCategoryImage(file: File) {
+export async function encodeCategoryImage(file: File, maxSide = 640) {
   if (!file.size || file.size > MAX_CATEGORY_IMAGE_BYTES)
     throw new CategoryImageError('invalidImage');
   try {
@@ -29,7 +29,7 @@ export async function encodeCategoryImage(file: File) {
       throw new Error('invalid');
     return await source
       .rotate()
-      .resize(640, 640, { fit: 'inside', withoutEnlargement: true })
+      .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer();
   } catch {

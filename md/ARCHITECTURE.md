@@ -4,6 +4,10 @@ This document describes the application structure, component responsibilities, i
 
 ## Application structure
 
+### Homepage articles
+
+The homepage shows the first three articles by ascending slot. `/[locale]/articles` lists all articles in pages of 12 and links to `/[locale]/articles/[slot]`. New articles require a cover and receive a database-generated slot. Each of the six seeded articles has a bundled cover until an admin or owner replaces it in `/[locale]/admin/articles`. The admin grid loads only card fields. The editor at `/[locale]/admin/articles/[slot]` loads one article or starts a blank form for `new`. The editor imports UTF-8 TXT files locally. The server validates both languages, checks the revision before writing and refreshes the homepage, archive, reader and editor. Body text renders as plain text with blank lines separating paragraphs and a leading `## ` marking a section heading. Uploaded covers use the private image bucket. The public route resolves only the current cover for the requested slot.
+
 ### Catalog management
 
 Published product details read bilingual feature lists from the product and optional bilingual color labels, a swatch, a cover path, and alternate image paths from its active variants. The storefront uses variant images only when they belong to the product’s saved gallery. Models use the existing localized variant names.

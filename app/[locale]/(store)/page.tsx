@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Readings } from '@/components/store/readings';
 import { BestSellers } from '@/components/store/best-sellers';
 import { LatestProducts } from '@/components/store/latest-products';
 import { ProductHero } from '@/components/store/product-hero';
@@ -59,6 +60,9 @@ export default function Home({ params }: PageProps<'/[locale]'>) {
       </Suspense>
       <Suspense fallback={null}>
         <BestSellers params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Readings params={params} />
       </Suspense>
     </main>
   );

@@ -23,6 +23,7 @@ export function ImageEditor({
   fileLabel,
   round = false,
   outputSize = 640,
+  landscape = false,
   outputType = 'image/png',
   initiallyOpen = false,
   accept = IMAGE_FILE_TYPES.join(','),
@@ -39,6 +40,7 @@ export function ImageEditor({
   fileLabel?: string;
   round?: boolean;
   outputSize?: number;
+  landscape?: boolean;
   outputType?: 'image/png' | 'image/webp';
   initiallyOpen?: boolean;
   accept?: string;
@@ -64,6 +66,7 @@ export function ImageEditor({
     ? undefined
     : (preview ??
       (effectiveImage?.startsWith('/api/') ||
+      effectiveImage?.startsWith('/articles/') ||
       effectiveImage?.startsWith('data:image/')
         ? effectiveImage
         : undefined));
@@ -122,7 +125,13 @@ export function ImageEditor({
               )}
             </button>
           </div>
-          <div className="size-16 text-xl sm:size-24">
+          <div
+            className={
+              landscape
+                ? 'aspect-3/2 w-48 max-w-full'
+                : 'size-16 text-xl sm:size-24'
+            }
+          >
             <ImagePreview
               key={effectiveImage}
               name={name}
@@ -163,7 +172,11 @@ export function ImageEditor({
                 <div className="flex items-center gap-3">
                   <div
                     ref={setCropTarget}
-                    className="size-16 shrink-0 sm:size-24"
+                    className={
+                      landscape
+                        ? 'aspect-3/2 w-24 shrink-0 sm:w-36'
+                        : 'size-16 shrink-0 sm:size-24'
+                    }
                   >
                     {(!photoEditorOpen || !cropSource) && (
                       <ImagePreview
@@ -208,6 +221,7 @@ export function ImageEditor({
                   <ImageCrop
                     key={cropSource}
                     size={outputSize}
+                    landscape={landscape}
                     round={round}
                     src={cropSource}
                     previewTarget={cropTarget}
