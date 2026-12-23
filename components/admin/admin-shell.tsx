@@ -73,14 +73,14 @@ const sections: readonly SidebarSection[] = [
         Icon: FolderTree,
       },
       {
-        path: '/home-categories',
-        labelKey: 'homeCategories.title',
-        Icon: LayoutGrid,
-      },
-      {
         path: '/products',
         labelKey: 'adminProducts.heading',
         Icon: ShoppingBag,
+      },
+      {
+        path: '/home-categories',
+        labelKey: 'homeCategories.title',
+        Icon: LayoutGrid,
       },
       {
         path: '/home-products',
@@ -199,7 +199,7 @@ function SidebarEntry({
           </summary>
           <ul
             className={cn(
-              'gap-2 pt-2',
+              'flex flex-col gap-2 pt-2',
               collapsed ? 'mx-0 px-0 before:hidden' : 'me-0 pe-0',
             )}
           >

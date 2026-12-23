@@ -4,7 +4,7 @@ This is the topic reference for appearance, color, brand identity, typography, m
 
 ## UI and motion rules
 
-Uploaded slides reuse ProductHero, including the glass podium, draggable artwork, contact shadow, GSAP transitions and progress ring. Transparent group artwork fits the stage with its bottom edge on the podium. The homepage slider centers image-only slides. Optional localized copy uses Title and Subtitle, and a linked GradientButton appears when configured. The admin editor reuses ImageEditor.
+Uploaded slides reuse ProductHero, including the glass podium, draggable artwork, contact shadow, GSAP transitions and progress ring. Transparent group artwork fits the stage with its bottom edge on the podium. The homepage slider centers image-only slides. Optional localized copy uses Title and Subtitle, and a linked GradientButton appears when configured. The admin editor reuses ImageEditor. Slider and article management share a responsive card grid and loading skeleton. Slide previews fit the full artwork inside each frame. The new button and each card open a dedicated editor.
 
 On the home page, the hero navigation dots, progress ring, and vertical scrollbar thumb use the active theme's `accent` color. The active dot is fully opaque and the inactive dots are dimmed.
 
@@ -18,7 +18,7 @@ Category create and edit forms use the same behavior for Persian name, English n
 
 These rules are required for every existing and new project form:
 
-- Mark required fields with a `primary`-colored asterisk beside the label. Use the shared `RequiredFieldLabel` and the native `required` attribute. Server validation must also enforce required values.
+- Mark required fields with an asterisk beside the label using `accent` in the admin panel and `primary` elsewhere. Use the shared `RequiredFieldLabel` and the native `required` attribute. Server validation must also enforce required values.
 - Optional fields have no asterisk. Do not add a generic “asterisked fields are required” note; the marker beside each field is sufficient.
 - Validation errors and warnings use the shared `FormError`, with a soft appearance, an icon the same size as the text, and content-sized width. Errors use the `error` color and `alert` role; correctable typing warnings use the `warning` color and `status` role.
 
@@ -50,7 +50,7 @@ Start every storefront page with a banner as the first section of the main conte
 
 - In category forms, place the image input below the name fields. Do not show generic notes about asterisks or automatic unique-name generation; keep behavior in documentation. Shared errors use content-fit `w-fit` and `max-w-full`, not a full-width bar; long text wraps inside the same container.
 - Names shown in lists depend only on the current locale: Persian uses `nameFa` and English uses `nameEn`. Do not show the other-language name below it or in a duplicate column. Keep both name inputs in admin forms for bilingual content.
-- Mark required fields with `RequiredFieldLabel` and a primary-colored asterisk, and use the native `required` attribute. In categories, Persian name, English name, and unique name are required; image is optional. In products, names, unique name, category, status, and each variant's name/code/price/stock are required; descriptions are optional.
+- Mark required fields with `RequiredFieldLabel` and an accent-colored asterisk, and use the native `required` attribute. In categories, Persian name, English name, and unique name are required; image is optional. In products, names, unique name, category, status, and each variant's name/code/price/stock are required; descriptions are optional.
 - Form errors use the shared `FormError` with `alert alert-soft alert-error`. `CircleAlert` is decorative and `1em`, matching the text size. The message has `role="alert"`, and multiline text sits beside the icon. Catalog and image-editor errors follow this convention.
 - Tailwind CSS is the primary styling method; write utility classes directly in JSX.
 - daisyUI is the source for themes, semantic colors, and standard components such as buttons, inputs, menus, and modals.
@@ -160,7 +160,6 @@ Use `AdminActionButton` for asynchronous save and confirmation buttons throughou
 
 All admin pages use one shared shadcn/ui Sonner toaster. Success uses the success color and a check icon. Errors use the error color and an alert icon. Both use a top-center soft pill with a separate leading icon and a four-second countdown bar spanning the full pill width. Size each pill to its message up to 48 rem or the available viewport width. Allow wrapping only when needed and keep the full message visible. It dismisses automatically without a close button. Reduced motion keeps the bar static. Keep field-specific guidance beside the invalid input after the toast disappears.
 
-
 The shared product editor previews the first image, localized name, slug, status, rating and variant count as the draft changes. Section icons distinguish images, product information, recommendations and variants. The rating panel pairs selectable stars with a decimal input. Radio rows choose the rating source, and a separate switch controls out-of-stock visibility. Manual recommendations use a searchable horizontal carousel with selected cards marked by a check and an ordered list above it. Each variant header shows its current color, model and active switch. A check marks selected variant images. Description fields sit side by side on large screens.
 
 Use the shared `SearchableSelect` for growing category, product and author lists. The popover has a search input, a scrollable list, a check for the current selection and keyboard navigation. Pass `allLabel` for filters. Reserve space inside the filter beside the chevron for a localized `btn btn-square btn-xs btn-soft btn-error` × button. The trigger and clear button are siblings within one fixed-width wrapper so selecting or clearing a value leaves the width unchanged. Required editor fields omit both the all option and the clear button.
@@ -195,13 +194,14 @@ On create and edit pages, pass the destination and localized label through the `
 
 Return to the corresponding list in the current locale, even when the editor was opened directly. Omit the arrow on list pages.
 
-| Editor under `/[locale]/admin/` | Return destination |
-| --- | --- |
-| `products/new`, `products/[id]` | `products` |
-| `categories/new`, including edits with `?edit=…` | `categories` |
-| `articles/new`, `articles/[slot]` | `articles` |
+| Editor under `/[locale]/admin/`                  | Return destination |
+| ------------------------------------------------ | ------------------ |
+| `products/new`, `products/[id]`                  | `products`         |
+| `categories/new`, including edits with `?edit=…` | `categories`       |
+| `slider-products/new`, `slider-products/[id]`    | `slider-products`  |
+| `articles/new`, `articles/[slot]`                | `articles`         |
 
-The sidebar is a tree. Parent nodes use daisyUI's standard `details/summary` menu behavior and are not links. Click or Enter/Space toggles the group without changing the URL. The submenu height and chevron animate for 200 ms when opening and closing, including in collapsed mode. Reduced-motion mode updates both immediately. The active route's group opens on entry or child navigation. In collapsed mode, parent and child remain accessible by icon and tooltip. A centered chevron below each parent icon shows whether the group is open. The parent control does not close the mobile drawer, while selecting a child link does. “Theme” is a child of “Settings”; the vertical gap between parent and submenu is 8 px.
+The sidebar is a tree. Parent nodes use daisyUI's standard `details/summary` menu behavior and are not links. Click or Enter/Space toggles the group without changing the URL. The submenu height and chevron animate for 200 ms when opening and closing, including in collapsed mode. Reduced-motion mode updates both immediately. The active route's group opens on entry or child navigation. In collapsed mode, parent and child remain accessible by icon and tooltip. A centered chevron below each parent icon shows whether the group is open. The parent control does not close the mobile drawer, while selecting a child link does. “Theme” is a child of “Settings”; the vertical gap between parent and submenu is 8 px. Leave 8 px between sibling submenu items.
 
 The AccountAvatar fallback initial/icon sits in a separate span with `text-primary-content` and its own one-second color transition. It is independent from the root color transition and may finish after the root; perfect synchronization with the root is not the current contract. The local transition is disabled in reduced-motion.
 

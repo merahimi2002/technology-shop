@@ -135,6 +135,8 @@
     "retry": "Try again"
   },
   "sliderProducts": {
+    "back": "Back to slides",
+    "loading": "Loading slides",
     "apple": "Apple products",
     "samsung": "Samsung products",
     "logitech": "Logitech products",

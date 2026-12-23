@@ -1,1 +1,4 @@
-export { HomeProductsSkeleton as default } from '@/components/admin/home-products-editor';
+import { ContentCardsSkeleton } from '@/components/admin/content-cards';
+export default function Loading() {
+  return <ContentCardsSkeleton slides />;
+}

@@ -1,95 +1,45 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { HomeSlide } from '@/generated/prisma/client';
 import {
   deleteSlide,
   saveSlide,
 } from '@/app/[locale]/admin/slider-products/actions';
-import { localizedSlide, slideImage } from '@/lib/home-slide';
+import { slideImage } from '@/lib/home-slide';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import { ImageEditor } from '@/components/ui/image-editor';
-import { ImagePreview } from '@/components/ui/image-preview';
+
 import { FormError } from '@/components/ui/form-error';
 import { RequiredFieldLabel } from '@/components/store/required-field-label';
 import { AdminActionButton } from './admin-action-button';
-import { HomeProductsSkeleton } from './home-products-editor';
-
-export function SlideEditor({ slides }: { slides: HomeSlide[] }) {
+import { useRouter } from 'next/navigation';
+export function SlideEditorSkeleton() {
   const t = useTranslations('sliderProducts');
-  const locale = useLocale();
-  const [id, select] = useState('');
-  const [pending, start] = useTransition();
-  const [revision, reset] = useState(0);
-  const current = slides.find((item) => item.id === id);
-  if (useSkeletonPreview()) return <HomeProductsSkeleton />;
   return (
-    <div className="space-y-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={pending}
-          onClick={() => {
-            select('');
-            reset((n) => n + 1);
-          }}
-        >
-          <Plus size={16} />
-          {t('newSlide')}
-        </button>
-        {!slides.length && (
-          <p className="text-sm text-base-content/65">{t('empty')}</p>
-        )}
-        {slides.map((slide, i) => (
-          <button
-            type="button"
-            disabled={pending}
-            key={slide.id}
-            aria-pressed={slide.id === id}
-            className="btn btn-soft h-auto max-w-full p-2 aria-pressed:btn-primary"
-            onClick={() => select(slide.id)}
-          >
-            <span className="size-12 shrink-0">
-              <ImagePreview image={slideImage(slide)} size={96} />
-            </span>
-            <span className="max-w-40 truncate">
-              {localizedSlide(slide, locale).title ||
-                t('slide', { index: i + 1 })}
-            </span>
-          </button>
-        ))}
-      </div>
-      <SlideForm
-        key={(current?.id ?? 'new') + ':' + revision}
-        slide={current}
-        position={(slides.at(-1)?.position ?? 0) + 1}
-        pending={pending}
-        start={start}
-        done={() => {
-          select('');
-          reset((n) => n + 1);
-        }}
-      />
+    <div
+      role="status"
+      className="space-y-5 p-5 motion-reduce:[&_.skeleton]:animate-none"
+    >
+      <span className="sr-only">{t('loading')}</span>
+      <div className="skeleton h-6 w-40" />
+      <div className="skeleton size-36" />
+      <div className="skeleton h-14" />
+      <div className="skeleton ms-auto h-10 w-28" />
     </div>
   );
 }
-
-function SlideForm({
+export function SlideEditor({
   slide,
   position,
-  pending,
-  start,
-  done,
 }: {
   slide?: HomeSlide;
   position: number;
-  pending: boolean;
-  start: ReturnType<typeof useTransition>[1];
-  done: () => void;
 }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
   const t = useTranslations('sliderProducts');
   const a = useTranslations('adminProducts');
   const locale = useLocale();
@@ -97,6 +47,7 @@ function SlideForm({
   const [error, setError] = useState('');
   const [confirming, confirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  if (useSkeletonPreview()) return <SlideEditorSkeleton />;
   function submit(data?: FormData) {
     if (data) {
       if (image === null || (!slide && !image)) {
@@ -122,7 +73,7 @@ function SlideForm({
           : await deleteSlide(slide!.id);
         if (result === 'saved' || result === 'deleted') {
           toast.success(t(result));
-          done();
+          router.replace('/' + locale + '/admin/slider-products');
         } else {
           setError(t(result));
           toast.error(t(result));
@@ -135,6 +86,7 @@ function SlideForm({
   }
   return (
     <form
+      className="p-4 sm:p-5"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();

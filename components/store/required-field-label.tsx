@@ -7,7 +7,7 @@ export function RequiredFieldLabel({ children }: { children: ReactNode }) {
       {children}
       <Asterisk
         aria-hidden="true"
-        className="size-3 self-center text-primary"
+        className="size-3 self-center text-primary [[data-admin-content]_&]:text-accent"
       />
     </span>
   );

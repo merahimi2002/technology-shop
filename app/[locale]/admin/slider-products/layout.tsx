@@ -1,19 +1,24 @@
+'use client';
+import { useSelectedLayoutSegment } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import { AdminFrame } from '@/components/admin/admin-page-frame';
-import fa from '@/messages/fa.json';
-import en from '@/messages/en.json';
 
-export default async function Layout({
+export default function Layout({
   children,
-  params,
 }: LayoutProps<'/[locale]/admin/slider-products'>) {
-  const { locale } = await params;
-  const messages = locale === 'fa' ? fa : en;
-  const title = messages.sliderProducts.title;
+  const locale = useLocale();
+  const t = useTranslations('sliderProducts');
+  const segment = useSelectedLayoutSegment();
   return (
     <AdminFrame
-      label={title}
-      title={title}
-      subtitle={messages.sliderProducts.subtitle}
+      label={t('title')}
+      title={t('title')}
+      subtitle={t('subtitle')}
+      back={
+        segment !== null
+          ? { href: '/' + locale + '/admin/slider-products', label: t('back') }
+          : undefined
+      }
     >
       {children}
     </AdminFrame>
