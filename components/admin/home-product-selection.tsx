@@ -1,9 +1,15 @@
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
 import { HomeProductsEditor } from '@/components/admin/home-products-editor';
+import { ShowcaseEditor } from './showcase-editor';
+import { categoryImageUrl } from '@/lib/store-navigation';
+import { productImageUrl } from '@/lib/admin/product-image-config';
 import {
-  SHOWCASE_LIMIT,
-  showcaseCategories,
+  validShowcase,
+  showcaseFields,
+  showcaseSize,
+  showcaseSelect,
+  showcaseSlots,
   orderedItems,
 } from '@/lib/home-products';
 
@@ -22,10 +28,8 @@ export async function HomeProductSelection({
     db.siteSettings.findUnique({
       where: { id: 'site' },
       select: {
-        secondShowcaseCategoryId: true,
-        secondShowcaseProductIds: true,
-        showcaseCategoryId: true,
-        showcaseProductIds: true,
+        ...showcaseSelect,
+        showcaseDraft: showcase,
         homeProductIds: true,
         bestSellerIds: true,
       },
@@ -49,32 +53,40 @@ export async function HomeProductSelection({
       ? []
       : db.category.findMany({
           where: { products: { some: { status: 'ACTIVE' } } },
-          select: { id: true, nameFa: true, nameEn: true },
+          select: { id: true, nameFa: true, nameEn: true, imagePath: true },
           orderBy: locale === 'fa' ? { nameFa: 'asc' } : { nameEn: 'asc' },
         }),
   ]);
   if (showcase) {
-    const slots = showcaseCategories(
+    const draft = validShowcase(settings?.showcaseDraft)
+      ? settings.showcaseDraft
+      : null;
+    const source = draft ? showcaseFields(draft) : settings;
+    const slots = showcaseSlots(
       products.map((p) => p.categoryId),
-      settings?.showcaseCategoryId,
-      settings?.secondShowcaseCategoryId,
-    ).map((category, index) => ({
-      category,
+      source,
+    ).map((slot) => ({
+      ...slot,
       ids: orderedItems(
-        products.filter((p) => p.categoryId === category),
-        (index === 0
-          ? settings?.showcaseProductIds
-          : settings?.secondShowcaseProductIds) ?? [],
+        products.filter((p) => p.categoryId === slot.category),
+        slot.ids,
       )
-        .slice(0, SHOWCASE_LIMIT)
+        .slice(0, slot.limit)
         .map((p) => p.id),
     }));
     return (
-      <HomeProductsEditor
-        showcase={categories}
+      <ShowcaseEditor
+        categories={categories.map(({ imagePath, ...c }) => ({
+          ...c,
+          image: categoryImageUrl(c.id, imagePath),
+        }))}
         slots={slots}
-        products={products}
-        initial={[]}
+        hasDraft={!!draft}
+        initialCount={showcaseSize(source?.showcaseLimits.length)}
+        products={products.map(({ images, ...p }) => ({
+          ...p,
+          image: productImageUrl(images[0]?.path),
+        }))}
       />
     );
   }

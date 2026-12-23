@@ -121,6 +121,7 @@ export function AdminSearchPageFrame({ children }: { children: ReactNode }) {
 export function AdminFrame({
   label,
   title,
+  titleBadge,
   subtitle,
   back,
   action,
@@ -129,6 +130,7 @@ export function AdminFrame({
 }: {
   label: string;
   title: string;
+  titleBadge?: ReactNode;
   subtitle: string;
   back?: { href: string; label: string };
   action?: ReactNode;
@@ -150,21 +152,24 @@ export function AdminFrame({
             {subtitle}
           </Subtitle>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {back ? (
-              <div className="flex items-center gap-3">
-                <Link
-                  href={back.href}
-                  aria-label={back.label}
-                  title={back.label}
-                  className="inline-flex size-11 shrink-0 items-center justify-center text-accent focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <IoArrowRedoSharp
-                    size={26}
-                    aria-hidden="true"
-                    className="ltr:-scale-x-100"
-                  />
-                </Link>
+            {back || titleBadge ? (
+              <div className="flex flex-wrap items-center gap-3">
+                {back && (
+                  <Link
+                    href={back.href}
+                    aria-label={back.label}
+                    title={back.label}
+                    className="inline-flex size-11 shrink-0 items-center justify-center text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <IoArrowRedoSharp
+                      size={26}
+                      aria-hidden="true"
+                      className="ltr:-scale-x-100"
+                    />
+                  </Link>
+                )}
                 <Title as="h1">{title}</Title>
+                {titleBadge}
               </div>
             ) : (
               <Title as="h1">{title}</Title>

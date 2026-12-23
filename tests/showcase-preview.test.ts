@@ -1,0 +1,40 @@
+import { renderToReadableStream } from 'react-dom/server';
+import { expect, it, vi } from 'vitest';
+import Page from '@/app/[locale]/(store)/showcase-preview/page';
+import { requireAdminUser } from '@/lib/auth/admin-session';
+import fa from '@/messages/fa.json';
+import en from '@/messages/en.json';
+
+vi.mock('@/lib/auth/admin-session', () => ({ requireAdminUser: vi.fn() }));
+vi.mock('@/components/title', () => ({ Title: 'h1' }));
+vi.mock('@/components/store/category-showcase', () => ({
+  ShowcaseSections: ({ preview }: { preview: { category: string }[] }) =>
+    preview[0].category,
+}));
+
+it.each(['fa', 'en'] as const)(
+  'renders the protected %s preview with the local catalog',
+  async (locale) => {
+    const selection = JSON.stringify([
+      { category: 'sample-category', limit: 2, ids: [] },
+    ]);
+    const page = Page({
+      params: Promise.resolve({ locale }),
+      searchParams: Promise.resolve({ selection }),
+    });
+    const errors: unknown[] = [];
+    const stream = await renderToReadableStream(page, {
+      onError(error) {
+        errors.push(error);
+      },
+    });
+    await stream.allReady;
+    const html = await new Response(stream).text();
+    expect(errors).toEqual([]);
+    expect(requireAdminUser).toHaveBeenCalledWith(locale, '/category-showcase');
+    const messages = (locale === 'fa' ? fa : en).showcase;
+    expect(html).toContain(messages.title);
+    expect(html).toContain(messages.preview);
+    expect(html).toContain('sample-category');
+  },
+);

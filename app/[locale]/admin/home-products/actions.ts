@@ -4,7 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { getCurrentUser } from '@/lib/auth/session';
 import { canAccessAdmin } from '@/lib/auth/admin-access';
 import { getDb } from '@/lib/db';
-import { isHomeSelection, SHOWCASE_LIMIT } from '@/lib/home-products';
+import {
+  isHomeSelection,
+  validShowcase,
+  showcaseFields,
+  type ShowcaseSlot,
+} from '@/lib/home-products';
 
 export async function saveHomeProducts(ids: unknown) {
   return saveSelection(ids, 'homeProductIds');
@@ -14,30 +19,24 @@ export async function saveBestSellers(ids: unknown) {
   return saveSelection(ids, 'bestSellerIds');
 }
 
-export async function saveShowcase(
-  ids: unknown,
-  categoryId: string,
-  second?: { category: string; ids: string[] },
-) {
+export async function saveShowcaseDraft(slots: ShowcaseSlot[]) {
+  return writeShowcase(slots, false);
+}
+export async function publishShowcase(slots: ShowcaseSlot[]) {
+  return writeShowcase(slots, true);
+}
+async function writeShowcase(
+  slots: ShowcaseSlot[],
+  publish: boolean,
+): Promise<'saved' | 'error' | 'invalid'> {
   const user = await getCurrentUser();
   if (!user || !canAccessAdmin(user.role)) return 'error';
-  const slots = [{ category: categoryId, ids }];
-  if (second !== undefined) {
-    if (!second || second.category === categoryId) return 'invalid';
-    slots.push(second);
-  }
+  if (!validShowcase(slots)) return 'invalid';
   try {
     const db = getDb();
     for (const slot of slots) {
       const { category, ids } = slot;
-      if (
-        typeof category !== 'string' ||
-        !category.trim() ||
-        category.length > 128 ||
-        !isHomeSelection(ids) ||
-        ids.length > SHOWCASE_LIMIT
-      )
-        return 'invalid';
+
       if (
         !(await db.category.findUnique({
           where: { id: category, products: { some: { status: 'ACTIVE' } } },
@@ -53,13 +52,15 @@ export async function saveShowcase(
       )
         return 'invalid';
     }
-    if (!isHomeSelection(ids)) return 'invalid';
-    const data = {
-      showcaseCategoryId: categoryId,
-      showcaseProductIds: ids,
-      secondShowcaseCategoryId: second?.category ?? null,
-      secondShowcaseProductIds: second?.ids ?? [],
-    };
+    const data = publish
+      ? { ...showcaseFields(slots), showcaseDraft: [] }
+      : {
+          showcaseDraft: slots.map(({ category, ids, limit }) => ({
+            category,
+            ids,
+            limit,
+          })),
+        };
     await db.siteSettings.upsert({
       where: { id: 'site' },
       update: data,
@@ -69,7 +70,7 @@ export async function saveShowcase(
   } catch {
     return 'error';
   }
-  revalidatePath('/[locale]/(store)', 'page');
+  if (publish) revalidatePath('/[locale]/(store)', 'page');
   revalidatePath('/[locale]/admin/category-showcase', 'page');
   return 'saved';
 }

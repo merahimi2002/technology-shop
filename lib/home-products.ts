@@ -1,5 +1,23 @@
 export const HOME_SELECTION_LIMIT = 12;
-export const SHOWCASE_LIMIT = 2;
+export const showcaseSizes = [1, 2, 3] as const;
+export type ShowcaseSize = (typeof showcaseSizes)[number];
+export function showcaseSize(n?: number): ShowcaseSize {
+  return n === 1 || n === 3 ? n : 2;
+}
+export type ShowcaseSlot = {
+  category: string;
+  ids: string[];
+  limit: ShowcaseSize;
+};
+export const showcaseSelect = {
+  showcaseLimits: true,
+  showcaseCategoryId: true,
+  showcaseProductIds: true,
+  secondShowcaseCategoryId: true,
+  secondShowcaseProductIds: true,
+  thirdShowcaseCategoryId: true,
+  thirdShowcaseProductIds: true,
+} as const;
 
 export function isHomeSelection(ids: unknown): ids is string[] {
   return (
@@ -29,21 +47,74 @@ export function homepageCategories<T extends { id: string }>(
   return chosen.length ? chosen : categories;
 }
 
-export function showcaseCategories(
+export function showcaseSlots(
   activeByNewest: string[],
-  first?: string | null,
-  second?: string | null,
+  settings: Pick<
+    import('@/generated/prisma/client').SiteSettings,
+    keyof typeof showcaseSelect
+  > | null,
 ) {
-  const active = new Set(activeByNewest);
-  const preferredSecond = second && active.has(second) ? second : undefined;
-  const primary =
-    first && active.has(first)
-      ? first
-      : (activeByNewest.find((id) => id !== preferredSecond) ??
-        preferredSecond);
-  const secondary =
-    preferredSecond && preferredSecond !== primary
-      ? preferredSecond
-      : activeByNewest.find((id) => id !== primary);
-  return [primary, secondary].filter((id): id is string => !!id);
+  const active = [...new Set(activeByNewest)];
+  const preferred = [
+    settings?.showcaseCategoryId,
+    settings?.secondShowcaseCategoryId,
+    settings?.thirdShowcaseCategoryId,
+  ];
+  const picks = [
+    settings?.showcaseProductIds,
+    settings?.secondShowcaseProductIds,
+    settings?.thirdShowcaseProductIds,
+  ];
+  const categories = active.slice(0, 3).map((_, i) => preferred[i]);
+  const used = new Set<string>();
+  const reserved = categories.map((id) => {
+    if (!id || !active.includes(id) || used.has(id)) return null;
+    used.add(id);
+    return id;
+  });
+  const fallback = active.filter((id) => !used.has(id));
+  return reserved.map((id, i): ShowcaseSlot => ({
+    category: id ?? fallback.shift()!,
+    ids: id ? (picks[i] ?? []) : [],
+    limit: showcaseSize(settings?.showcaseLimits[i]),
+  }));
+}
+
+export function reorderShowcase(ids: string[], from: number, to: number) {
+  const result = [...ids];
+  const [item] = result.splice(from, 1);
+  result.splice(to, 0, item);
+  return result;
+}
+
+export function validShowcase(value: unknown): value is ShowcaseSlot[] {
+  return (
+    Array.isArray(value) &&
+    value.length >= 1 &&
+    value.length <= 3 &&
+    value.every(
+      (slot) =>
+        slot &&
+        typeof slot.category === 'string' &&
+        slot.category.trim().length > 0 &&
+        slot.category.length <= 128 &&
+        showcaseSizes.includes(slot.limit) &&
+        isHomeSelection(slot.ids) &&
+        slot.ids.length <= slot.limit,
+    ) &&
+    new Set(value.map((s) => s.category)).size === value.length
+  );
+}
+
+export function showcaseFields(slots: ShowcaseSlot[]) {
+  const [first, second, third] = slots;
+  return {
+    showcaseLimits: slots.map((s) => s.limit),
+    showcaseCategoryId: first.category,
+    showcaseProductIds: first.ids,
+    secondShowcaseCategoryId: second?.category ?? null,
+    secondShowcaseProductIds: second?.ids ?? [],
+    thirdShowcaseCategoryId: third?.category ?? null,
+    thirdShowcaseProductIds: third?.ids ?? [],
+  };
 }

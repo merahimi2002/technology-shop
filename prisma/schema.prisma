@@ -293,6 +293,10 @@ model OrderItem {
 }
 
 model SiteSettings {
+ showcaseDraft Json @default("[]")
+ showcaseLimits Int[] @default([2, 2])
+ thirdShowcaseCategoryId String?
+ thirdShowcaseProductIds String[] @default([])
  secondShowcaseCategoryId String?
  secondShowcaseProductIds String[] @default([])
  showcaseCategoryId String?

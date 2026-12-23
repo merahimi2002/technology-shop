@@ -1,11 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
   saveHomeProducts,
-  saveShowcase,
+  publishShowcase,
+  saveShowcaseDraft,
   saveBestSellers,
 } from '@/app/[locale]/admin/home-products/actions';
 import {
-  showcaseCategories,
+  showcaseSlots,
+  reorderShowcase,
   orderedItems,
   HOME_SELECTION_LIMIT,
 } from '@/lib/home-products';
@@ -62,22 +64,43 @@ it.each(['ADMIN', 'OWNER'])(
     expect(revalidatePath).toHaveBeenCalledWith('/[locale]/(store)', 'page');
   },
 );
+function slot(category: string, ids: string[] = [], limit: 1 | 2 | 3 = 2) {
+  return { category, ids, limit };
+}
 it('rejects a third product in either spotlight', async () => {
   const ids = ['x', 'y', 'z'];
   count.mockResolvedValue(3);
-  expect(await saveShowcase(ids, 'a')).toBe('invalid');
-  expect(await saveShowcase([], 'a', { category: 'b', ids })).toBe('invalid');
+  expect(await publishShowcase([slot('a', ids)])).toBe('invalid');
+  expect(await publishShowcase([slot('a', []), slot('b', ids)])).toBe(
+    'invalid',
+  );
   expect(upsert).not.toHaveBeenCalled();
+});
+it('round trips a single spotlight with one product and rejects excess picks', async () => {
+  count.mockResolvedValue(1);
+  expect(await publishShowcase([slot('audio', ['x'], 1)])).toBe('saved');
+  const data = upsert.mock.calls[0][0].update;
+  expect(data.showcaseLimits).toEqual([1]);
+  expect(showcaseSlots(['audio', 'b'], data)[0]).toEqual(
+    slot('audio', ['x'], 1),
+  );
+  count.mockResolvedValue(2);
+  expect(await publishShowcase([slot('audio', ['x', 'y'], 1)])).toBe('invalid');
+  expect(upsert).toHaveBeenCalledTimes(1);
 });
 it('scopes spotlight picks to the category and refreshes the standalone editor', async () => {
   count.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
-  expect(await saveShowcase(['a', 'b'], 'audio')).toBe('invalid');
+  expect(await publishShowcase([slot('audio', ['a', 'b'])])).toBe('invalid');
   expect(upsert).not.toHaveBeenCalled();
-  expect(await saveShowcase(['b', 'a'], 'audio')).toBe('saved');
+  expect(await publishShowcase([slot('audio', ['b', 'a'])])).toBe('saved');
   expect(count).toHaveBeenLastCalledWith({
     where: { categoryId: 'audio', id: { in: ['b', 'a'] }, status: 'ACTIVE' },
   });
   expect(upsert.mock.calls[0][0].update).toEqual({
+    showcaseDraft: [],
+    thirdShowcaseCategoryId: null,
+    thirdShowcaseProductIds: [],
+    showcaseLimits: [2],
     showcaseCategoryId: 'audio',
     secondShowcaseCategoryId: null,
     secondShowcaseProductIds: [],
@@ -87,7 +110,7 @@ it('scopes spotlight picks to the category and refreshes the standalone editor',
     '/[locale]/admin/category-showcase',
     'page',
   );
-  expect(await saveShowcase([], 'audio')).toBe('saved');
+  expect(await publishShowcase([slot('audio', [])])).toBe('saved');
   expect(upsert.mock.calls[1][0].update.showcaseProductIds).toEqual([]);
 });
 it('retains the chosen order when a product disappears', () => {
@@ -125,30 +148,92 @@ it('rejects invalid best sellers and unauthorized users', async () => {
   expect(upsert).not.toHaveBeenCalled();
 });
 it('saves two distinct categories together and rejects invalid second picks', async () => {
-  expect(await saveShowcase([], 'a', { category: 'a', ids: [] })).toBe(
-    'invalid',
-  );
+  expect(await publishShowcase([slot('a', []), slot('a', [])])).toBe('invalid');
   count.mockResolvedValueOnce(0).mockResolvedValueOnce(2);
-  expect(await saveShowcase([], 'a', { category: 'b', ids: ['x'] })).toBe(
+  expect(await publishShowcase([slot('a', []), slot('b', ['x'])])).toBe(
     'invalid',
   );
   expect(upsert).not.toHaveBeenCalled();
-  expect(await saveShowcase([], 'a', { category: 'b', ids: ['y', 'x'] })).toBe(
+  expect(await publishShowcase([slot('a', []), slot('b', ['y', 'x'])])).toBe(
     'saved',
   );
   expect(upsert.mock.calls[0][0].update).toEqual({
+    showcaseDraft: [],
+    thirdShowcaseCategoryId: null,
+    thirdShowcaseProductIds: [],
+    showcaseLimits: [2, 2],
     showcaseCategoryId: 'a',
     showcaseProductIds: [],
     secondShowcaseCategoryId: 'b',
     secondShowcaseProductIds: ['y', 'x'],
   });
 });
-it('keeps fallback categories distinct and respects the second choice', () => {
-  expect(showcaseCategories(['a', 'a', 'b', 'c'])).toEqual(['a', 'b']);
-  expect(showcaseCategories(['a', 'b', 'c'], 'deleted', 'a')).toEqual([
-    'b',
-    'a',
+it('reserves configured slots before choosing fallback categories', () => {
+  const settings = {
+    showcaseCategoryId: 'deleted',
+    secondShowcaseCategoryId: 'a',
+    thirdShowcaseCategoryId: 'b',
+    showcaseLimits: [2, 3, 2],
+    showcaseProductIds: ['stale'],
+    secondShowcaseProductIds: [],
+    thirdShowcaseProductIds: [],
+  };
+  expect(showcaseSlots(['a', 'a', 'b', 'c'], settings)).toEqual([
+    slot('c'),
+    slot('a', [], 3),
+    slot('b'),
   ]);
-  expect(showcaseCategories(['a', 'a'])).toEqual(['a']);
-  expect(showcaseCategories([])).toEqual([]);
+  expect(showcaseSlots(['a', 'a'], null)).toEqual([slot('a')]);
+  expect(showcaseSlots([], null)).toEqual([]);
+});
+it('stores independent limits and three ordered products', async () => {
+  count.mockResolvedValue(3);
+  expect(
+    await publishShowcase([
+      slot('a'),
+      slot('b', [], 3),
+      slot('c', ['z', 'x', 'y'], 3),
+    ]),
+  ).toBe('saved');
+  expect(upsert.mock.calls[0][0].update).toMatchObject({
+    showcaseLimits: [2, 3, 3],
+    thirdShowcaseCategoryId: 'c',
+    thirdShowcaseProductIds: ['z', 'x', 'y'],
+  });
+  expect(await publishShowcase([slot('b'), slot('c')])).toBe('saved');
+  expect(upsert.mock.calls[1][0].update.showcaseLimits).toEqual([2, 2]);
+});
+it('rejects invalid counts and duplicate third categories', async () => {
+  expect(await publishShowcase([slot('a'), slot('b'), slot('a')])).toBe(
+    'invalid',
+  );
+  expect(
+    await publishShowcase([slot('a'), slot('b'), slot('c'), slot('d')]),
+  ).toBe('invalid');
+  expect(await publishShowcase([slot('a'), slot('b', [], 4 as 3)])).toBe(
+    'invalid',
+  );
+  expect(upsert).not.toHaveBeenCalled();
+});
+it('moves picks between all three positions', () => {
+  expect(reorderShowcase(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
+  expect(reorderShowcase(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
+});
+it('persists drafts without changing the public selection and clears them on publish', async () => {
+  const slots = [slot('audio', [], 1), slot('phone', [], 3)];
+  expect(await saveShowcaseDraft(slots)).toBe('saved');
+  expect(upsert.mock.calls[0][0].update).toEqual({ showcaseDraft: slots });
+  expect(revalidatePath).not.toHaveBeenCalledWith('/[locale]/(store)', 'page');
+  expect(await publishShowcase(slots)).toBe('saved');
+  expect(upsert.mock.calls[1][0].update).toMatchObject({
+    showcaseLimits: [1, 3],
+    showcaseDraft: [],
+  });
+  expect(revalidatePath).toHaveBeenCalledWith('/[locale]/(store)', 'page');
+});
+it('blocks unauthorized draft and publish requests', async () => {
+  getCurrentUser.mockResolvedValue({ role: 'CUSTOMER' });
+  expect(await saveShowcaseDraft([slot('a')])).toBe('error');
+  expect(await publishShowcase([slot('a')])).toBe('error');
+  expect(upsert).not.toHaveBeenCalled();
 });

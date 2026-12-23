@@ -1,4 +1,4 @@
-import { cache, Suspense } from 'react';
+import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { GradientButton } from '@/components/gradient-button';
 import Image from 'next/image';
@@ -6,8 +6,9 @@ import { ArrowLeft, Layers } from 'lucide-react';
 import { Title } from '@/components/title';
 import { getDb } from '@/lib/db';
 import {
-  SHOWCASE_LIMIT,
-  showcaseCategories,
+  showcaseSelect,
+  showcaseSlots,
+  type ShowcaseSlot,
   orderedItems,
 } from '@/lib/home-products';
 import { categoryImageUrl } from '@/lib/store-navigation';
@@ -27,7 +28,7 @@ const track =
   'grid grid-flow-col auto-cols-[90%] snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] pt-2 pb-5 select-none data-[dragging]:snap-none pointer-fine:cursor-grab sm:auto-cols-[calc((100%_-_1rem)/2)]';
 function trackFor(count: number) {
   if (count === 1) return track + ' auto-cols-[100%]! w-full max-w-sm mx-auto';
-  return track;
+  return count === 3 ? track + ' xl:auto-cols-[calc((100%_-_2rem)/3)]' : track;
 }
 function layout(first: boolean, count: number) {
   const base = 'grid items-stretch gap-3 lg:gap-7 ';
@@ -50,16 +51,11 @@ function layout(first: boolean, count: number) {
 }
 
 const orderBy = [{ createdAt: 'desc' as const }, { id: 'asc' as const }];
-const getSlots = cache(async () => {
+async function getSlots() {
   const db = getDb();
   const settings = await db.siteSettings.findUnique({
     where: { id: 'site' },
-    select: {
-      showcaseCategoryId: true,
-      showcaseProductIds: true,
-      secondShowcaseCategoryId: true,
-      secondShowcaseProductIds: true,
-    },
+    select: showcaseSelect,
   });
   const active = await db.product.findMany({
     where: { status: 'ACTIVE' },
@@ -67,22 +63,16 @@ const getSlots = cache(async () => {
     distinct: ['categoryId'],
     select: { categoryId: true },
   });
-  return showcaseCategories(
+  return showcaseSlots(
     active.map((p) => p.categoryId),
-    settings?.showcaseCategoryId,
-    settings?.secondShowcaseCategoryId,
-  ).map((categoryId, index) => ({
-    categoryId,
-    ids:
-      (index === 0
-        ? settings?.showcaseProductIds
-        : settings?.secondShowcaseProductIds) ?? [],
-  }));
-});
-async function loadShowcase(index: number) {
-  const slot = (await getSlots())[index];
-  if (!slot) return [];
-  const { categoryId, ids } = slot;
+    settings,
+  ).slice(0, settings?.showcaseLimits.length ?? 2);
+}
+async function loadShowcase({
+  category: categoryId,
+  ids,
+  limit,
+}: ShowcaseSlot) {
   const db = getDb();
   const select = {
     ...catalogProductCardSelect,
@@ -101,13 +91,12 @@ async function loadShowcase(index: number) {
       where: { categoryId, status: 'ACTIVE', id: { in: ids } },
       select,
     });
-    if (selected.length)
-      return orderedItems(selected, ids).slice(0, SHOWCASE_LIMIT);
+    if (selected.length) return orderedItems(selected, ids).slice(0, limit);
   }
   return db.product.findMany({
     where: { categoryId, status: 'ACTIVE' },
     orderBy,
-    take: SHOWCASE_LIMIT,
+    take: limit,
     select,
   });
 }
@@ -115,7 +104,7 @@ async function loadShowcase(index: number) {
 function Placeholder({
   first,
   label,
-  count = SHOWCASE_LIMIT,
+  count = 2,
 }: {
   first: boolean;
   label: string;
@@ -140,14 +129,16 @@ function Placeholder({
 }
 
 async function Content({
-  first,
+  index,
+  slot,
   locale,
 }: {
-  first: boolean;
+  index: number;
+  slot: ShowcaseSlot;
   locale: 'fa' | 'en';
 }) {
-  await connection();
-  const products = await loadShowcase(first ? 0 : 1).catch(() => null);
+  const first = index !== 1;
+  const products = await loadShowcase(slot).catch(() => null);
   const m = locale === 'fa' ? fa : en;
   if (!products)
     return (
@@ -161,7 +152,11 @@ async function Content({
         <div />
       </StorefrontReady>
     );
-  const titleId = first ? 'showcase-title' : 'second-showcase-title';
+  const titleId = [
+    'showcase-title',
+    'second-showcase-title',
+    'third-showcase-title',
+  ][index];
   const category = products[0].category;
   const name = locale === 'fa' ? category.nameFa : category.nameEn;
   const image = categoryImageUrl(category.id, category.imagePath);
@@ -235,33 +230,71 @@ async function Content({
   );
 }
 
+const wrapper =
+  'mx-auto w-full max-w-[90rem] scroll-mt-48 px-5 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16';
+export async function ShowcaseSections({
+  locale,
+  preview,
+}: {
+  locale: 'fa' | 'en';
+  preview?: ShowcaseSlot[];
+}) {
+  await connection();
+  const slots = preview ?? (await getSlots().catch(() => null));
+  const m = locale === 'fa' ? fa : en;
+  if (!slots)
+    return (
+      <div className={wrapper}>
+        <StorefrontRetry message={m.latestProducts.unavailable} />
+      </div>
+    );
+  return slots.map((slot, index) => (
+    <div
+      key={index}
+      id={
+        [
+          'category-showcase',
+          'second-category-showcase',
+          'third-category-showcase',
+        ][index]
+      }
+      className={
+        wrapper +
+        (index === slots.length - 1 ? ' pb-16 lg:pb-24' : ' pb-4 lg:pb-6')
+      }
+    >
+      <StorefrontLoading
+        fallback={
+          <Placeholder
+            first={index !== 1}
+            count={slot.limit}
+            label={m.showcase.loading}
+          />
+        }
+      >
+        <Suspense fallback={null}>
+          <Content index={index} slot={slot} locale={locale} />
+        </Suspense>
+      </StorefrontLoading>
+    </div>
+  ));
+}
 export async function CategoryShowcase({
   params,
 }: Pick<PageProps<'/[locale]'>, 'params'>) {
   const locale = (await params).locale === 'fa' ? 'fa' : 'en';
   return (
-    <>
-      {' '}
-      {[true, false].map((first) => (
-        <div
-          key={String(first)}
-          id={first ? 'category-showcase' : 'second-category-showcase'}
-          className={`mx-auto max-w-[90rem] scroll-mt-48 px-5 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16 ${first ? 'pb-4 lg:pb-6' : 'pb-16 lg:pb-24'}`}
-        >
-          <StorefrontLoading
-            fallback={
-              <Placeholder
-                first={first}
-                label={(locale === 'fa' ? fa : en).showcase.loading}
-              />
-            }
-          >
-            <Suspense fallback={null}>
-              <Content first={first} locale={locale} />
-            </Suspense>
-          </StorefrontLoading>
+    <Suspense
+      fallback={
+        <div className={wrapper}>
+          <Placeholder
+            first
+            label={(locale === 'fa' ? fa : en).showcase.loading}
+          />
         </div>
-      ))}
-    </>
+      }
+    >
+      <ShowcaseSections locale={locale} />
+    </Suspense>
   );
 }

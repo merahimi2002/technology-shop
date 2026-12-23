@@ -320,4 +320,6 @@ Manual mode changes in `ThemeProvider` update only the state and daisyUI theme a
 
 ### Category spotlight
 
-The dedicated Products menu editor at `/[locale]/admin/category-showcase` saves two distinct categories together in one SiteSettings update. Each slot accepts up to 2 ordered active products in its category. Empty or inactive selections use the newest active products from that category. Unavailable categories fall back to the newest remaining category without duplicating the other slot. Only one spotlight appears when just one category has active products.
+Save writes a shared admin draft to SiteSettings.showcaseDraft. The editor restores it on load. The public homepage reads only the published fields. Publish validates the current form, updates those fields and clears the draft in one write. The protected showcase preview accepts the current selection in the URL and renders the same storefront sections without writing settings.
+
+The dedicated Products menu editor at `/[locale]/admin/category-showcase` saves one to three distinct categories together in one SiteSettings update. The length of showcaseLimits determines the visible count. Each entry limits its own manual picks or automatic results to 1, 2 or 3 products. Existing settings default to [2, 2]. Empty or inactive selections use the newest active products from that category. Unavailable categories fall back to the newest remaining category without duplicating other slots. Only one spotlight appears when just one category has active products.

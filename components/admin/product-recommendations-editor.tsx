@@ -29,7 +29,6 @@ export type RecommendationOption = {
 export function ProductRecommendationsEditor({
   categories = false,
   home = false,
-  homeLimit = HOME_SELECTION_LIMIT,
   homeAddLabel,
   products,
   selected,
@@ -37,7 +36,6 @@ export function ProductRecommendationsEditor({
 }: {
   categories?: boolean;
   home?: boolean;
-  homeLimit?: number;
   homeAddLabel?: string;
   products: RecommendationOption[];
   selected: string[] | null;
@@ -46,7 +44,7 @@ export function ProductRecommendationsEditor({
   const t = useTranslations('adminProducts');
   const c = useTranslations('homeCategories');
   const h = useTranslations('homeProducts');
-  const limit = home ? homeLimit : MAX_PRODUCT_RECOMMENDATIONS;
+  const limit = home ? HOME_SELECTION_LIMIT : MAX_PRODUCT_RECOMMENDATIONS;
   const addLabel = categories
     ? c('add')
     : home
