@@ -31,10 +31,12 @@ export function ProductCardActions({
   product,
   cartVariant,
   soldOut,
+  vertical = false,
 }: {
   product: StorefrontSelection;
   cartVariant?: Pick<StorefrontSelection, 'variant' | 'image'>;
   soldOut: boolean;
+  vertical?: boolean;
 }) {
   const t = useTranslations('categories.productActions');
   const { selections, toggle, pending } = useStorefrontSelections();
@@ -42,7 +44,8 @@ export function ProductCardActions({
   return (
     <div
       className={cn(
-        'absolute end-2 top-1 z-20 flex items-center',
+        'z-20 flex items-center',
+        vertical ? 'relative shrink-0 flex-col' : 'absolute end-2 top-1',
         soldOut && 'opacity-65 grayscale',
       )}
     >

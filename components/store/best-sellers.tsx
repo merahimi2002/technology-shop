@@ -12,6 +12,7 @@ import { ImagePreview } from '@/components/ui/image-preview';
 import { getBestSellers } from '@/lib/best-sellers';
 import { cn } from '@/lib/utils';
 import { getCatalogProductCardProps } from './catalog-product-card';
+import { ProductCardActions } from './product-card-actions';
 import { ProductCardSkeleton } from './product-card-skeleton';
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
@@ -32,7 +33,7 @@ function Skeleton({ label, count = 5 }: { label: string; count?: number }) {
       {Array.from({ length: count - 1 }, (_, i) => (
         <div
           key={i}
-          className="flex items-center gap-4 rounded-box bg-base-100 p-4"
+          className="flex items-center gap-4 rounded-box bg-base-100 p-4 min-h-38"
         >
           <div className="skeleton size-24 shrink-0 rounded-box" />
           <div className="flex-1 space-y-3">
@@ -97,6 +98,7 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
                 lead && featured,
                 lead &&
                   'flex-col items-stretch bg-linear-to-br from-primary/10 via-base-100 to-secondary/10 p-5',
+
                 entry.enter,
               )}
               style={{ transitionDelay: Math.min(index, 5) * 55 + 'ms' }}
@@ -125,53 +127,65 @@ async function List({ locale }: { locale: 'fa' | 'en' }) {
                   <ImagePreview image={card.image} size={lead ? 420 : 200} />
                 </div>
               </div>
-              <div className="min-w-0 w-full space-y-2 text-start">
-                <p className="text-xs font-medium text-secondary">
-                  {card.category}
-                </p>
-                <h3
-                  className={cn(
-                    'line-clamp-2 text-sm leading-6 font-bold wrap-anywhere',
-                    lead && 'text-lg',
-                  )}
-                >
-                  {clickable ? (
-                    <Link
-                      href={card.href}
-                      className="after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
-                    >
-                      {card.name}
-                    </Link>
-                  ) : (
-                    card.name
-                  )}
-                </h3>
-                <div className="flex flex-wrap items-center gap-2">
-                  {card.soldOutLabel ? (
-                    <span className="badge badge-neutral badge-soft">
-                      {card.soldOutLabel}
-                    </span>
-                  ) : (
-                    <>
-                      {card.discount && (
-                        <span className="badge badge-sm border-0 bg-linear-to-br from-[color-mix(in_srgb,var(--color-accent)_78%,black)] to-[color-mix(in_srgb,var(--color-accent)_44%,black)] font-bold text-white">
-                          {card.discount}
-                        </span>
-                      )}
-                      {card.originalPrice && (
-                        <del className="text-xs text-base-content/55">
-                          {card.originalPrice}
-                        </del>
-                      )}
-                      <span className="inline-flex items-baseline gap-1 text-primary">
-                        <bdi className="text-lg font-extrabold tabular-nums">
-                          {card.price}
-                        </bdi>
-                        <span className="text-xs">{card.currency}</span>
+              <div className="flex min-w-0 w-full items-center gap-2">
+                <div className="min-w-0 flex-1 space-y-2 text-start">
+                  <p className="text-xs font-medium text-secondary">
+                    {card.category}
+                  </p>
+                  <h3
+                    className={cn(
+                      'line-clamp-2 text-sm leading-6 font-bold wrap-anywhere',
+                      lead && 'text-lg',
+                    )}
+                  >
+                    {clickable ? (
+                      <Link
+                        href={card.href}
+                        className="after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      >
+                        {card.name}
+                      </Link>
+                    ) : (
+                      card.name
+                    )}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {card.soldOutLabel ? (
+                      <span className="badge badge-neutral badge-soft">
+                        {card.soldOutLabel}
                       </span>
-                    </>
-                  )}
+                    ) : (
+                      <>
+                        {card.discount && (
+                          <span className="badge badge-sm border-0 bg-linear-to-br from-[color-mix(in_srgb,var(--color-accent)_78%,black)] to-[color-mix(in_srgb,var(--color-accent)_44%,black)] font-bold text-white">
+                            {card.discount}
+                          </span>
+                        )}
+                        {card.originalPrice && (
+                          <del className="text-xs text-base-content/55">
+                            {card.originalPrice}
+                          </del>
+                        )}
+                        <span className="inline-flex flex-wrap items-baseline gap-1 text-primary">
+                          <bdi className="text-lg font-extrabold wrap-anywhere tabular-nums">
+                            {card.price}
+                          </bdi>
+                          <span className="text-xs">{card.currency}</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
                 </div>
+                <ProductCardActions
+                  vertical
+                  product={{
+                    href: card.href,
+                    name: card.name,
+                    image: card.image,
+                  }}
+                  cartVariant={card.cartVariant}
+                  soldOut={Boolean(card.soldOutLabel)}
+                />
               </div>
             </li>
           );
