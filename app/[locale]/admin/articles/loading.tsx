@@ -1,1 +1,1 @@
-export { ArticleCardsSkeleton as default } from '@/components/admin/article-cards';
+export { ReadingsSkeleton as default } from '@/components/admin/showcase-editor';

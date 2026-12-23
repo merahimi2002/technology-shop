@@ -9,6 +9,7 @@ export default function Layout({
   const locale = useLocale();
   const t = useTranslations('articles');
   const slot = useSelectedLayoutSegment();
+  if (slot === null) return children;
   return (
     <AdminFrame
       label={t('title')}

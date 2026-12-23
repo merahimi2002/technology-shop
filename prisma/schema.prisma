@@ -311,6 +311,8 @@ model SiteSettings {
  sliderSelection Json @default("{\"ids\":[],\"count\":0}")
  sliderDraft Json @default("{}")
  sliderDirty Boolean @default(false)
+ readingIds Int[] @default([])
+ readingsDraft Json @default("{}")
  homeCategoryIds String[] @default([])
  homeCategoryCount Int @default(0)
  homeCategoryDraft Json @default("{}")
@@ -354,6 +356,18 @@ model PublishedSlide {
 
 model HomeArticle {
   slot Int @id @default(autoincrement())
+  titleFa String
+  titleEn String
+  summaryFa String
+  summaryEn String
+  bodyFa String
+  bodyEn String
+  imagePath String?
+  revision Int @default(1)
+}
+
+model PublishedArticle {
+  slot Int @id
   titleFa String
   titleEn String
   summaryFa String

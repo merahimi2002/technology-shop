@@ -4,6 +4,10 @@ This document records database and authentication controls and their current lim
 
 ## Server-side database connection
 
+### Article images
+
+The archive, reader and public `/api/articles/[slot]/image` route use `PublishedArticle`. The readings preview and `?draft=1` covers require an admin or owner. Unauthorized draft image requests return 404. Keep a replaced cover until both the draft and published records release it.
+
 ### Slide images
 
 Public requests to `/api/slides/[id]/image` read only `PublishedSlide`. With `?draft=1`, the route checks for an `ADMIN` or `OWNER` session before reading `HomeSlide`. Unauthorized draft requests return 404. The route sets `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.

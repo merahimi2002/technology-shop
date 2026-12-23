@@ -1,3 +1,8 @@
+import {
+  isSliderSelection,
+  isSliderDraft,
+  sliderContext,
+} from '@/lib/home-products';
 import { z } from 'zod';
 import type { HomeArticle } from '@/generated/prisma/client';
 
@@ -23,22 +28,34 @@ export function validArticleSlot(value: string) {
 }
 export function coverUrl(
   article: Pick<HomeArticle, 'slot' | 'imagePath' | 'revision'>,
+  draft = false,
 ) {
   if (article.imagePath)
-    return '/api/articles/' + article.slot + '/image?v=' + article.revision;
+    return (
+      '/api/articles/' +
+      article.slot +
+      '/image?v=' +
+      article.revision +
+      (draft ? '&draft=1' : '')
+    );
   return (
     '/articles/' +
     ['sound', 'desk', 'photo', 'keys', 'display', 'tablet'][article.slot - 1] +
     '.webp'
   );
 }
-export function localArticle(article: HomeArticle, locale: string) {
+export function localArticle(
+  article: HomeArticle,
+  locale: string,
+  draft = false,
+) {
   const fa = locale === 'fa';
   const body = fa ? article.bodyFa : article.bodyEn;
   return {
     slot: article.slot,
-    href: '/' + locale + '/articles/' + article.slot,
-    image: coverUrl(article),
+    href:
+      '/' + locale + '/articles/' + article.slot + (draft ? '?draft=1' : ''),
+    image: coverUrl(article, draft),
     title: fa ? article.titleFa : article.titleEn,
     summary: fa ? article.summaryFa : article.summaryEn,
     body,
@@ -59,4 +76,22 @@ export function articleBlocks(text: string) {
         ...(rest ? [{ heading: false, text: rest }] : []),
       ];
     });
+}
+
+export function readingSelection(input: unknown, allowEmpty = false) {
+  if (!isSliderDraft(input) || (!allowEmpty && !isSliderSelection(input)))
+    return null;
+  const { ids, count } = input;
+  return ids.every((id) => (allowEmpty && id === '') || validArticleSlot(id))
+    ? { ids, count }
+    : null;
+}
+export function readingContext(value: unknown) {
+  const context = sliderContext(value);
+  if (
+    !context ||
+    !readingSelection({ ids: context.ids, count: context.ids.length }, true)
+  )
+    return null;
+  return context;
 }

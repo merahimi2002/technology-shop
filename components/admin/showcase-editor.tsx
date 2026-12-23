@@ -18,6 +18,10 @@ import {
   publishSlider,
   saveSliderDraft,
 } from '@/app/[locale]/admin/slider-products/actions';
+import {
+  publishReadings,
+  saveReadingsDraft,
+} from '@/app/[locale]/admin/articles/actions';
 import { PublicationFrame } from './publication-frame';
 import { AdminFrame } from './admin-page-frame';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -987,8 +991,17 @@ function sliderGrid(count: number) {
     count >= 3 && 'xl:grid-cols-3',
   );
 }
-export function SliderSkeleton({ count = 3 }: { count?: number }) {
-  const t = useTranslations('sliderProducts');
+export function ReadingsSkeleton() {
+  return <SliderSkeleton readings />;
+}
+export function SliderSkeleton({
+  count = 3,
+  readings = false,
+}: {
+  count?: number;
+  readings?: boolean;
+}) {
+  const t = useTranslations(readings ? 'readings' : 'sliderProducts');
   return (
     <AdminFrame
       title={t('title')}
@@ -1023,15 +1036,19 @@ export function SliderSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 function SlideDeleteButton({
+  onRemove,
+  readings = false,
   id,
   name,
   slots,
 }: {
+  readings?: boolean;
+  onRemove?: () => void;
   id: string;
   name: string;
   slots: string;
 }) {
-  const t = useTranslations('sliderProducts');
+  const t = useTranslations(readings ? 'readings' : 'sliderProducts');
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [pending, start] = useTransition();
@@ -1080,6 +1097,11 @@ function SlideDeleteButton({
               icon={Trash2}
               onClick={() =>
                 start(async () => {
+                  if (onRemove) {
+                    onRemove();
+                    dialog.current?.close();
+                    return;
+                  }
                   const result = await deleteSlide(id, slots).catch(
                     () => 'error' as const,
                   );
@@ -1099,18 +1121,21 @@ function SlideDeleteButton({
 }
 
 export function SliderEditor({
+  readings = false,
   cards,
   initial,
   hasDraft,
 }: {
+  readings?: boolean;
   cards: SlideCard[];
   initial: string[];
   hasDraft: boolean;
 }) {
-  const t = useTranslations('sliderProducts');
+  const t = useTranslations(readings ? 'readings' : 'sliderProducts');
   const locale = useLocale();
   const format = useFormatter();
-  const base = '/' + locale + '/admin/slider-products/';
+  const base =
+    '/' + locale + (readings ? '/admin/articles/' : '/admin/slider-products/');
   const [count, setCount] = useState(Math.max(1, initial.length));
   const [order, setOrder] = useState(() => [
     ...initial,
@@ -1127,14 +1152,15 @@ export function SliderEditor({
       (card.title || t('slide', { index: card.position })),
     keywords: card.summary,
   }));
-  if (useSkeletonPreview()) return <SliderSkeleton count={count} />;
+  if (useSkeletonPreview())
+    return <SliderSkeleton readings={readings} count={count} />;
   const newSlideUrl =
     base +
     'new?slots=' +
     encodeURIComponent(JSON.stringify({ ids, index: ids.indexOf('') }));
   return (
     <PublicationFrame
-      namespace="sliderProducts"
+      namespace={readings ? 'readings' : 'sliderProducts'}
       beforePreview={(pending) => (
         <Link
           href={newSlideUrl}
@@ -1152,7 +1178,9 @@ export function SliderEditor({
       invalid={ids.includes('')}
       hasDraft={hasDraft}
       submit={(action) =>
-        (action === 'save' ? saveSliderDraft : publishSlider)(selection)
+        readings
+          ? (action === 'save' ? saveReadingsDraft : publishReadings)(selection)
+          : (action === 'save' ? saveSliderDraft : publishSlider)(selection)
       }
     >
       <div className="min-w-0 p-4 sm:p-5">
@@ -1223,7 +1251,10 @@ export function SliderEditor({
                         unoptimized
                         src={card.image}
                         alt=""
-                        className="object-contain p-4 motion-safe:transition-transform motion-safe:group-hover:scale-105"
+                        className={cn(
+                          readings ? 'object-cover' : 'object-contain p-4',
+                          'motion-safe:transition-transform motion-safe:group-hover:scale-105',
+                        )}
                       />
                     </figure>
                     <h3 className="text-base font-bold wrap-anywhere group-hover:text-primary">
@@ -1250,6 +1281,18 @@ export function SliderEditor({
                         {t('edit')}
                       </Link>
                       <SlideDeleteButton
+                        readings={readings}
+                        onRemove={
+                          readings
+                            ? () =>
+                                setOrder((prev) => {
+                                  const next = [...prev];
+                                  next[index] = '';
+                                  next.push(id);
+                                  return next;
+                                })
+                            : undefined
+                        }
                         id={id}
                         slots={slots}
                         name={card.title || t('slide', { index: index + 1 })}

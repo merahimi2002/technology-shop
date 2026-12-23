@@ -9,6 +9,7 @@ import { AdminActionButton } from './admin-action-button';
 import { GradientButton } from '@/components/gradient-button';
 import { cn } from '@/lib/utils';
 const previewRoutes = {
+  readings: 'readings-preview',
   sliderProducts: 'slider-preview',
   showcase: 'showcase-preview',
   bestSellers: 'best-sellers-preview',

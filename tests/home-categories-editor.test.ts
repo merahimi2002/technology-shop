@@ -1,3 +1,4 @@
+import ReadingsPreview from '@/app/[locale]/(store)/readings-preview/page';
 import { createElement as h, type ReactNode } from 'react';
 import { renderToStaticMarkup, renderToReadableStream } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
@@ -53,6 +54,7 @@ vi.mock('@/components/admin/admin-page-frame', () => ({
 vi.mock('@/components/gradient-button', () => ({
   GradientButton: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock('@/app/[locale]/admin/articles/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/slider-products/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/home-products/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/home-categories/actions', () => ({}));
@@ -206,5 +208,58 @@ it.each(['fa', 'en'] as const)(
     expect(rendered).toContain(
       '/api/slides/b/image?v=1&amp;draft=1,/api/slides/a/image?v=1&amp;draft=1',
     );
+  },
+);
+
+vi.mock('@/components/store/readings', () => ({
+  Readings: ({ preview }: { preview: string[] }) => preview.join(','),
+}));
+it.each(['fa', 'en'] as const)(
+  'renders reading controls and previews the selected order in %s',
+  async (locale) => {
+    const messages = locale === 'fa' ? fa : en;
+    const html = renderToStaticMarkup(
+      h(NextIntlClientProvider, {
+        locale,
+        messages,
+        timeZone: 'UTC',
+        children: h(SliderEditor, {
+          readings: true,
+          cards: ['1', '2'].map((id) => ({
+            id,
+            position: Number(id),
+            image: '/articles/sound.webp',
+            title: 'Title ' + id,
+            summary: 'Summary',
+          })),
+          initial: ['2', '1'],
+          hasDraft: true,
+        }),
+      }),
+    );
+    expect(html.match(/type="radio"/g)).toHaveLength(6);
+    for (const label of [
+      messages.readings.newSlide,
+      messages.readings.edit,
+      messages.readings.confirm,
+      messages.showcase.draft,
+      messages.showcase.publish,
+      '/' + locale + '/readings-preview?selection=',
+      '/admin/articles/new?slots=',
+      'md:grid-cols-2',
+    ])
+      expect(html).toContain(label);
+    expect(html).not.toContain('<details');
+    const stream = await renderToReadableStream(
+      ReadingsPreview({
+        params: Promise.resolve({ locale }),
+        searchParams: Promise.resolve({
+          selection: JSON.stringify({ ids: ['2', '1'], count: 2 }),
+        }),
+      }),
+    );
+    await stream.allReady;
+    expect(await new Response(stream).text()).toContain('2,1');
+    expect(requireAdminUser).toHaveBeenCalledWith(locale, '/articles');
   },
 );

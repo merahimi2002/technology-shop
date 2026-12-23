@@ -13,7 +13,7 @@ import { Pagination } from '@/components/pagination';
 import {
   archivePage,
   homeArticleCount,
-  listArticles,
+  listReadings,
 } from '@/lib/article-data';
 import { StorefrontReady, StorefrontLoading } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
@@ -48,8 +48,10 @@ function Skeleton({
 async function Cards({
   locale,
   searchParams,
+  preview,
 }: {
   locale: 'fa' | 'en';
+  preview?: string[];
   searchParams?: Search;
 }) {
   const t = createTranslator({
@@ -62,7 +64,7 @@ async function Cards({
     : null;
   const rows = searchParams
     ? archive?.rows
-    : await listArticles({ take: homeArticleCount }).catch(() => null);
+    : await listReadings(preview).catch(() => null);
   const Heading = searchParams ? 'h2' : 'h3';
   return (
     <StorefrontReady
@@ -71,7 +73,7 @@ async function Cards({
       {rows?.length ? (
         <ul className={grid}>
           {rows.map((row, index) => {
-            const article = localArticle(row, locale);
+            const article = localArticle(row, locale, !!preview);
             return (
               <li
                 key={article.slot}
@@ -138,7 +140,11 @@ async function Cards({
 export async function Readings({
   params,
   searchParams,
-}: Pick<PageProps<'/[locale]'>, 'params'> & { searchParams?: Search }) {
+  preview,
+}: Pick<PageProps<'/[locale]'>, 'params'> & {
+  preview?: string[];
+  searchParams?: Search;
+}) {
   const locale = (await params).locale === 'fa' ? 'fa' : 'en';
   const messages = (locale === 'fa' ? fa : en).articles;
   return (
@@ -175,9 +181,15 @@ export async function Readings({
           </div>
         </header>
       )}
-      <StorefrontLoading fallback={<Skeleton label={messages.loading} />}>
+      <StorefrontLoading
+        fallback={<Skeleton count={preview?.length} label={messages.loading} />}
+      >
         <Suspense fallback={null}>
-          <Cards locale={locale} searchParams={searchParams} />
+          <Cards
+            preview={preview}
+            locale={locale}
+            searchParams={searchParams}
+          />
         </Suspense>
       </StorefrontLoading>
     </section>

@@ -1,3 +1,4 @@
+import { requireAdminUser } from '@/lib/auth/admin-session';
 import { validArticleSlot } from '@/lib/articles';
 import { Suspense } from 'react';
 import { connection } from 'next/server';
@@ -19,15 +20,18 @@ import {
 import entry from '@/components/store/product-entry.module.css';
 
 type Props = PageProps<'/[locale]/articles/[slot]'>;
-async function Content({ params }: Props) {
+async function Content({ params, searchParams }: Props) {
   await connection();
   const { slot, locale } = await params;
   if (!validArticleSlot(slot)) notFound();
-  const row = await getDb().homeArticle.findUnique({
-    where: { slot: Number(slot) },
-  });
+  const draft = (await searchParams).draft === '1';
+  if (draft) await requireAdminUser(locale, '/articles');
+  const query = { where: { slot: Number(slot) } };
+  const row = draft
+    ? await getDb().homeArticle.findUnique(query)
+    : await getDb().publishedArticle.findUnique(query);
   if (!row) notFound();
-  const article = localArticle(row, locale);
+  const article = localArticle(row, locale, draft);
   const t = createTranslator({
     locale: locale === 'fa' ? 'fa' : 'en',
     messages: locale === 'fa' ? fa : en,

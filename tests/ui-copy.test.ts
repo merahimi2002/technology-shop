@@ -6,7 +6,7 @@ import fa from '@/messages/fa.json';
 import en from '@/messages/en.json';
 
 it.each([
-  'sliderProducts',
+  'readings','sliderProducts',
   'homeCategories',
   'homeProducts',
   'bestSellers',

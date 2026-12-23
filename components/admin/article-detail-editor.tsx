@@ -32,7 +32,13 @@ export function ArticleDetailEditorSkeleton() {
     </div>
   );
 }
-export function ArticleDetailEditor({ article }: { article: Article }) {
+export function ArticleDetailEditor({
+  article,
+  slots,
+}: {
+  article: Article;
+  slots?: string;
+}) {
   const router = useRouter();
   const base = '/' + useLocale() + '/admin/articles';
   const [pending, start] = useTransition();
@@ -43,9 +49,10 @@ export function ArticleDetailEditor({ article }: { article: Article }) {
       <div hidden={preview}>
         <ArticleForm
           article={article}
+          slots={slots}
           pending={pending}
           start={start}
-          onCreated={(id) => router.replace(base + '/' + id)}
+          onCreated={(id) => router.replace(slots ? base : base + '/' + id)}
         />
       </div>
     </div>
@@ -57,8 +64,10 @@ function ArticleForm({
   pending,
   start,
   onCreated,
+  slots,
 }: {
   article: Article;
+  slots?: string;
   onCreated: (id: number) => void;
   pending: boolean;
   start: ReturnType<typeof useTransition>[1];
@@ -118,12 +127,15 @@ function ArticleForm({
         start(async () => {
           const result = await (article.slot ? saveArticle : createArticle)(
             form,
+            slots,
           ).catch(() => 'error' as const);
           if (typeof result === 'number') {
-            toast.success(t('saved'));
+            toast.success(t(slots ? 'draftSaved' : 'saved'));
             onCreated(result);
-          } else if (result === 'saved') toast.success(t('saved'));
-          else {
+          } else if (result === 'saved') {
+            toast.success(t(slots ? 'draftSaved' : 'saved'));
+            if (slots) onCreated(article.slot);
+          } else {
             setError(t(result));
             toast.error(t(result));
           }
@@ -155,7 +167,7 @@ function ArticleForm({
           {article.slot > 0 && (
             <Link
               className="btn btn-sm btn-soft btn-primary"
-              href={'/' + locale + '/articles/' + article.slot}
+              href={'/' + locale + '/articles/' + article.slot + '?draft=1'}
               target="_blank"
               rel="noopener"
             >
@@ -253,12 +265,16 @@ function ArticleForm({
         {error && <FormError>{error}</FormError>}
         <div className="flex justify-end border-t border-base-content/10 pt-5">
           <AdminActionButton
-            className="btn btn-primary"
+            className={
+              slots
+                ? 'btn btn-soft btn-success rounded-full'
+                : 'btn btn-primary'
+            }
             type="submit"
             pending={pending}
             pendingLabel={labels('saving')}
           >
-            {t('publish')}
+            {slots ? labels('save') : t('publish')}
           </AdminActionButton>
         </div>
       </fieldset>

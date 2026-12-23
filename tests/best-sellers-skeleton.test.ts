@@ -10,6 +10,7 @@ vi.mock('next-intl', () => ({
 vi.mock('@/components/admin/admin-page-frame', () => ({
   AdminFrame: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock('@/app/[locale]/admin/articles/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/slider-products/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/home-products/actions', () => ({}));
 vi.mock('@/app/[locale]/admin/home-categories/actions', () => ({}));

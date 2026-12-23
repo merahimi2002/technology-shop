@@ -1,3 +1,5 @@
+import { getCurrentUser } from '@/lib/auth/session';
+import { canAccessAdmin } from '@/lib/auth/admin-access';
 import { validArticleSlot } from '@/lib/articles';
 import { downloadCategoryImage } from '@/lib/category-image';
 import { getDb } from '@/lib/db';
@@ -15,10 +17,19 @@ export async function GET(
     return new Response(null, { status: 404, headers });
 
   try {
-    const article = await getDb().homeArticle.findUnique({
+    const draft = new URL(_request.url).searchParams.get('draft') === '1';
+    if (draft) {
+      const user = await getCurrentUser();
+      if (!user || !canAccessAdmin(user.role))
+        return new Response(null, { status: 404, headers });
+    }
+    const query = {
       where: { slot: Number(slot) },
       select: { imagePath: true },
-    });
+    } as const;
+    const article = draft
+      ? await getDb().homeArticle.findUnique(query)
+      : await getDb().publishedArticle.findUnique(query);
     if (!article?.imagePath)
       return new Response(null, { status: 404, headers });
 

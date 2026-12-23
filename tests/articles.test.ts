@@ -6,19 +6,28 @@ import {
   coverUrl,
 } from '@/lib/articles';
 import {
+  listReadings,
   archivePage,
-  listArticles,
   homeArticleCount,
 } from '@/lib/article-data';
 vi.mock('server-only', () => ({}));
 vi.mock('next/server', () => ({ connection: vi.fn() }));
 import {
+  publishReadings,
+  saveReadingsDraft,
   createArticle,
   saveArticle,
 } from '@/app/[locale]/admin/articles/actions';
 
 const m = vi.hoisted(() => ({
   user: vi.fn(),
+  settings: { upsert: vi.fn(), findUnique: vi.fn() },
+  live: {
+    findUnique: vi.fn(),
+    upsert: vi.fn(),
+    count: vi.fn(),
+    findMany: vi.fn(),
+  },
   create: vi.fn(),
   count: vi.fn(),
   findMany: vi.fn(),
@@ -30,7 +39,19 @@ const m = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 vi.mock('@/lib/auth/session', () => ({ getCurrentUser: m.user }));
-vi.mock('@/lib/db', () => ({ getDb: () => ({ homeArticle: m }) }));
+vi.mock('@/lib/db', () => {
+  const db = {
+    homeArticle: m,
+    publishedArticle: m.live,
+    siteSettings: m.settings,
+  };
+  return {
+    getDb: () => ({
+      ...db,
+      $transaction: (fn: (tx: typeof db) => unknown) => fn(db),
+    }),
+  };
+});
 vi.mock('@/lib/category-image', () => ({
   encodeCategoryImage: m.encode,
   uploadCategoryImage: m.upload,
@@ -57,6 +78,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   m.user.mockResolvedValue({ role: 'ADMIN' });
   m.findUnique.mockResolvedValue({ revision: 1, imagePath: 'old.webp' });
+  m.live.findUnique.mockResolvedValue({ imagePath: 'old.webp' });
   m.updateMany.mockResolvedValue({ count: 1 });
   m.upload.mockResolvedValue('new.webp');
 });
@@ -137,13 +159,16 @@ it('preserves the published article on upload failure', async () => {
 });
 
 it('shows the first three on home and pages through the archive', async () => {
-  await listArticles({ take: homeArticleCount });
-  expect(m.findMany).toHaveBeenCalledWith(
-    expect.objectContaining({ take: 3, orderBy: { slot: 'asc' } }),
+  await listReadings();
+  expect(m.live.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      take: homeArticleCount,
+      orderBy: { slot: 'asc' },
+    }),
   );
-  m.count.mockResolvedValue(13);
+  m.live.count.mockResolvedValue(13);
   expect(await archivePage('99')).toMatchObject({ page: 2, pageCount: 2 });
-  expect(m.findMany).toHaveBeenLastCalledWith({
+  expect(m.live.findMany).toHaveBeenLastCalledWith({
     take: 12,
     skip: 12,
     orderBy: { slot: 'asc' },
@@ -155,4 +180,68 @@ it('requires a cover and lets the database assign the new slot', async () => {
   expect(await createArticle(input(true))).toBe(7);
   expect(m.create.mock.calls[0][0].data).not.toHaveProperty('slot');
   expect(m.refresh).toHaveBeenCalledWith('/[locale]/(store)/articles', 'page');
+});
+
+it('keeps drafts private until publication and reads cards in chosen order', async () => {
+  const rows = [story, { ...story, slot: 2 }];
+  m.findMany.mockResolvedValue(rows);
+  m.live.findMany.mockResolvedValue(rows);
+  const selection = { ids: ['2', '1'], count: 2 };
+  expect(await saveReadingsDraft(selection)).toBe('saved');
+  expect(m.settings.upsert.mock.lastCall?.[0].update).toEqual({
+    readingsDraft: selection,
+  });
+  expect(m.live.upsert).not.toHaveBeenCalled();
+  expect(await listReadings(selection.ids)).toEqual([rows[1], rows[0]]);
+  expect(await publishReadings(selection)).toBe('saved');
+  expect(m.live.upsert).toHaveBeenCalledTimes(2);
+  expect(m.settings.upsert.mock.lastCall?.[0].update).toEqual({
+    readingIds: [2, 1],
+    readingsDraft: {},
+  });
+  m.settings.findUnique.mockResolvedValue({ readingIds: [2, 1] });
+  expect(await listReadings()).toEqual([rows[1], rows[0]]);
+});
+it('rejects invalid, stale and unauthorized article selections', async () => {
+  m.findMany.mockResolvedValue([]);
+  for (const ids of [
+    ['0'],
+    ['invalid'],
+    ['1', '1'],
+    ['1', ''],
+    ['3'],
+    [],
+    ['1', '2', '3', '4', '5', '6', '7'],
+  ]) {
+    expect(await publishReadings({ ids, count: ids.length })).toBe('invalid');
+  }
+  m.user.mockResolvedValue(null);
+  expect(await saveReadingsDraft({ ids: ['1'], count: 1 })).toBe('error');
+  expect(await publishReadings({ ids: ['1'], count: 1 })).toBe('error');
+  expect(m.live.upsert).not.toHaveBeenCalled();
+});
+it('edits a draft without publishing or removing the live cover', async () => {
+  m.live.count.mockResolvedValue(1);
+  expect(
+    await saveArticle(
+      input(true),
+      JSON.stringify({ ids: ['1', '2'], index: 0 }),
+    ),
+  ).toBe('saved');
+  expect(m.live.upsert).not.toHaveBeenCalled();
+  expect(m.remove).not.toHaveBeenCalled();
+});
+it('creates an unpublished article in the first empty slot', async () => {
+  m.create.mockResolvedValue({ slot: 9 });
+  expect(
+    await createArticle(
+      input(true),
+      JSON.stringify({ ids: ['1', ''], index: 1 }),
+    ),
+  ).toBe(9);
+  expect(m.settings.upsert.mock.lastCall?.[0].update.readingsDraft).toEqual({
+    ids: ['1', '9'],
+    count: 2,
+  });
+  expect(m.live.upsert).not.toHaveBeenCalled();
 });
