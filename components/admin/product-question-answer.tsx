@@ -1,4 +1,5 @@
 'use client';
+import { openCustomerDialog } from './customer-results';
 import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 
@@ -61,7 +62,7 @@ export function ProductQuestionAnswer({
           aria-haspopup="dialog"
           onClick={() => {
             setDraft(answer ?? '');
-            dialog.current?.showModal();
+            openCustomerDialog(dialog.current);
           }}
         >
           <AnswerIcon size={16} aria-hidden="true" />

@@ -177,6 +177,8 @@ The admin layout mounts one `Toaster` outside the changing page content. Client 
 
 For an ADMIN viewer, emails of ADMIN and OWNER accounts are removed before the user list is sent to the client. Email search matches only CUSTOMER accounts for that viewer. OWNER can see emails for all roles.
 
+Each customer page mounts its own `CatalogViewProvider` in `AdminPageFrame`, around the switch and the loading boundary. [Customer results](../components/admin/customer-results.tsx) render one set of fields as table cells or card sections. Switching views keeps the current query, filters, sorting and pagination. User permissions and email visibility still come from the server.
+
 User sorting uses bounded `sort=role|status` and `direction=asc|desc` parameters in the database before pagination; creation date and ID provide a stable order within tied groups. Ascending role order is customer to owner, and ascending status order is active to disabled. Search, filters, clearing filters, and pagination preserve sorting. The server session provides the current account ID to mark its row in the table.
 
 All paginated lists use `components/pagination.tsx` and the `lib/pagination.ts` range logic. Each list's data and total page count are computed on the server. The single contract is in [shared pagination](DESIGN_SYSTEM.md#shared-pagination).
@@ -192,6 +194,12 @@ Saved user images load from the protected `/api/admin/users/[id]/avatar` endpoin
 Site users are the first admin area. Prisma returns the list with name/email search, role/status filters, and pagination with selectable page sizes of 1, 10, 20, 50, or 100 rows. The default is 20; invalid values fall back to this default on the server. ADMIN and OWNER can view the list; only OWNER has controls to change roles/status or delete non-owner accounts. Permanent deletion requires a separate confirmation and an `updatedAt` version check; owner accounts and accounts with orders cannot be deleted. Sessions, sign-in accounts, and carts are removed by cascade rules; order history is preserved by `Restrict`. Each operation has its own confirmation modal. Changing role preserves the current status, and changing status preserves the current role. Each save action rechecks session and role and rejects a stale form. A real change increments the target account's session version so previous sessions are no longer valid after a role/status change.
 
 `/fa/admin` and `/en/admin` are admin panel entry points. The server reads the session with `getCurrentUser()` and `canAccessAdmin` accepts only `ADMIN` and `OWNER`. Guests are sent to sign-in with the panel as the return destination; regular users return to the account page. The account modal and page use the same rule to display the admin link. Store-management tools are listed in the [roadmap](ROADMAP.md).
+
+### Customer selection dialog
+
+The [selections route](../app/[locale]/admin/selections/page.tsx) checks admin access and paginates users who have cart items or saved products. The server sends the complete selections for users on the current page. [AdminSelectionsTable](../components/admin/admin-selections-table.tsx) applies the [card preview rules](DESIGN_SYSTEM.md#customer-selections) independently to each list.
+
+The dialog searches only the selected customer's open list. It trims the query and matches a case-insensitive substring of the localized product label, including the model and color when present. Filtering happens before local pagination. Editing the query returns to the first result page. Closing the dialog clears both the query and page. These interactions leave the URL and outer customer page unchanged and require no additional selection query.
 
 ## Navigation and shell
 

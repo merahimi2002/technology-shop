@@ -24,6 +24,8 @@ Use npm as the only package manager and keep `package-lock.json`. Agent instruct
 
 ## Current UI status
 
+For customer management, see [table and card views](DESIGN_SYSTEM.md#customer-views), [selection previews](DESIGN_SYSTEM.md#customer-selections), [dialog search and pagination](ARCHITECTURE.md#customer-selection-dialog) and [browser checks](DEVELOPMENT.md#pre-commit-ui-checks).
+
 For the admin catalog, see [card and table views, motion](DESIGN_SYSTEM.md#admin-catalog-views), [best seller controls](DESIGN_SYSTEM.md#best-sellers-editor), [product and category editors](DESIGN_SYSTEM.md#catalog-editors), [view state and server rendering](ARCHITECTURE.md#admin-catalog-state), and [verification steps](DEVELOPMENT.md#catalog-editor-checks).
 
 Earlier checks and their scope are recorded in [Development: product details](DEVELOPMENT.md#storefront-product-details-review), [Development: theme settings](DEVELOPMENT.md#theme-settings-review), and [Development: users](DEVELOPMENT.md#admin-users-review). `ROADMAP.md` and `TODO.md` track remaining work.

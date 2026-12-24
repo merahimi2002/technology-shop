@@ -190,8 +190,6 @@ Review filters follow the product list's rounded search and radio groups, with i
 
 The Questions page shares the review table, filters, skeleton, and icon-based moderation controls. Its answer status column uses soft success and warning badges for answered and unanswered questions. The reply icon or edit icon sits beside the current moderation status, before the divider, and opens the store answer form in its own dialog. The notes button opens a separate dialog with the full question title and text.
 
-The Customer selections page uses the same admin heading, table frame, user avatar, and pagination as Site users. Its cart, wishlist, and comparison columns use primary, error, and secondary accents respectively. The table keeps emails left to right and uses the same column layout while loading.
-
 The product editor groups the bilingual descriptions under Overview and the bilingual feature rows under Technical review. Switching tabs preserves the draft. Saving opens the relevant tab when validation finds an error in its fields.
 
 In product forms, center the active variant toggle against the stock input when they share a row. Cancel uses `btn-soft btn-error rounded-full` with an X icon. Save uses `btn-success rounded-full` with a check icon and shows a spinner while saving. The action group aligns to the inline end.
@@ -256,6 +254,21 @@ Admin search uses the same full-width glass frame and animated Title and Subtitl
 The panel fills the viewport. The sidebar collapses to an icon rail at desktop widths and opens as a drawer from the same side on mobile. Sidebar, users content header, filters, and results use the storefront menu's glass surface. Heading and subtitle use Title and Subtitle. The daisyUI table retains its table structure on mobile and scrolls horizontally inside its frame; `table-pin-cols` keeps the first column (name, email, avatar) fixed at the locale start. On mobile, the initial first-column width is 176 px; name/email are single-line and truncated. After 12 px of horizontal scrolling, the column collapses to 72 px and shows only the avatar. Returning to the start restores details. Other headers scroll and do not appear beneath the pinned column. Desktop columns are not pinned. Email remains LTR regardless of page direction, and operations use confirmation modals.
 
 Desktop sidebar width transitions over 240 ms. GSAP animates the mobile drawer and filters on entry and results when filters, sort, or page change. Motion runs only when `prefers-reduced-motion: no-preference`. The Next.js form sends filters through client navigation to the URL.
+
+#### Customer views
+
+Users, customer selections, reviews and questions share the [catalog view switch](#admin-catalog-views). Start in table view. Cards use one to four columns and a full-width tinted header. Show user sort buttons above the grid. Keep the same permissions and actions in both views. Reviews and questions show the linked product, author, date, highlighted text and moderation status.
+
+Use staggered table rows, GSAP card entrances and a short rise and fade for dialog contents. Skip entrances for skeletons and respect reduced motion.
+
+##### Customer selections
+
+Place the name and LTR email below the avatar. Give the cart, wishlist and comparison sections primary, error and secondary accents respectively. Keep the count visible even when the list is empty. The cart badge totals units. Wishlist and comparison badges count distinct products.
+
+- **Empty list** — Show the localized empty message.
+- **One or two entries** — Show each thumbnail and full product label, including the quantity for cart items.
+- **Three or more entries** — Keep the card free of internal scrolling. Show three overlapping thumbnails and a **View all** button. The [selection dialog](ARCHITECTURE.md#customer-selection-dialog) shows six entries per page with search and localized page controls.
+- **Table view** — Keep all thumbnails available in their respective columns, with product labels on hover or keyboard focus.
 
 ### Shared heading: Title
 

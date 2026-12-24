@@ -5,7 +5,7 @@ import fa from '@/messages/fa.json';
 import { AccountAvatar } from '@/components/store/account-avatar';
 import { ProductRatingStars } from '@/components/store/product-rating-stars';
 import { ImagePreview } from '@/components/ui/image-preview';
-import { TableCell, TableHead, TableRow } from '@/components/ui/table';
+import { CustomerRecord, CustomerField } from './customer-results';
 import { AdminFeedbackTable } from './admin-feedback-table';
 import { AdminFeedbackText } from './admin-feedback-text';
 import { ProductQuestionAnswer } from './product-question-answer';
@@ -43,8 +43,15 @@ export function ProductFeedbackModeration({
   });
   const format = createFormatter({ locale, timeZone: 'UTC' });
   return (
-    <AdminFeedbackTable kind={kind} rowCount={entries.length}>
-      {entries.map((entry) => {
+    <AdminFeedbackTable
+      key={JSON.stringify(entries.map((entry) => entry.id))}
+      kind={kind}
+      rowCount={entries.length}
+      empty={
+        kind === 'question' ? admin('noMatchingQuestions') : labels('noReviews')
+      }
+    >
+      {entries.map((entry, index) => {
         const status = entry.approvedAt
           ? 'approved'
           : entry.rejectedAt
@@ -52,16 +59,16 @@ export function ProductFeedbackModeration({
             : 'pending';
         const question = 'answer' in entry ? entry : null;
         const textCell = (
-          <TableCell>
+          <CustomerField quote>
             <AdminFeedbackText
               kind={kind}
               title={entry.title}
               body={entry.body}
             />
-          </TableCell>
+          </CustomerField>
         );
         const statusCell = (
-          <TableCell>
+          <CustomerField footer>
             <ProductFeedbackApproval
               productId={entry.product.id}
               entryId={entry.id}
@@ -77,27 +84,30 @@ export function ProductFeedbackModeration({
                 )
               }
             />
-          </TableCell>
+          </CustomerField>
         );
         return (
-          <TableRow key={entry.id}>
-            <TableHead
-              scope="row"
-              className="font-normal max-md:z-10 max-md:bg-base-200 md:static md:bg-transparent"
-            >
+          <CustomerRecord
+            key={entry.id}
+            index={index}
+            heading={
               <Link
                 href={`/${locale}/admin/products/${encodeURIComponent(entry.product.id)}`}
                 className="group flex min-w-0 items-center gap-2.5 rounded-box focus-visible:outline-2 focus-visible:outline-primary"
               >
-                <span className="size-10 shrink-0 [&_img]:min-h-0 [&>span]:grid-rows-[minmax(0,1fr)]">
+                <span
+                  data-catalog-preview
+                  className="size-10 shrink-0 in-[[data-customer-header]]:size-14 in-[[data-customer-header]]:rounded-xl in-[[data-customer-header]]:bg-base-100 in-[[data-customer-header]]:p-1.5 [&_img]:min-h-0 [&>span]:grid-rows-[minmax(0,1fr)]"
+                >
                   <ImagePreview image={entry.product.image} size={48} />
                 </span>
                 <bdi className="font-semibold wrap-anywhere group-hover:text-primary">
                   {entry.product.name}
                 </bdi>
               </Link>
-            </TableHead>
-            <TableCell>
+            }
+          >
+            <CustomerField>
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="size-9 shrink-0">
                   <AccountAvatar
@@ -120,9 +130,12 @@ export function ProductFeedbackModeration({
                   </time>
                 </div>
               </div>
-            </TableCell>
+            </CustomerField>
             {question && textCell}
-            <TableCell>
+            <CustomerField
+              compact
+              label={admin(question ? 'questionAnswerStatus' : 'rating')}
+            >
               {!('rating' in entry) ? (
                 <span
                   className={
@@ -145,21 +158,12 @@ export function ProductFeedbackModeration({
                   </span>
                 </span>
               )}
-            </TableCell>
+            </CustomerField>
             {question ? statusCell : textCell}
             {!question && statusCell}
-          </TableRow>
+          </CustomerRecord>
         );
       })}
-      {!entries.length && (
-        <TableRow>
-          <TableCell colSpan={5} className="text-center text-base-content/65">
-            {kind === 'question'
-              ? admin('noMatchingQuestions')
-              : labels('noReviews')}
-          </TableCell>
-        </TableRow>
-      )}
     </AdminFeedbackTable>
   );
 }

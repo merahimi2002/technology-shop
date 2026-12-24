@@ -464,6 +464,8 @@
     "related": "You may also like"
   },
   "adminSelections": {
+    "pageCount": "{page, number} of {pages, number}",
+    "viewAll": "View all",
     "customer": "Customer",
     "title": "Customer selections",
     "cart": "Shopping bag",

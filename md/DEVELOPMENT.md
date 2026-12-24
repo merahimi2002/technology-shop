@@ -156,6 +156,10 @@ On 2026-12-03, the Tech Accessories page was checked for the shared title reveal
 
 ### Pre-commit UI checks
 
+- **Customer views.** Run `npm test -- tests/customer-views.test.ts`. Switch between cards and tables in users, selections, reviews and questions. Check sorting, filters, paging, protected accounts, product quantities and moderation actions. Verify the skeleton switch and resize the card grid. Open and dismiss the full-text, user management and answer dialogs with motion enabled and reduced.
+
+- **Selection previews.** Test empty lists, two entries, three entries and a cart with 25 distinct lines. Check that changing quantities affects the cart badge and leaves the preview threshold unchanged. Verify the [card and table rules](DESIGN_SYSTEM.md#customer-selections) in both languages. From the second dialog page, search for the last item, then try a query with no results. Close with Escape and reopen. Confirm the search is empty, the first items are visible and the customer page and column count are unchanged.
+
 - **Admin save buttons.** Delay a test response and check that the spinner replaces the icon beside the unchanged button label, the button size stays fixed, and repeat clicks are blocked. Check both success and failure in Persian and English.
 
 - **Admin notifications.** Check that a successful action produces a single localized toast that remains visible across redirects within the panel. Verify the four-second countdown, reduced motion and dismissal. Check that failed actions show a single error toast above open dialogs, preserve drafts and leave field-level errors visible. Cancelling must not trigger a toast. Use test data for mutations.

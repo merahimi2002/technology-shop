@@ -1,4 +1,12 @@
 'use client';
+import {
+  openCustomerDialog,
+  CustomerCards,
+  CustomerIdentity,
+  CustomerRecord,
+  CustomerField,
+} from '@/components/admin/customer-results';
+import { useCatalogView } from '@/components/admin/catalog-view';
 import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 
@@ -132,7 +140,7 @@ function UserChangeButton({
           className={`btn btn-square btn-sm btn-soft ${color}`}
           aria-label={label}
           aria-haspopup="dialog"
-          onClick={() => dialog.current?.showModal()}
+          onClick={() => openCustomerDialog(dialog.current)}
         >
           <Icon size={18} aria-hidden="true" />
         </button>
@@ -219,6 +227,7 @@ export function AdminUsers({
   loading?: boolean;
 }) {
   const preview = useSkeletonPreview();
+  const cards = useCatalogView() === 'cards';
   const showSkeleton = loading || preview;
   const pathname = usePathname();
   const router = useRouter();
@@ -265,11 +274,11 @@ export function AdminUsers({
       resize.disconnect();
       viewport.style.removeProperty('--admin-results-height');
     };
-  }, [listKey]);
+  }, [listKey, cards]);
 
   useGSAP(
     () => {
-      if (showSkeleton) return;
+      if (showSkeleton || cards) return;
       const media = gsap.matchMedia();
       results.current?.parentElement?.scrollTo({ top: 0 });
       media.add('(prefers-reduced-motion: no-preference)', () => {
@@ -286,7 +295,7 @@ export function AdminUsers({
       });
       return () => media.revert();
     },
-    { dependencies: [filterKey, showSkeleton], revertOnUpdate: true },
+    { dependencies: [filterKey, showSkeleton, cards], revertOnUpdate: true },
   );
 
   function clearFilter(field: 'role' | 'status') {
@@ -315,6 +324,149 @@ export function AdminUsers({
     paginationQuery.set('direction', filters.direction);
   }
 
+  const records = showSkeleton
+    ? null
+    : result.users.map((user, index) => (
+        <CustomerRecord
+          index={index}
+          key={user.id}
+          current={user.id === currentUserId}
+          heading={
+            cards ? (
+              <CustomerIdentity
+                name={user.name || t('unnamed')}
+                image={user.image}
+                email={user.email}
+              />
+            ) : (
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  data-catalog-preview
+                  className="avatar size-10 shrink-0 rounded-full ring-1 ring-base-content/10 ring-offset-2 ring-offset-base-100/20"
+                >
+                  <AccountAvatar
+                    key={user.image}
+                    name={user.name}
+                    image={user.image}
+                    size={40}
+                  />
+                </span>
+                <div className="min-w-0 max-md:group-data-[compact=true]/table:sr-only">
+                  <div
+                    className="font-semibold max-md:truncate md:wrap-anywhere"
+                    dir="auto"
+                  >
+                    {user.name || t('unnamed')}
+                  </div>
+                  {user.email && (
+                    <bdi
+                      className="block text-sm text-base-content/75 max-md:truncate md:wrap-anywhere"
+                      dir="ltr"
+                      title={user.email}
+                    >
+                      {user.email}
+                    </bdi>
+                  )}
+                </div>
+              </div>
+            )
+          }
+        >
+          <CustomerField
+            compact
+            label={
+              <>
+                <ShieldCheck size={16} aria-hidden />
+                {t('role')}
+              </>
+            }
+          >
+            <AccountRoleBadge role={user.role} showLabel={false} />
+          </CustomerField>
+          <CustomerField
+            compact
+            label={
+              <>
+                <CircleCheck size={16} aria-hidden />
+                {t('status')}
+              </>
+            }
+          >
+            <span
+              className={
+                user.disabledAt
+                  ? 'badge badge-soft badge-error'
+                  : 'badge badge-soft badge-success'
+              }
+            >
+              {t(user.disabledAt ? 'disabled' : 'active')}
+            </span>
+          </CustomerField>
+          <CustomerField
+            compact
+            label={
+              <>
+                <CalendarDays size={16} aria-hidden />
+                {t('joined')}
+              </>
+            }
+          >
+            <time
+              dir="ltr"
+              className="inline-block tabular-nums"
+              dateTime={user.createdAt.toISOString()}
+            >
+              {format.dateTime(user.createdAt, {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                timeZone: 'Asia/Tehran',
+              })}
+            </time>
+          </CustomerField>
+          {canEdit && (
+            <CustomerField footer label={t('manage')}>
+              {user.role === 'OWNER' ? (
+                <span
+                  className="tooltip tooltip-primary tooltip-top me-auto block w-fit"
+                  data-tip={t('protected')}
+                >
+                  <span
+                    role="img"
+                    aria-label={t('protected')}
+                    className="flex items-center justify-center gap-2 text-primary"
+                  >
+                    <span className="grid size-8 place-items-center">
+                      <KeyRound size={18} aria-hidden="true" />
+                    </span>
+                    <span className="grid size-8 place-items-center">
+                      <ShieldCheck size={18} aria-hidden="true" />
+                    </span>
+                  </span>
+                </span>
+              ) : (
+                <div className="flex flex-wrap justify-start gap-2">
+                  <UserChangeButton
+                    key={user.updatedAt.toISOString() + '-role'}
+                    user={user}
+                    field="role"
+                  />
+                  <UserChangeButton
+                    key={user.updatedAt.toISOString() + '-status'}
+                    user={user}
+                    field="status"
+                  />
+                  <UserChangeButton
+                    key={user.updatedAt.toISOString() + '-delete'}
+                    user={user}
+                    field="delete"
+                  />
+                </div>
+              )}
+            </CustomerField>
+          )}
+        </CustomerRecord>
+      ));
   function renderSortButton(field: 'role' | 'status') {
     const active = filters.sort === field;
     const nextDirection =
@@ -465,237 +617,150 @@ export function AdminUsers({
         )}
       </div>
 
-      <TableViewport className="mx-3 mt-4 mb-3 sm:mx-5 sm:mb-5">
-        <div ref={results} data-admin-results className="min-w-0">
-          {result.users.length > 0 || loading ? (
-            <>
-              <Table
-                className="max-md:min-w-[48rem]"
-                role="table"
-                aria-label={t('heading')}
-              >
-                <TableHeader inert={showSkeleton} role="rowgroup">
-                  <tr role="row" className="border-b border-primary/15">
-                    <th
-                      scope="col"
-                      className="w-44 max-md:group-data-[compact=true]/table:w-18 md:w-[34%]"
-                    >
-                      <span className="flex items-center gap-2 max-md:group-data-[compact=true]/table:justify-center">
-                        <Users
-                          size={16}
-                          className="shrink-0 text-current"
-                          aria-hidden="true"
-                        />
-                        <span className="max-md:group-data-[compact=true]/table:sr-only">
-                          {t('user')}
-                        </span>
-                      </span>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        filters.sort === 'role'
-                          ? filters.direction === 'asc'
-                            ? 'ascending'
-                            : 'descending'
-                          : 'none'
-                      }
-                    >
-                      <span className="flex items-center gap-2">
-                        <ShieldCheck
-                          size={16}
-                          className="shrink-0 text-current"
-                          aria-hidden="true"
-                        />
-                        {t('role')}
-                        {renderSortButton('role')}
-                      </span>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        filters.sort === 'status'
-                          ? filters.direction === 'asc'
-                            ? 'ascending'
-                            : 'descending'
-                          : 'none'
-                      }
-                    >
-                      <span className="flex items-center gap-2">
-                        <CircleCheck
-                          size={16}
-                          className="shrink-0 text-current"
-                          aria-hidden="true"
-                        />
-                        {t('status')}
-                        {renderSortButton('status')}
-                      </span>
-                    </th>
-                    <th scope="col">
-                      <span className="flex items-center gap-2">
-                        <CalendarDays
-                          size={16}
-                          className="shrink-0 text-current"
-                          aria-hidden="true"
-                        />
-                        {t('joined')}
-                      </span>
-                    </th>
-                    {canEdit && (
-                      <th scope="col" className="w-44 md:w-[23%]">
-                        <span className="flex items-center gap-2">
-                          <Pencil
+      {cards ? (
+        <>
+          <div
+            className="mx-5 mt-4 flex flex-wrap items-center gap-4 text-sm font-medium"
+            inert={showSkeleton}
+          >
+            <span>
+              {t('role')} {renderSortButton('role')}
+            </span>
+            <span>
+              {t('status')} {renderSortButton('status')}
+            </span>
+          </div>
+          <CustomerCards
+            key={filterKey}
+            label={t('heading')}
+            loading={showSkeleton}
+            count={result.users.length || filters.pageSize}
+          >
+            {result.users.length ? (
+              records
+            ) : (
+              <li className="col-span-full py-12 text-center">{t('empty')}</li>
+            )}
+          </CustomerCards>
+        </>
+      ) : (
+        <TableViewport className="mx-3 mt-4 mb-3 sm:mx-5 sm:mb-5">
+          <div ref={results} data-admin-results className="min-w-0">
+            {result.users.length > 0 || loading ? (
+              <>
+                <Table
+                  className="max-md:min-w-[48rem]"
+                  role="table"
+                  aria-label={t('heading')}
+                >
+                  <TableHeader inert={showSkeleton} role="rowgroup">
+                    <tr role="row" className="border-b border-primary/15">
+                      <th
+                        scope="col"
+                        className="w-44 max-md:group-data-[compact=true]/table:w-18 md:w-[34%]"
+                      >
+                        <span className="flex items-center gap-2 max-md:group-data-[compact=true]/table:justify-center">
+                          <Users
                             size={16}
                             className="shrink-0 text-current"
                             aria-hidden="true"
                           />
-                          {t('manage')}
+                          <span className="max-md:group-data-[compact=true]/table:sr-only">
+                            {t('user')}
+                          </span>
                         </span>
                       </th>
-                    )}
-                  </tr>
-                </TableHeader>
-                <TableBody role="rowgroup">
-                  {showSkeleton ? (
-                    <UserSkeletonRows
-                      pageSize={filters.pageSize}
-                      users={result.users}
-                      canEdit={canEdit}
-                    />
-                  ) : (
-                    result.users.map((user) => (
-                      <tr
-                        key={user.id}
-                        role="row"
-                        className={`align-top motion-safe:transition-colors motion-safe:duration-150 ${user.id === currentUserId ? 'bg-primary/12 hover:bg-primary/18' : 'even:bg-base-100/10 hover:bg-primary/5'}`}
+                      <th
+                        scope="col"
+                        aria-sort={
+                          filters.sort === 'role'
+                            ? filters.direction === 'asc'
+                              ? 'ascending'
+                              : 'descending'
+                            : 'none'
+                        }
                       >
-                        <th
-                          scope="row"
-                          role="rowheader"
-                          className={`font-normal max-md:z-10 md:static md:bg-transparent ${user.id === currentUserId ? 'max-md:bg-linear-to-r max-md:from-primary/12 max-md:to-primary/12' : ''}`}
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span className="avatar size-10 shrink-0 rounded-full ring-1 ring-base-content/10 ring-offset-2 ring-offset-base-100/20">
-                              <AccountAvatar
-                                key={user.image}
-                                name={user.name}
-                                image={user.image}
-                                size={40}
-                              />
-                            </span>
-                            <div className="min-w-0 max-md:group-data-[compact=true]/table:sr-only">
-                              <div
-                                className="font-semibold max-md:truncate md:wrap-anywhere"
-                                dir="auto"
-                              >
-                                {user.name || t('unnamed')}
-                              </div>
-                              {user.email && (
-                                <bdi
-                                  className="block text-sm text-base-content/75 max-md:truncate md:wrap-anywhere"
-                                  dir="ltr"
-                                  title={user.email}
-                                >
-                                  {user.email}
-                                </bdi>
-                              )}
-                            </div>
-                          </div>
-                        </th>
-                        <td role="cell">
-                          <AccountRoleBadge
-                            role={user.role}
-                            showLabel={false}
+                        <span className="flex items-center gap-2">
+                          <ShieldCheck
+                            size={16}
+                            className="shrink-0 text-current"
+                            aria-hidden="true"
                           />
-                        </td>
-                        <td role="cell">
-                          <span
-                            className={
-                              user.disabledAt
-                                ? 'badge badge-soft badge-error'
-                                : 'badge badge-soft badge-success'
-                            }
-                          >
-                            {t(user.disabledAt ? 'disabled' : 'active')}
+                          {t('role')}
+                          {renderSortButton('role')}
+                        </span>
+                      </th>
+                      <th
+                        scope="col"
+                        aria-sort={
+                          filters.sort === 'status'
+                            ? filters.direction === 'asc'
+                              ? 'ascending'
+                              : 'descending'
+                            : 'none'
+                        }
+                      >
+                        <span className="flex items-center gap-2">
+                          <CircleCheck
+                            size={16}
+                            className="shrink-0 text-current"
+                            aria-hidden="true"
+                          />
+                          {t('status')}
+                          {renderSortButton('status')}
+                        </span>
+                      </th>
+                      <th scope="col">
+                        <span className="flex items-center gap-2">
+                          <CalendarDays
+                            size={16}
+                            className="shrink-0 text-current"
+                            aria-hidden="true"
+                          />
+                          {t('joined')}
+                        </span>
+                      </th>
+                      {canEdit && (
+                        <th scope="col" className="w-44 md:w-[23%]">
+                          <span className="flex items-center gap-2">
+                            <Pencil
+                              size={16}
+                              className="shrink-0 text-current"
+                              aria-hidden="true"
+                            />
+                            {t('manage')}
                           </span>
-                        </td>
-                        <td
-                          role="cell"
-                          className="text-sm text-base-content/75"
-                        >
-                          <time
-                            dir="ltr"
-                            className="inline-block tabular-nums"
-                            dateTime={user.createdAt.toISOString()}
-                          >
-                            {format.dateTime(user.createdAt, {
-                              year: 'numeric',
-                              month: '2-digit',
-                              day: '2-digit',
-                              timeZone: 'Asia/Tehran',
-                            })}
-                          </time>
-                        </td>
-                        {canEdit && (
-                          <td role="cell">
-                            {user.role === 'OWNER' ? (
-                              <span
-                                className="tooltip tooltip-primary tooltip-top me-auto block w-fit"
-                                data-tip={t('protected')}
-                              >
-                                <span
-                                  role="img"
-                                  aria-label={t('protected')}
-                                  className="flex items-center justify-center gap-2 text-primary"
-                                >
-                                  <span className="grid size-8 place-items-center">
-                                    <KeyRound size={18} aria-hidden="true" />
-                                  </span>
-                                  <span className="grid size-8 place-items-center">
-                                    <ShieldCheck size={18} aria-hidden="true" />
-                                  </span>
-                                </span>
-                              </span>
-                            ) : (
-                              <div className="flex flex-wrap justify-start gap-2">
-                                <UserChangeButton
-                                  key={user.updatedAt.toISOString() + '-role'}
-                                  user={user}
-                                  field="role"
-                                />
-                                <UserChangeButton
-                                  key={user.updatedAt.toISOString() + '-status'}
-                                  user={user}
-                                  field="status"
-                                />
-                                <UserChangeButton
-                                  key={user.updatedAt.toISOString() + '-delete'}
-                                  user={user}
-                                  field="delete"
-                                />
-                              </div>
-                            )}
-                          </td>
-                        )}
-                      </tr>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </>
-          ) : (
-            <div className="grid justify-items-center gap-4 px-4 py-12 text-center text-base-content/75">
-              <span
-                aria-hidden="true"
-                className="grid size-12 place-items-center rounded-box bg-primary/10 text-primary"
-              >
-                <Users size={24} />
-              </span>
-              <p>{t('empty')}</p>
-            </div>
-          )}
-        </div>
-      </TableViewport>
+                        </th>
+                      )}
+                    </tr>
+                  </TableHeader>
+                  <TableBody role="rowgroup">
+                    {showSkeleton ? (
+                      <UserSkeletonRows
+                        pageSize={filters.pageSize}
+                        users={result.users}
+                        canEdit={canEdit}
+                      />
+                    ) : (
+                      records
+                    )}
+                  </TableBody>
+                </Table>
+              </>
+            ) : (
+              <div className="grid justify-items-center gap-4 px-4 py-12 text-center text-base-content/75">
+                <span
+                  aria-hidden="true"
+                  className="grid size-12 place-items-center rounded-box bg-primary/10 text-primary"
+                >
+                  <Users size={24} />
+                </span>
+                <p>{t('empty')}</p>
+              </div>
+            )}
+          </div>
+        </TableViewport>
+      )}
       <div
         inert={showSkeleton}
         className="border-t border-base-content/10 px-6 py-4 sm:px-8"

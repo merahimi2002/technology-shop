@@ -1,6 +1,6 @@
 'use client';
 
-import { CatalogViewSwitch } from './catalog-view';
+import { CatalogViewProvider, CatalogViewSwitch } from './catalog-view';
 import Link from 'next/link';
 import { IoArrowRedoSharp } from 'react-icons/io5';
 import { GradientButton } from '@/components/gradient-button';
@@ -68,7 +68,8 @@ export function AdminPageFrame({
           ? 'admin.pageTitle'
           : 'siteSettings.theme');
 
-  return (
+  const customerList = users || selections || !!feedbackHeading;
+  const frame = (
     <AdminFrame
       label={t(users ? 'admin.heading' : title)}
       title={t(title)}
@@ -93,24 +94,33 @@ export function AdminPageFrame({
       }
       action={
         action ??
-        (catalogList && (
-          <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-            <CatalogViewSwitch />
-            <GradientButton href={`/${locale}/admin/${page}/new`}>
-              <Plus size={18} aria-hidden="true" />
-              {t(
-                page === 'categories'
-                  ? 'adminProducts.newCategory'
-                  : 'adminProducts.newProduct',
-              )}
-            </GradientButton>
-          </div>
+        (customerList ? (
+          <CatalogViewSwitch />
+        ) : (
+          catalogList && (
+            <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+              <CatalogViewSwitch />
+              <GradientButton href={`/${locale}/admin/${page}/new`}>
+                <Plus size={18} aria-hidden="true" />
+                {t(
+                  page === 'categories'
+                    ? 'adminProducts.newCategory'
+                    : 'adminProducts.newProduct',
+                )}
+              </GradientButton>
+            </div>
+          )
         ))
       }
       description={page === 'theme' ? t('siteSettings.description') : undefined}
     >
       {children}
     </AdminFrame>
+  );
+  return customerList ? (
+    <CatalogViewProvider>{frame}</CatalogViewProvider>
+  ) : (
+    frame
   );
 }
 

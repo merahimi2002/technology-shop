@@ -1,4 +1,5 @@
 'use client';
+import { useCatalogView } from './catalog-view';
 import { toast } from 'sonner';
 
 import { useActionState, type ReactNode } from 'react';
@@ -65,6 +66,7 @@ export function ProductFeedbackApproval({
   currentAction?: ReactNode;
 }) {
   const t = useTranslations('adminProducts');
+  const cards = useCatalogView() === 'cards';
   const [, action, pending] = useActionState(
     async (_previous: 'saved' | 'failed' | null, data: FormData) => {
       const outcome = await moderateProductFeedback(
@@ -90,26 +92,45 @@ export function ProductFeedbackApproval({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-2">
-          {currentAction}
+        {cards ? (
           <span
-            className={`tooltip tooltip-top ${current.tooltip} focus-within:tooltip-open`}
-            data-tip={t(current.labelKey)}
+            className={
+              'badge badge-sm badge-soft me-auto h-auto min-h-6 py-1 ' +
+              (status === 'approved'
+                ? 'badge-success'
+                : status === 'rejected'
+                  ? 'badge-error'
+                  : 'badge-warning')
+            }
           >
-            <span
-              role="img"
-              aria-label={t(current.labelKey)}
-              tabIndex={0}
-              className={`grid size-8 place-items-center rounded-field focus-visible:outline-2 ${current.text}`}
-            >
-              <CurrentIcon size={18} aria-hidden="true" />
-            </span>
+            <CurrentIcon size={14} aria-hidden />
+            {t(current.labelKey)}
           </span>
-        </div>
-        <span
-          aria-hidden="true"
-          className="divider divider-horizontal divider-secondary mx-0 my-0 self-stretch"
-        />
+        ) : (
+          <>
+            <div className="flex items-center gap-2">
+              {currentAction}
+              <span
+                className={`tooltip tooltip-top ${current.tooltip} focus-within:tooltip-open`}
+                data-tip={t(current.labelKey)}
+              >
+                <span
+                  role="img"
+                  aria-label={t(current.labelKey)}
+                  tabIndex={0}
+                  className={`grid size-8 place-items-center rounded-field focus-visible:outline-2 ${current.text}`}
+                >
+                  <CurrentIcon size={18} aria-hidden="true" />
+                </span>
+              </span>
+            </div>
+            <span
+              aria-hidden="true"
+              className="divider divider-horizontal divider-secondary mx-0 my-0 self-stretch"
+            />
+          </>
+        )}
+        {cards && currentAction}
         <form action={action}>
           <fieldset
             disabled={pending}

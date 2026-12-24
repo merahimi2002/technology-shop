@@ -464,6 +464,8 @@
     "related": "محصولات پیشنهادی"
   },
   "adminSelections": {
+    "pageCount": "{page, number} از {pages, number}",
+    "viewAll": "مشاهدهٔ همه",
     "customer": "کاربر",
     "title": "انتخاب‌های کاربران",
     "cart": "سبد خرید",

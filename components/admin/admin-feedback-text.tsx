@@ -1,4 +1,5 @@
 'use client';
+import { openCustomerDialog } from './customer-results';
 
 import { CgNotes } from 'react-icons/cg';
 import { useTranslations } from 'next-intl';
@@ -47,7 +48,7 @@ export function AdminFeedbackText({
         className="btn btn-square btn-xs btn-soft btn-primary"
         aria-label={fullTextLabel}
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => openCustomerDialog(dialog.current)}
       >
         <CgNotes size={16} aria-hidden="true" />
       </button>
