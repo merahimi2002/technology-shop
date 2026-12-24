@@ -1,4 +1,5 @@
 'use client';
+import { AdminPageFrame } from './admin-page-frame';
 import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 
@@ -56,119 +57,130 @@ export function AdminCategoryEditor({
         (issue) => submitted || issue.code === 'too_big',
       );
   return (
-    <form
-      noValidate
-      className="p-4 sm:p-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSubmitted(true);
-        setResult(null);
-        if (!validation.success) {
-          toast.error(t('validation.review'));
-          return;
-        }
-        const input = new FormData(event.currentTarget);
-        for (const [key, value] of Object.entries(validation.data))
-          input.set(key, value);
-        if (image) {
-          const bytes = Uint8Array.from(atob(image), (character) =>
-            character.charCodeAt(0),
-          );
-          input.set(
-            'image',
-            new File([bytes], 'category.png', { type: 'image/png' }),
-          );
-        }
-        input.set('removeImage', String(image === null));
-        startTransition(async () => {
-          const response = await saveCategoryWithImage(
-            category ?? null,
-            input,
-          ).catch(() => 'unavailable' as const);
-          setResult(response);
-          if (response === 'saved') {
-            toast.success(t(category ? 'categoryUpdated' : 'categoryCreated'));
-            router.push(path);
-            router.refresh();
-          } else toast.error(t(`results.${response}`));
-        });
-      }}
+    <AdminPageFrame
+      page="categories"
+      action={
+        <div className="ms-auto flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            className="btn btn-soft btn-error rounded-full"
+            onClick={() => router.push(path)}
+          >
+            <X size={16} aria-hidden="true" />
+            {t('cancel')}
+          </button>
+          <AdminActionButton
+            pending={pending}
+            pendingLabel={t('saving')}
+            type="submit"
+            form={fieldId}
+            className="btn btn-success rounded-full"
+          >
+            {t('confirm')}
+          </AdminActionButton>
+        </div>
+      }
     >
-      <fieldset disabled={pending} className={categoryEditorGrid}>
-        {(['nameFa', 'nameEn', 'slug'] as const).map((key) => {
-          const id = `${fieldId}-${key}`;
-          const fieldIssues = issues.filter((issue) => issue.path[0] === key);
-          const limit = fieldIssues.find((issue) => issue.code === 'too_big');
-          const message = limit
-            ? t('validation.lengthLimit', { max: Number(limit.maximum) })
-            : fieldIssues.length
-              ? t(key === 'slug' ? 'validation.slug' : 'validation.name')
-              : key === 'slug' && result === 'duplicate'
-                ? t('validation.categoryDuplicate')
-                : null;
-          return (
-            <div className="fieldset min-w-0" key={key}>
-              <label htmlFor={id} className="fieldset-legend">
-                <RequiredFieldLabel>{t(key)}</RequiredFieldLabel>
-              </label>
-              <input
-                id={id}
-                aria-invalid={Boolean(message) || undefined}
-                aria-describedby={message ? `${id}-error` : undefined}
-                className="input w-full aria-invalid:input-error"
-                name={key}
-                value={names[key]}
-                onChange={(event) => {
-                  const value = event.currentTarget.value;
-                  if (key === 'slug') setCustomName(true);
-                  if (key === 'slug' || (key === 'nameEn' && !customName)) {
-                    setResult((current) =>
-                      current === 'duplicate' ? null : current,
-                    );
+      <form
+        id={fieldId}
+        noValidate
+        className="p-4 sm:p-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSubmitted(true);
+          setResult(null);
+          if (!validation.success) {
+            toast.error(t('validation.review'));
+            return;
+          }
+          const input = new FormData(event.currentTarget);
+          for (const [key, value] of Object.entries(validation.data))
+            input.set(key, value);
+          if (image) {
+            const bytes = Uint8Array.from(atob(image), (character) =>
+              character.charCodeAt(0),
+            );
+            input.set(
+              'image',
+              new File([bytes], 'category.png', { type: 'image/png' }),
+            );
+          }
+          input.set('removeImage', String(image === null));
+          startTransition(async () => {
+            const response = await saveCategoryWithImage(
+              category ?? null,
+              input,
+            ).catch(() => 'unavailable' as const);
+            setResult(response);
+            if (response === 'saved') {
+              toast.success(
+                t(category ? 'categoryUpdated' : 'categoryCreated'),
+              );
+              router.push(path);
+              router.refresh();
+            } else toast.error(t(`results.${response}`));
+          });
+        }}
+      >
+        <fieldset disabled={pending} className={categoryEditorGrid}>
+          <CategoryImageField
+            category={category}
+            disabled={pending}
+            value={image}
+            onChange={setImage}
+          />
+          {(['nameFa', 'nameEn', 'slug'] as const).map((key) => {
+            const id = `${fieldId}-${key}`;
+            const fieldIssues = issues.filter((issue) => issue.path[0] === key);
+            const limit = fieldIssues.find((issue) => issue.code === 'too_big');
+            const message = limit
+              ? t('validation.lengthLimit', { max: Number(limit.maximum) })
+              : fieldIssues.length
+                ? t(key === 'slug' ? 'validation.slug' : 'validation.name')
+                : key === 'slug' && result === 'duplicate'
+                  ? t('validation.categoryDuplicate')
+                  : null;
+            return (
+              <div className="fieldset min-w-0" key={key}>
+                <label htmlFor={id} className="fieldset-legend">
+                  <RequiredFieldLabel>{t(key)}</RequiredFieldLabel>
+                </label>
+                <input
+                  id={id}
+                  aria-invalid={Boolean(message) || undefined}
+                  aria-describedby={message ? `${id}-error` : undefined}
+                  className="input w-full aria-invalid:input-error"
+                  name={key}
+                  value={names[key]}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    if (key === 'slug') setCustomName(true);
+                    if (key === 'slug' || (key === 'nameEn' && !customName)) {
+                      setResult((current) =>
+                        current === 'duplicate' ? null : current,
+                      );
+                    }
+                    setNames((current) => ({
+                      ...current,
+                      [key]: value,
+                      ...(key === 'nameEn' && !customName
+                        ? { slug: uniqueNameFromEnglish(value) }
+                        : {}),
+                    }));
+                  }}
+                  required
+                  pattern={
+                    key === 'slug' ? '[a-z0-9]+(-[a-z0-9]+)*' : undefined
                   }
-                  setNames((current) => ({
-                    ...current,
-                    [key]: value,
-                    ...(key === 'nameEn' && !customName
-                      ? { slug: uniqueNameFromEnglish(value) }
-                      : {}),
-                  }));
-                }}
-                required
-                pattern={key === 'slug' ? '[a-z0-9]+(-[a-z0-9]+)*' : undefined}
-                dir={key === 'nameFa' ? 'rtl' : 'ltr'}
-              />
-              {message && <FormError id={`${id}-error`}>{message}</FormError>}
-            </div>
-          );
-        })}
-        <CategoryImageField
-          category={category}
-          disabled={pending}
-          value={image}
-          onChange={setImage}
-        />
-      </fieldset>
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          className="btn btn-soft btn-error rounded-full"
-          onClick={() => router.push(path)}
-        >
-          <X size={16} aria-hidden="true" />
-          {t('cancel')}
-        </button>
-        <AdminActionButton
-          pending={pending}
-          pendingLabel={t('saving')}
-          type="submit"
-
-          className="btn btn-success rounded-full"
-        >
-          {t('confirm')}
-        </AdminActionButton>
-      </div>
-    </form>
+                  dir={key === 'nameFa' ? 'rtl' : 'ltr'}
+                />
+                {message && <FormError id={`${id}-error`}>{message}</FormError>}
+              </div>
+            );
+          })}
+        </fieldset>
+      </form>
+    </AdminPageFrame>
   );
 }

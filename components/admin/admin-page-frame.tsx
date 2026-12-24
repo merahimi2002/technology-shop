@@ -1,5 +1,6 @@
 'use client';
 
+import { CategoryViewSwitch } from './category-view';
 import Link from 'next/link';
 import { IoArrowRedoSharp } from 'react-icons/io5';
 import { GradientButton } from '@/components/gradient-button';
@@ -15,8 +16,10 @@ import { Subtitle } from '@/components/subtitle';
 
 export function AdminPageFrame({
   page,
+  action,
   children,
 }: {
+  action?: ReactNode;
   page:
     | 'users'
     | 'theme'
@@ -89,16 +92,20 @@ export function AdminPageFrame({
           : undefined
       }
       action={
-        catalogList && (
-          <GradientButton href={`/${locale}/admin/${page}/new`}>
-            <Plus size={18} aria-hidden="true" />
-            {t(
-              page === 'categories'
-                ? 'adminProducts.newCategory'
-                : 'adminProducts.newProduct',
-            )}
-          </GradientButton>
-        )
+        action ??
+        (catalogList && (
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+            {page === 'categories' && <CategoryViewSwitch />}
+            <GradientButton href={`/${locale}/admin/${page}/new`}>
+              <Plus size={18} aria-hidden="true" />
+              {t(
+                page === 'categories'
+                  ? 'adminProducts.newCategory'
+                  : 'adminProducts.newProduct',
+              )}
+            </GradientButton>
+          </div>
+        ))
       }
       description={page === 'theme' ? t('siteSettings.description') : undefined}
     >

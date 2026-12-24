@@ -11,7 +11,9 @@ import { deleteCategory } from '@/app/[locale]/admin/categories/actions';
 
 export function CategoryDeleteButton({
   category,
+  card = false,
 }: {
+  card?: boolean;
   category: {
     id: string;
     slug: string;
@@ -34,7 +36,11 @@ export function CategoryDeleteButton({
       >
         <button
           type="button"
-          className="btn btn-square btn-sm btn-soft btn-error"
+          className={
+            card
+              ? 'btn btn-soft btn-error btn-circle'
+              : 'btn btn-square btn-sm btn-soft btn-error'
+          }
           aria-label={t('deleteCategory')}
           aria-haspopup="dialog"
           onClick={() => {

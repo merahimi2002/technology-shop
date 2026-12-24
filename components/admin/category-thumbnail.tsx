@@ -4,13 +4,21 @@ export function CategoryThumbnail({
   id,
   path,
   name,
+  large = false,
 }: {
   id: string;
   path: string | null;
   name: string;
+  large?: boolean;
 }) {
   return (
-    <span className="size-10 shrink-0 text-primary">
+    <span
+      className={
+        large
+          ? 'block size-20 shrink-0 text-primary [&_img]:p-1.5'
+          : 'size-10 shrink-0 text-primary'
+      }
+    >
       <ImagePreview
         image={
           path
@@ -21,7 +29,7 @@ export function CategoryThumbnail({
             : null
         }
         alt={name}
-        size={40}
+        size={large ? 80 : 40}
       />
     </span>
   );
