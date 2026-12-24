@@ -1,11 +1,12 @@
 'use client';
 
 import { useId, useState, useRef, useTransition } from 'react';
+import { panel, header, SelectionMode, SelectionRows } from './selection-panel';
 import { toast } from 'sonner';
 import { AdminActionButton } from './admin-action-button';
 import { ModalCloseButton } from '@/components/modal-close-button';
 import { useLocale, useTranslations, useFormatter } from 'next-intl';
-import { GripVertical, RefreshCw, X, Layers } from 'lucide-react';
+import { RefreshCw, Layers } from 'lucide-react';
 import {
   saveHomeCategoriesDraft,
   publishHomeCategories,
@@ -45,7 +46,6 @@ import {
   ZIGZAG_COUNT,
   showcaseSize,
   orderedItems,
-  reorderShowcase,
   type ShowcaseSize,
   type ShowcaseSlot as Slot,
 } from '@/lib/home-products';
@@ -63,11 +63,6 @@ type Product = Item & { categoryId: string };
 const latestCounts = [3, 6, 9, 12] as const;
 type Draft = Slot & { manual: boolean };
 const grid = 'grid min-w-0 gap-4 md:grid-cols-2';
-const panel =
-  'min-w-0 rounded-[1.4rem] border border-base-content/10 bg-base-100/85 p-3 shadow-sm sm:p-4';
-const header =
-  'relative flex min-h-24 items-center overflow-hidden rounded-2xl ps-4 pe-32 sm:pe-36';
-
 export function ShowcaseSkeleton() {
   return <LoadingPanels limits={[2, 2]} />;
 }
@@ -159,7 +154,7 @@ function ShowcasePanel({
 }) {
   const t = useTranslations('showcase');
   const locale = useLocale();
-  const format = useFormatter();
+
   const name = (item: Item) => (locale === 'fa' ? item.nameFa : item.nameEn);
   const option = (item: Item) => ({
     value: item.id,
@@ -197,25 +192,6 @@ function ShowcasePanel({
       ? best(bestLayout === 1 ? 'classic' : 'zigzag')
       : t(index === 0 ? 'first' : index === 1 ? 'second' : 'third');
   const color = colors[index];
-  const [drag, setDrag] = useState<{
-    start: number;
-    row: number;
-    distance: number;
-  } | null>(null);
-  const [offset, setOffset] = useState(0);
-  function move(row: number, to: number) {
-    update({ ids: reorderShowcase(ids, row, to) });
-  }
-  function destination(row: number, delta: number, distance: number) {
-    return Math.max(
-      0,
-      Math.min(ids.length - 1, row + Math.round(delta / distance)),
-    );
-  }
-  function resetDrag() {
-    setDrag(null);
-    setOffset(0);
-  }
   return (
     <fieldset
       className={cn(panel, 'space-y-4', bestLayout && active && color.border)}
@@ -274,30 +250,11 @@ function ShowcasePanel({
           />
         )}
 
-        <fieldset className="grid grid-cols-2 rounded-field border border-base-content/10 bg-base-200/50 p-1">
-          <legend className="sr-only">{t('mode')}</legend>
-          {[true, false].map((isManual) => (
-            <label
-              key={String(isManual)}
-              className={cn(
-                'flex min-h-9 cursor-pointer items-center justify-center rounded-field text-sm font-semibold has-focus-visible:outline-2 motion-safe:transition-colors',
-                color.focus,
-                manual === isManual
-                  ? color.mode
-                  : 'text-base-content/65 hover:bg-base-100',
-              )}
-            >
-              <input
-                type="radio"
-                name={'showcase-' + index}
-                className="sr-only"
-                checked={manual === isManual}
-                onChange={() => update({ manual: isManual })}
-              />
-              {t(isManual ? 'manual' : 'automatic')}
-            </label>
-          ))}
-        </fieldset>
+        <SelectionMode
+          manual={manual}
+          index={index}
+          onChange={(manual) => update({ manual })}
+        />
         {categoryPanel && (
           <SizeSwitch
             choices={showcaseSizes}
@@ -355,152 +312,15 @@ function ShowcasePanel({
                 : best('empty')}
           </p>
         )}
-        <ol
-          className={cn(
-            '[--storefront-entry-duration:250ms]',
-            (carousel || bestLayout === 2) && !manual
-              ? 'grid grid-cols-1 gap-3 2xl:grid-cols-2'
-              : 'space-y-3',
-          )}
-        >
-          {shown.map((product, row) => {
-            const active = drag?.row === row;
-            const target = drag
-              ? destination(drag.row, offset, drag.distance)
-              : row;
-            const shift =
-              drag && row > drag.row && row <= target
-                ? -drag.distance
-                : drag && row < drag.row && row >= target
-                  ? drag.distance
-                  : 0;
-            return (
-              <li
-                key={product.id}
-                className={cn(
-                  'relative flex min-h-24 items-center gap-2 rounded-2xl border border-base-content/10 bg-base-100 p-2 sm:p-3',
-                  entry.enter,
-                  active && ['z-10 shadow-lg', color.border],
-                )}
-                style={{
-                  transform: active
-                    ? 'translateY(' + offset + 'px)'
-                    : shift
-                      ? 'translateY(' + shift + 'px)'
-                      : undefined,
-                }}
-              >
-                <span
-                  className={cn(
-                    'badge badge-soft badge-sm shrink-0 border-0 font-bold',
-                    color.badge,
-                  )}
-                >
-                  {format.number(row + 1)}
-                </span>
-                <div className="size-12 shrink-0 sm:size-16 [&>span]:bg-transparent">
-                  <ImagePreview
-                    round={isCategories}
-                    image={product.image}
-                    size={128}
-                  />
-                </div>
-                <span className="min-w-0 flex-1 text-start text-sm font-bold wrap-anywhere">
-                  <bdi>{name(product)}</bdi>
-                </span>
-
-                {manual && (
-                  <div className="flex shrink-0 items-center">
-                    {ids.length > 1 && (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm btn-square touch-none cursor-grab text-base-content/60 active:cursor-grabbing"
-                        aria-label={t('swap', { name: name(product) })}
-                        title={t('swap', { name: name(product) })}
-                        onClick={(e) => {
-                          if (e.detail === 0) move(row, (row + 1) % ids.length);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                            e.preventDefault();
-                            move(
-                              row,
-                              Math.min(
-                                ids.length - 1,
-                                Math.max(
-                                  0,
-                                  row + (e.key === 'ArrowUp' ? -1 : 1),
-                                ),
-                              ),
-                            );
-                          }
-                        }}
-                        onPointerDown={(e) => {
-                          if (!e.isPrimary || e.button !== 0) return;
-                          const item = e.currentTarget.closest('li');
-                          const sibling =
-                            row === 0
-                              ? item?.nextElementSibling
-                              : item?.previousElementSibling;
-                          if (!item || !sibling) return;
-                          e.currentTarget.setPointerCapture(e.pointerId);
-                          setDrag({
-                            start: e.clientY,
-                            row,
-                            distance: Math.abs(
-                              item.getBoundingClientRect().top -
-                                sibling.getBoundingClientRect().top,
-                            ),
-                          });
-                        }}
-                        onPointerMove={(e) => {
-                          const d = drag;
-                          if (d?.row !== row) return;
-                          const delta = e.clientY - d.start;
-                          setOffset(
-                            Math.max(
-                              -row * d.distance,
-                              Math.min(
-                                delta,
-                                (ids.length - 1 - row) * d.distance,
-                              ),
-                            ),
-                          );
-                        }}
-                        onPointerUp={(e) => {
-                          const d = drag;
-                          if (!d || d.row !== row) return;
-                          const delta = e.clientY - d.start;
-                          move(
-                            row,
-                            Math.abs(delta) < 5
-                              ? (row + 1) % ids.length
-                              : destination(row, delta, d.distance),
-                          );
-                          resetDrag();
-                        }}
-                        onLostPointerCapture={resetDrag}
-                        onPointerCancel={resetDrag}
-                      >
-                        <GripVertical size={18} aria-hidden />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-square btn-sm btn-ghost hover:btn-error"
-                      aria-label={t('remove', { name: name(product) })}
-                      onClick={() =>
-                        update({ ids: ids.filter((id) => id !== product.id) })
-                      }
-                    >
-                      <X size={16} aria-hidden />
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <SelectionRows
+          shown={shown}
+          ids={ids}
+          manual={manual}
+          index={index}
+          isCategories={isCategories}
+          twoColumns={!!carousel || bestLayout === 2}
+          onChange={(ids) => update({ ids })}
+        />
         {manual && ids.length < limit && remaining.length > 0 && (
           <SearchableSelect
             label={carousel ? home('add') : bestLayout ? best('add') : t('add')}

@@ -1,6 +1,6 @@
 'use client';
 
-import { CategoryViewSwitch } from './category-view';
+import { CatalogViewSwitch } from './catalog-view';
 import Link from 'next/link';
 import { IoArrowRedoSharp } from 'react-icons/io5';
 import { GradientButton } from '@/components/gradient-button';
@@ -95,7 +95,7 @@ export function AdminPageFrame({
         action ??
         (catalogList && (
           <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-            {page === 'categories' && <CategoryViewSwitch />}
+            <CatalogViewSwitch />
             <GradientButton href={`/${locale}/admin/${page}/new`}>
               <Plus size={18} aria-hidden="true" />
               {t(

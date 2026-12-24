@@ -56,7 +56,11 @@ The editor loads both automatic lists through `getBestSellers`, the same functio
 
 Admins and owners manage the Latest products carousel at `/[locale]/admin/home-products`. Save writes the IDs and automatic count to `SiteSettings.homeProductDraft`. Empty IDs select automatic mode and an empty object means no draft. Older array drafts default to 12. The editor restores the shared draft when present. The protected `/[locale]/latest-products-preview` route renders the storefront carousel with the current selection. Publish validates up to 12 unique active product IDs, stores their order in `SiteSettings.homeProductIds`, writes the automatic count to `SiteSettings.homeProductCount` and clears the draft in the same write. New products are appended to the list. Drag a row or use the arrow keys to change its position. The homepage skips deleted and inactive products. Automatic mode stores an empty array. When no selected products remain active, the homepage displays the configured number of newest active products (the editor offers 3, 6, 9 and 12, with 12 as the default and legacy counts from 1 to 12 still supported). Manual selections keep their own length. This selection is independent of product detail recommendations.
 
-Recommendations default to up to four active, in-stock products from the same category. Manual recommendations are saved in order, can include products from other categories, and display only products with an accessible storefront page. An empty manual list hides the section. The editor loads the first image path for each candidate and searches both localized names on the client.
+### Product detail recommendations
+
+Both product forms load the first image of each candidate and the automatic selection for every category. Changing the draft category updates the preview locally. The automatic query excludes the product being edited and takes up to four active products with an active variant in stock, ordered by creation time descending and then slug ascending. The storefront repeats the query when rendering the product page.
+
+The editor passes `recommendationIds` to the product save action. A null value selects automatic mode. An array selects manual mode, with an empty array hiding the section. The temporary manual list survives mode changes while the editor is open. Saving in automatic mode clears stored manual links. Manual selections may span categories. The server validates up to four distinct IDs, excludes the current product and stores their positions. The storefront preserves that order and skips products without an accessible detail page.
 
 The public image route `/api/products/images/[path]` reads WebP objects from the private `product-images` bucket only for saved images of active products. The product page reads the published catalog directly. The old development preview routes and their local gallery assets were removed.
 
@@ -78,7 +82,11 @@ Category files live in the private `category-images` bucket in Supabase Storage.
 
 Image replacement/deletion depends on a snapshot of the previous names, slug, and path; a conflict does not delete the current image. After a successful save, the previous file is removed. If the database save fails, cleanup of the new file is attempted. Cleanup is best effort; a Storage failure may leave a private unreferenced file, and durable retry is not implemented yet.
 
-The product list is at `/[locale]/admin/products`, product creation at `/[locale]/admin/products/new`, and product editing at `/[locale]/admin/products/[id]`. Categories have a standalone page at `/[locale]/admin/categories` and a sidebar link. It lists bilingual names, slug, and product count; category creation is at `/[locale]/admin/categories/new`, reached from the list's create button. Product editing uses a full page, not a modal. Successful saves and cancellations return to the relevant list.
+### Admin catalog state
+
+Product and category layouts each mount a separate `CatalogViewProvider` from `components/admin/catalog-view.tsx`. The table or card view and maximum column count live in the layout while it remains mounted. A fresh load defaults to the table and three columns. Search, filters and pagination stay in the URL. Switching views reuses the loaded page and leaves those parameters intact.
+
+The lists live at `/[locale]/admin/products` and `/[locale]/admin/categories`. Both use full-page editors under `new`. Existing products use `products/[id]` and existing categories use `categories/new?edit=<id>` under the locale admin path. The editor owns the heading actions and associates its submit button with the form ID. Successful saves and cancellations return to the corresponding list.
 
 Every page checks an ADMIN/OWNER session before reading data, and save actions check authorization independently. A missing product ID returns 404. Variant prices remain integer IRR strings. Product version checks and preserving existing variants during edits prevent concurrent overwrites and broken order references.
 
@@ -243,7 +251,7 @@ Sizing, color, and layout details are in the [design system: header and search](
 
 The home page streams the category carousel through Suspense. The development switch toggles its loading presentation on the client and restores the loaded cards from the same data when disabled.
 
-Below the category carousel, the home page streams up to four active products, ordered by creation time from newest to oldest. The list reads from the catalog on each request and shares the product-card data and variant selection with category pages.
+Below the category carousel, Latest products uses the published manual order or the configured automatic count. Product cards share catalog data and variant selection with category pages.
 
 When either home page list is unavailable, its retry button requests fresh server data with a client-side route refresh. The refreshed payload can restore both lists while preserving the browser document and unaffected client state.
 

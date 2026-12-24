@@ -1,13 +1,13 @@
 'use client';
-import { CategoryViewProvider } from '@/components/admin/category-view';
+import { CatalogViewProvider } from '@/components/admin/catalog-view';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AdminPageFrame } from '@/components/admin/admin-page-frame';
 export default function Layout({ children }: { children: ReactNode }) {
   if (usePathname().endsWith('/categories/new')) return children;
   return (
-    <CategoryViewProvider>
+    <CatalogViewProvider>
       <AdminPageFrame page="categories">{children}</AdminPageFrame>
-    </CategoryViewProvider>
+    </CatalogViewProvider>
   );
 }

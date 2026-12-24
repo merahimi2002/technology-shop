@@ -1,7 +1,6 @@
 'use client';
-import { useCategoryView } from './category-view';
-import { useState } from 'react';
-import { SizeSwitch, colors } from './size-switch';
+import { useCatalogView, CatalogGrid, gradients } from './catalog-view';
+import { colors } from './size-switch';
 import { cn } from '@/lib/utils';
 import entry from '@/components/store/product-entry.module.css';
 import Link from 'next/link';
@@ -20,18 +19,6 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
-const columns = [1, 2, 3, 4] as const;
-const grids = {
-  1: 'grid-cols-1',
-  2: 'grid-cols-1 @2xl:grid-cols-2',
-  3: 'grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3',
-  4: 'grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4',
-};
-const gradients = [
-  'from-secondary/25 to-secondary/10',
-  'from-primary/20 to-primary/5',
-  'from-accent/20 to-accent/5',
-];
 type Category = {
   id: string;
   slug: string;
@@ -60,9 +47,8 @@ export function AdminCategories({
   const t = useTranslations('adminProducts');
   const locale = useLocale();
   const format = useFormatter();
-  const view = useCategoryView();
+  const view = useCatalogView();
   const card = view === 'cards';
-  const [perRow, setPerRow] = useState<(typeof columns)[number]>(3);
   const preview = useSkeletonPreview();
   const skeleton = loading || preview;
   const rows: Category[] = categories.length
@@ -154,20 +140,8 @@ export function AdminCategories({
         </span>
       )}
       {view === 'cards' ? (
-        <div className="@container p-4 sm:p-5">
-          <div className="mb-4 rounded-box border border-base-content/10 bg-base-100/80 px-4 py-2">
-            <SizeSwitch
-              label={t('cardsPerRow')}
-              choices={columns}
-              value={perRow}
-              onChange={setPerRow}
-            />
-          </div>
-          <ul
-            aria-label={t('categories')}
-            aria-hidden={skeleton || undefined}
-            className={cn('grid gap-4', grids[perRow])}
-          >
+        <div className="p-4 sm:p-5">
+          <CatalogGrid label={t('categories')} skeleton={skeleton}>
             {rows.map((c, index) => {
               const name = locale === 'fa' ? c.nameFa : c.nameEn;
               return (
@@ -227,7 +201,7 @@ export function AdminCategories({
                 </li>
               );
             })}
-          </ul>
+          </CatalogGrid>
         </div>
       ) : (
         <TableViewport className="mx-3 mt-4 mb-3 sm:mx-5 sm:mb-5">

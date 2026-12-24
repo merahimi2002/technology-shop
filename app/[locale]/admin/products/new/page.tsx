@@ -1,3 +1,4 @@
+import { MAX_PRODUCT_RECOMMENDATIONS } from '@/lib/admin/product-input';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
 import { AdminProductEditor } from '@/components/admin/admin-product-editor';
@@ -9,7 +10,23 @@ export default async function Page({
   await requireAdminUser(locale, '/products/new');
   const db = getDb();
   const [categories, recommendationOptions] = await Promise.all([
-    db.category.findMany({ orderBy: { slug: 'asc' } }),
+    db.category.findMany({
+      orderBy: { slug: 'asc' },
+      select: {
+        id: true,
+        nameFa: true,
+        nameEn: true,
+        products: {
+          where: {
+            status: 'ACTIVE',
+            variants: { some: { isActive: true, stock: { gt: 0 } } },
+          },
+          orderBy: [{ createdAt: 'desc' }, { slug: 'asc' }],
+          take: MAX_PRODUCT_RECOMMENDATIONS,
+          select: { id: true },
+        },
+      },
+    }),
     db.product.findMany({
       orderBy: [{ nameEn: 'asc' }, { id: 'asc' }],
       select: {

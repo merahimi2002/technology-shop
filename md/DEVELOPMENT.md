@@ -41,6 +41,18 @@ Official references: [Node.js on Vercel](https://vercel.com/docs/functions/runti
 
 The `test@gmail.com` account is provided for manual sign-in and product management checks. Obtain its password from the private information supplied by the project owner; do not record it in documentation or repository code. Check the account role and enabled status before testing. Create test products as drafts.
 
+### Catalog editor checks
+
+Run `npm test -- tests/admin-category-view.test.ts tests/admin-products.test.ts tests/product-recommendations-editor.test.ts tests/home-categories-editor.test.ts tests/best-sellers-skeleton.test.ts tests/home-products.test.ts tests/ui-copy.test.ts` alongside TypeScript and lint checks.
+
+For browser review, use the [pre-commit UI checks](#pre-commit-ui-checks) and verify these flows in both locales.
+
+1. Filter each catalog list, change pages and switch views. Verify that the URL and results stay unchanged. Try all four column limits at desktop and phone widths, then toggle the skeleton preview.
+2. Compare product prices, stock, ratings and pending moderation counts across views. Follow a category count to its filtered product list. Open and cancel deletion dialogs.
+3. Check header actions in create and edit forms. Verify category image placement and confirm that changing product status updates the summary badge. Check out-of-stock visibility independently.
+4. Change category in automatic recommendations. Verify the current product stays excluded. In manual mode, search in both languages, add four products, reorder by dragging and arrow keys, remove a row and switch modes twice. Check that the unsaved order returns.
+5. On a disposable test product, verify the saved order on the storefront. An empty manual selection hides recommendations. Saving automatic mode clears manual links.
+
 ### Product management review
 
 Category list skeleton review, 2026-11-24: the dev mode was checked in Persian/English and light/dark themes, including the return to real content. In the five-row sample, `tbody` remained 404 px high and retained five rows before and after the skeleton. This result applies to the current sample data; initial loading does not know the result count in advance. Three no-image vector concepts using the existing logo and light/dark versions were generated and visually reviewed; replacing the active artwork awaits the owner's choice.

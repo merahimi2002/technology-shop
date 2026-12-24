@@ -1,4 +1,5 @@
 'use client';
+import { AdminPageFrame } from './admin-page-frame';
 import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -13,7 +14,6 @@ import {
   X,
   Package,
   Layers,
-  Sparkles,
   Eye,
   Star,
   Users,
@@ -59,7 +59,12 @@ import {
   ProductRecommendationsEditor,
   type RecommendationOption,
 } from './product-recommendations-editor';
-type Category = { id: string; nameFa: string; nameEn: string };
+type Category = {
+  products: { id: string }[];
+  id: string;
+  nameFa: string;
+  nameEn: string;
+};
 type ProductDraft = Omit<
   ProductInput,
   'variants' | 'featuresFa' | 'featuresEn'
@@ -107,6 +112,7 @@ export function AdminProductEditor({
   const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
+  const formId = useId();
   const statusLabel = useId();
   const informationId = useId();
   const [informationTab, setInformationTab] = useState<
@@ -169,12 +175,19 @@ export function AdminProductEditor({
     product?.rating?.toString() ?? '',
   );
   const skeletonPreview = useSkeletonPreview();
+  const automaticIds =
+    categories
+      .find((c) => c.id === draft.categoryId)
+      ?.products.map((p) => p.id) ?? [];
   if (skeletonPreview)
     return (
       <ProductEditorSkeleton
         variantCount={draft.variants.length}
         imageCount={images.length}
-        recommendationCount={draft.recommendationIds?.length}
+        manual={draft.recommendationIds != null}
+        recommendationCount={
+          draft.recommendationIds?.length ?? automaticIds.length
+        }
       />
     );
   const localized = (item: Category) =>
@@ -345,7 +358,7 @@ export function AdminProductEditor({
     draft.nameEn.trim() ||
     t('newProduct');
   const score = rating !== null && rating >= 0 && rating <= 5 ? rating : null;
-  return (
+  const content = (
     <div className="p-4 sm:p-5">
       {!categories.length ? (
         <div className="alert alert-info">
@@ -359,6 +372,7 @@ export function AdminProductEditor({
         </div>
       ) : (
         <form
+          id={formId}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -419,48 +433,103 @@ export function AdminProductEditor({
           }}
         >
           <fieldset disabled={pending} className="grid min-w-0 gap-5">
-            <div className="flex min-w-0 flex-wrap items-center gap-4 rounded-box border border-primary/15 bg-base-100 bg-linear-to-br from-primary/10 via-transparent to-secondary/10 p-4 sm:p-5">
-              <div className="size-16 shrink-0 rounded-box bg-base-100 p-1 shadow-sm sm:size-20">
-                <ImagePreview
-                  size={80}
-                  image={
-                    cover?.crop
-                      ? `data:image/webp;base64,${cover.crop}`
-                      : productImageUrl(cover?.path)
-                  }
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span
-                  className={`badge badge-sm badge-soft ${draft.status === 'ACTIVE' ? 'badge-success' : draft.status === 'ARCHIVED' ? 'badge-neutral' : 'badge-warning'}`}
-                >
-                  {t(`statuses.${draft.status}`)}
-                </span>
-                <p
-                  className="mt-1 truncate text-lg font-bold sm:text-xl"
-                  title={displayName}
-                >
-                  <bdi>{displayName}</bdi>
-                </p>
-                {draft.slug && (
-                  <p className="truncate text-sm text-base-content/60">
-                    <bdi dir="ltr">{draft.slug}</bdi>
-                  </p>
-                )}
-              </div>
-              <div className="flex w-full items-center justify-between gap-4 border-t border-base-content/10 pt-3 sm:w-auto sm:flex-col sm:items-end sm:gap-2 sm:border-0 sm:pt-0">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <ProductRatingStars score={score ?? 0} />
-                  {score !== null && <bdi>{format.number(score)}</bdi>}
+            <section className="min-w-0 overflow-hidden rounded-box border border-base-content/10 bg-base-100 shadow-sm">
+              <div className="flex min-w-0 flex-wrap items-center gap-4 bg-linear-to-l from-accent/15 via-primary/5 to-secondary/10 p-4 sm:p-5 rtl:bg-linear-to-r">
+                <div className="size-16 shrink-0 rounded-box bg-base-100 p-1 shadow-sm ring-1 ring-base-content/5 sm:size-20 [&_img]:p-1">
+                  <ImagePreview
+                    alt={displayName}
+                    size={80}
+                    image={
+                      cover?.crop
+                        ? `data:image/webp;base64,${cover.crop}`
+                        : productImageUrl(cover?.path)
+                    }
+                  />
                 </div>
-                <span className="text-sm text-base-content/70">
-                  {t('variants')}{' '}
-                  <b className="badge badge-sm badge-soft badge-primary">
-                    {format.number(draft.variants.length)}
-                  </b>
-                </span>
+                <div className="min-w-0 flex-1">
+                  <span
+                    className={`badge badge-sm badge-soft ${draft.status === 'ACTIVE' ? 'badge-success' : draft.status === 'ARCHIVED' ? 'badge-neutral' : 'badge-warning'}`}
+                  >
+                    {t(`statuses.${draft.status}`)}
+                  </span>
+                  <p
+                    className="mt-1 truncate text-lg font-bold sm:text-xl"
+                    title={displayName}
+                  >
+                    <bdi>{displayName}</bdi>
+                  </p>
+                  {draft.slug && (
+                    <p className="truncate text-sm text-base-content/60">
+                      <bdi dir="ltr">{draft.slug}</bdi>
+                    </p>
+                  )}
+                </div>
+                <div className="flex w-full flex-wrap items-center justify-between gap-4 border-t border-base-content/10 pt-3 sm:w-auto sm:flex-col sm:items-end sm:gap-2 sm:border-0 sm:pt-0">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <ProductRatingStars score={score ?? 0} />
+                    {score !== null && <bdi>{format.number(score)}</bdi>}
+                  </div>
+                  <span className="text-sm text-base-content/70">
+                    {t('variants')}{' '}
+                    <b className="badge badge-sm badge-soft badge-primary">
+                      {format.number(draft.variants.length)}
+                    </b>
+                  </span>
+                </div>
               </div>
-            </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-base-content/10 px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3
+                    id={statusLabel}
+                    className="flex items-center gap-2 text-sm font-bold"
+                  >
+                    <Eye
+                      aria-hidden
+                      className="size-8 rounded-full bg-accent/10 p-1.5 text-accent"
+                    />
+                    {t('statusVisibility')}
+                  </h3>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby={statusLabel}
+                    aria-required="true"
+                    className="flex min-h-10 flex-wrap items-center gap-2"
+                  >
+                    {productStatuses.map((status) => (
+                      <label
+                        key={status}
+                        className="label cursor-pointer rounded-full border border-base-content/10 px-3 py-2 text-sm text-base-content has-checked:border-accent/40 has-checked:bg-accent/10 motion-safe:transition-colors"
+                      >
+                        <input
+                          type="radio"
+                          name="status"
+                          value={status}
+                          className="radio radio-accent radio-sm"
+                          checked={draft.status === status}
+                          required
+                          onChange={() => setDraft({ ...draft, status })}
+                        />
+                        {t(`statuses.${status}`)}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <label className="flex cursor-pointer items-center gap-3 rounded-full bg-base-200/60 px-3 py-2 text-sm font-medium has-checked:bg-accent/10">
+                  {t('showWhenOutOfStock')}
+                  <input
+                    type="checkbox"
+                    className="toggle toggle-accent toggle-sm ms-auto shrink-0"
+                    checked={Boolean(draft.showWhenOutOfStock)}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        showWhenOutOfStock: event.target.checked,
+                      })
+                    }
+                  />
+                </label>
+              </div>
+            </section>
             <section className={productEditorSection}>
               <ProductImageGallery
                 images={images}
@@ -487,12 +556,10 @@ export function AdminProductEditor({
                 />
                 {t('productInformation')}
               </h3>
-              <div className="grid min-w-0 gap-x-4 md:grid-cols-3">
+              <div className="grid min-w-0 gap-x-4 sm:grid-cols-2 xl:grid-cols-4">
                 {field('nameFa')}
                 {field('nameEn')}
                 {field('slug')}
-              </div>
-              <div className="grid min-w-0 gap-x-4 sm:grid-cols-2">
                 <div className="fieldset min-w-0">
                   <span className="fieldset-legend">
                     <RequiredFieldLabel>{t('category')}</RequiredFieldLabel>
@@ -510,35 +577,6 @@ export function AdminProductEditor({
                       setDraft({ ...draft, categoryId })
                     }
                   />
-                </div>
-                <div className="fieldset min-w-0">
-                  <span id={statusLabel} className="fieldset-legend">
-                    <RequiredFieldLabel>{t('status')}</RequiredFieldLabel>
-                  </span>
-                  <div
-                    role="radiogroup"
-                    aria-labelledby={statusLabel}
-                    aria-required="true"
-                    className="flex min-h-10 flex-wrap items-center gap-2"
-                  >
-                    {productStatuses.map((status) => (
-                      <label
-                        key={status}
-                        className="label cursor-pointer rounded-field border border-base-content/10 px-2 py-2 text-base-content has-checked:border-primary/40 has-checked:bg-primary/10"
-                      >
-                        <input
-                          type="radio"
-                          name="status"
-                          value={status}
-                          className="radio radio-primary radio-sm"
-                          checked={draft.status === status}
-                          required
-                          onChange={() => setDraft({ ...draft, status })}
-                        />
-                        {t(`statuses.${status}`)}
-                      </label>
-                    ))}
-                  </div>
                 </div>
               </div>
 
@@ -639,24 +677,6 @@ export function AdminProductEditor({
                     })}
                   </div>
                 </fieldset>
-                <label className="flex cursor-pointer items-center gap-3 rounded-box border border-base-content/10 bg-base-200/40 p-4 text-sm font-medium has-checked:border-primary/25 has-checked:bg-primary/5 lg:col-span-2">
-                  <Eye
-                    aria-hidden
-                    className="size-8 shrink-0 rounded-field bg-primary/10 p-1.5 text-primary"
-                  />
-                  {t('showWhenOutOfStock')}
-                  <input
-                    type="checkbox"
-                    className="toggle toggle-primary ms-auto shrink-0"
-                    checked={Boolean(draft.showWhenOutOfStock)}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        showWhenOutOfStock: event.target.checked,
-                      })
-                    }
-                  />
-                </label>
               </div>
             </section>
             <section
@@ -800,28 +820,7 @@ export function AdminProductEditor({
                 </button>
               </div>
             </section>
-            <section className={productEditorSection}>
-              <h3 className="mb-3 flex items-center gap-2 font-semibold">
-                <Sparkles
-                  aria-hidden
-                  className="size-9 rounded-field bg-secondary/10 p-2 text-secondary"
-                />
-                {t('recommendations')}
-              </h3>
-              <ProductRecommendationsEditor
-                products={recommendationOptions}
-                selected={draft.recommendationIds ?? null}
-                onChange={(recommendationIds) =>
-                  setDraft({ ...draft, recommendationIds })
-                }
-              />
-              {
-                fieldFeedback(
-                  'recommendationIds',
-                  t('validation.recommendations'),
-                ).error
-              }
-            </section>
+
             <section className={productEditorSection}>
               <h3 className="flex items-center gap-2 font-semibold">
                 <Layers
@@ -1169,8 +1168,33 @@ export function AdminProductEditor({
                 {t('addVariant')}
               </button>
             </section>
+            <section className="min-w-0">
+              <ProductRecommendationsEditor
+                automaticIds={automaticIds}
+                products={recommendationOptions}
+                selected={draft.recommendationIds ?? null}
+                onChange={(recommendationIds) =>
+                  setDraft({ ...draft, recommendationIds })
+                }
+              />
+              {
+                fieldFeedback(
+                  'recommendationIds',
+                  t('validation.recommendations'),
+                ).error
+              }
+            </section>
           </fieldset>
-          <div className="mt-5 flex flex-wrap justify-end gap-2 rounded-box border border-base-content/10 bg-base-100 p-3 shadow-sm">
+        </form>
+      )}
+    </div>
+  );
+  return (
+    <AdminPageFrame
+      page="products"
+      action={
+        categories.length > 0 && (
+          <div className="ms-auto flex flex-wrap justify-end gap-2">
             <button
               type="button"
               className="btn btn-soft btn-error rounded-full"
@@ -1184,13 +1208,16 @@ export function AdminProductEditor({
               pending={pending}
               pendingLabel={t('saving')}
               type="submit"
+              form={formId}
               className="btn btn-success rounded-full"
             >
               {t('save')}
             </AdminActionButton>
           </div>
-        </form>
-      )}
-    </div>
+        )
+      }
+    >
+      {content}
+    </AdminPageFrame>
   );
 }

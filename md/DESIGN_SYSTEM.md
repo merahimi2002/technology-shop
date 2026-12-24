@@ -30,7 +30,13 @@ The add-image tile sits beside the gallery slots and opens the shared editor. Th
 
 Keep the selected circuit artwork with brand logo and `NO IMAGE` text in light and dark versions at `public/images/no-image{,-dark}.{svg,png}`. Outputs are transparent and 512×512, and logo geometry comes from `public/logo.svg`. Unselected designs and duplicate versions were removed. Artwork is native SVG with no external source.
 
-The category list defaults to the table. The icon-only switch before New category changes between table and cards while preserving the current page and search. Both views share product links, edit and delete controls, pagination and loading states. Cards use 80 px block thumbnails with inset, uncropped images and tinted showcase headers. The shared radio control sets a maximum of one to four cards per row, defaulting to three. Narrow containers reduce the column count automatically. The table skeleton uses `AdminCategories` itself and the shared table. It replaces the 40 px image, name, unique name, product count, and two controls in each row with placeholders. Header, column widths, and row heights are shared. The dev switch preserves the real row count and counter; initial loading without data temporarily shows at most five rows (one for `pageSize=1`). Pagination is non-interactive during loading. `aria-busy`, translated screen-reader status, and reduced-motion support are provided.
+### Admin catalog views
+
+Products and categories open in table view. Place the compact icon-only switch immediately before the gradient create button. Use primary for the table and accent for cards. Mirror the thumb in RTL, expose the checked state to assistive technology and respect reduced motion.
+
+In card view, place the shared radio control above the grid. It sets a maximum of one to four columns, defaulting to three. Narrow containers reduce the count automatically. Use tinted showcase headers, 80 px uncropped thumbnails and the shared image fallback. Category cards link to the filtered product list. Product cards retain the lowest active variant price, active stock total, variant count, rating, status, moderation links and pending counts. Both views keep edit and delete controls.
+
+Render skeletons in the selected layout. Preserve the current item count during development preview and show at most five placeholders during initial list loading. Keep pagination inert while loading and announce the localized busy state.
 
 For image-free non-circular frames, the shared `NoImage` uses `public/images/no-image.png` in light mode and `public/images/no-image-dark.png` in dark mode. It follows the resolved app theme (`useTheme` and `SITE_THEMES`); changing theme immediately changes the image and does not depend on locale or a separate system setting. Missing or failed real images use this asset. Do not replace it with an image/folder icon in category forms or tables. Translate accessible alt text for the current locale. Account avatars retain the initial/icon fallback.
 
@@ -154,13 +160,21 @@ Category table cells and headers follow locale direction: Persian is right-align
 
 ### Admin panel
 
-Homepage display mode uses automatic and manual radio buttons. Manual cards show an optional position input next to the add control. Selected cards display their current position.
+Use the shared mode switch and numbered rows in `components/admin/selection-panel.tsx` for curated product lists. Manual selections support pointer dragging, keyboard reordering and removal.
 
 Use `AdminActionButton` for asynchronous save and confirmation buttons throughout the admin panel. During a request replace the leading icon with a same-size daisyUI spinner and keep the original label visible. Icon-only buttons show just the spinner. Preserve the idle dimensions, disable repeat submission and expose the localized pending label and `aria-busy` to assistive technology. Restore the original button on completion or failure.
 
 All admin pages use one shared shadcn/ui Sonner toaster. Success uses the success color and a check icon. Errors use the error color and an alert icon. Both use a top-center soft pill with a separate leading icon and a four-second countdown bar spanning the full pill width. Size each pill to its message up to 48 rem or the available viewport width. Allow wrapping only when needed and keep the full message visible. It dismisses automatically without a close button. Reduced motion keeps the bar static. Keep field-specific guidance beside the invalid input after the toast disappears.
 
-The shared product editor previews the first image, localized name, slug, status, rating and variant count as the draft changes. Section icons distinguish images, product information, recommendations and variants. The rating panel pairs selectable stars with a decimal input. Radio rows choose the rating source, and a separate switch controls out-of-stock visibility. Manual recommendations use a searchable horizontal carousel with selected cards marked by a check and an ordered list above it. Each variant header shows its current color, model and active switch. A check marks selected variant images. Description fields sit side by side on large screens.
+#### Catalog editors
+
+Place the submit and cancel buttons opposite the title and reserve their space during loading. In category forms, show the image picker above both localized names and the slug.
+
+The product editor begins with a tinted summary of the cover, name, slug, status, rating and variant count. Place the status radios and out-of-stock visibility switch directly below the summary inside the same card. Follow with the image gallery, product information, bilingual content, variants and recommendations. Group both names, slug and category in four columns on wide screens, two on smaller screens and one on phones. Keep the star rating, decimal input and rating source together. Each variant header shows its color, model and active switch. Mark selected images with a check.
+
+Recommendations use an accent showcase header with the first product image, a manual or automatic switch and a count. Automatic mode previews up to four matching products. Manual mode uses the shared searchable picker and numbered draggable rows. Hide the picker at capacity. See [recommendation data flow](ARCHITECTURE.md#product-detail-recommendations).
+
+#### Admin controls and lists
 
 Use the shared `SearchableSelect` for growing category, product and author lists. The popover has a search input, a scrollable list, a check for the current selection and keyboard navigation. Pass `allLabel` for filters. Reserve space inside the filter beside the chevron for a localized `btn btn-square btn-xs btn-soft btn-error` × button. The trigger and clear button are siblings within one fixed-width wrapper so selecting or clearing a value leaves the width unchanged. Required editor fields omit both the all option and the clear button.
 
@@ -178,15 +192,15 @@ The Customer selections page uses the same admin heading, table frame, user avat
 
 The product editor groups the bilingual descriptions under Overview and the bilingual feature rows under Technical review. Switching tabs preserves the draft. Saving opens the relevant tab when validation finds an error in its fields.
 
-In product forms, center the status radios vertically against the category select and the active variant toggle against the stock input when they share a row. Cancel uses `btn-soft btn-error rounded-full` with an X icon. Save uses `btn-success rounded-full` with a check icon and shows a spinner while saving. The action group aligns to the inline end.
+In product forms, center the active variant toggle against the stock input when they share a row. Cancel uses `btn-soft btn-error rounded-full` with an X icon. Save uses `btn-success rounded-full` with a check icon and shows a spinner while saving. The action group aligns to the inline end.
 
 The product create and edit routes use the same skeleton as the development preview. It follows the responsive layout of the name fields, category, status radios, descriptions, variant controls, and action buttons. Route loading shows one variant. The development preview preserves the current number of variants. A translated loading message is available to screen readers, and reduced-motion mode disables the skeleton animation.
 
-The product list uses a GradientButton beside the heading and a primary tooltip for each row's edit link. Route loading and the development skeleton switch render placeholders inside the same product table. The preview keeps the current row count and pagination summary. Initial loading shows up to five rows based on page size. Pagination is inert while the skeleton is visible.
+The product list uses a GradientButton beside the heading and a primary tooltip for each row's edit link. Route loading and the development skeleton switch follow the active list layout. The preview keeps the current row count and pagination summary. Initial loading shows up to five rows based on page size. Pagination is inert while the skeleton is visible.
 
 The product list uses the admin search field style for its catalog search and the users page's daisyUI radio filters for status and category. The rounded search field has a magnifying-glass submit button and searches product names, unique names, and SKUs. Status and category use separate labeled groups with desktop dividers, immediate submission, and individual reset buttons. Search, selecting a filter, or resetting a group returns to page 1 and preserves the other active criteria and page size. Clear filters removes the search and both selections while preserving page size. Category labels follow the current locale.
 
-Categories have a separate list page; the products-return link and create form were removed from the list. An icon-bearing GradientButton opposite the heading links to the standalone category creation page. Product creation and editing also use a full page in the shared admin frame; the new-product and row-pencil controls are real links. The bilingual product form places the Persian, English, and unique names in one row at medium widths and above. Category and the required status radio group sit side by side when space allows. On narrow screens the fields stack. Descriptions and variants span the full width. Save and cancel buttons are at the end, and the admin breadcrumb links back to the product list. This flow does not use a modal.
+Create and edit controls link to standalone pages in the shared admin frame. The back arrow beside each editor title returns to its list.
 
 **Admin detail navigation**
 

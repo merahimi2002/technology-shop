@@ -1,6 +1,9 @@
 'use client';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 
+import { CatalogGrid, gradients, useCatalogView } from './catalog-view';
+import { cn } from '@/lib/utils';
+import entry from '@/components/store/product-entry.module.css';
 import Link from 'next/link';
 import Form from 'next/form';
 import { useRouter } from 'next/navigation';
@@ -95,6 +98,216 @@ export function AdminProducts({
   const activeQuery = new URLSearchParams(query);
   activeQuery.set('pageSize', String(filters.pageSize));
 
+  const cards = useCatalogView() === 'cards';
+  const skeletonCount = loading
+    ? Math.min(5, filters.pageSize)
+    : products.length;
+  const renderProduct = (product: Props['products'][number], index: number) => {
+    const category = categories.find((item) => item.id === product.categoryId);
+    const active = product.variants.filter((v) => v.isActive);
+    const price = active.reduce<string | null>(
+      (min, v) =>
+        min === null || BigInt(v.price) < BigInt(min) ? v.price : min,
+      null,
+    );
+    const categoryName = category && localized(category);
+    const status = (
+      <span
+        className={`badge badge-soft whitespace-nowrap ${product.status === 'ACTIVE' ? 'badge-success' : product.status === 'ARCHIVED' ? 'badge-neutral' : 'badge-warning'}`}
+      >
+        {t(`statuses.${product.status}`)}
+      </span>
+    );
+    const priceLabel =
+      price === null ? (
+        t('noActiveVariant')
+      ) : (
+        <>
+          {format.number(BigInt(price))}{' '}
+          <span className="text-xs text-base-content/60">{t('irr')}</span>
+        </>
+      );
+    const rating = (
+      <div className="flex items-center gap-2 whitespace-nowrap">
+        <ProductRatingStars score={product.rating ?? 0} size={12} />
+        <span className="sr-only">
+          {product.rating == null
+            ? productText('noRating')
+            : productText('ratingLabel', {
+                score: format.number(product.rating, {
+                  maximumFractionDigits: 2,
+                }),
+              })}
+        </span>
+      </div>
+    );
+    const stock = format.number(active.reduce((n, v) => n + v.stock, 0));
+    const variants = format.number(product.variants.length);
+    const actions = (
+      <div className="flex items-center gap-2">
+        {(
+          [
+            {
+              route: 'questions',
+              Icon: MessageCircleQuestionMark,
+              count: product.pendingQuestionCount,
+              pending: 'pendingQuestions',
+            },
+            {
+              route: 'reviews',
+              Icon: MessageSquareText,
+              count: product.pendingReviewCount,
+              pending: 'pendingReviews',
+            },
+          ] as const
+        ).map(({ route, Icon, count, pending }) => {
+          const label = count > 0 ? t(pending, { count }) : productText(route);
+          return (
+            <span
+              key={route}
+              className={`tooltip tooltip-top focus-within:tooltip-open ${route === 'questions' ? 'tooltip-info' : 'tooltip-secondary'}`}
+              data-tip={label}
+            >
+              <Link
+                href={`/${locale}/admin/${route}?product=${encodeURIComponent(product.id)}`}
+                aria-label={`${label} — ${localized(product)}`}
+                className={`btn btn-square btn-sm btn-soft relative ${route === 'questions' ? 'btn-info' : 'btn-secondary'}`}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {count > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="badge badge-xs badge-warning absolute -top-2 -end-1"
+                  >
+                    {format.number(count)}
+                  </span>
+                )}
+              </Link>
+            </span>
+          );
+        })}
+        <span
+          className="tooltip tooltip-primary tooltip-top focus-within:tooltip-open"
+          data-tip={t('edit')}
+        >
+          <Link
+            href={`${path}/${product.id}`}
+            className="btn btn-square btn-sm btn-soft btn-primary"
+            aria-label={t('editProduct', {
+              name: localized(product),
+            })}
+          >
+            <Pencil size={16} aria-hidden="true" />
+          </Link>
+        </span>
+        <ProductDeleteButton
+          id={product.id}
+          updatedAt={product.updatedAt}
+          name={localized(product)}
+        />
+      </div>
+    );
+
+    if (cards)
+      return (
+        <li
+          key={product.id}
+          className={cn(
+            'flex min-w-0 flex-col gap-3 rounded-[1.4rem] border border-base-content/10 bg-base-100/85 p-3 shadow-sm sm:p-4',
+            entry.enter,
+          )}
+        >
+          <div
+            className={cn(
+              'flex min-h-28 items-center gap-2 rounded-2xl bg-linear-to-l ps-4 pe-2 rtl:bg-linear-to-r',
+              gradients[index % 3],
+            )}
+          >
+            <div className="min-w-0 flex-1">
+              <h2
+                className="line-clamp-2 text-lg font-extrabold wrap-anywhere"
+                title={localized(product)}
+              >
+                <bdi>{localized(product)}</bdi>
+              </h2>
+              <p
+                className="mt-1 truncate text-sm text-base-content/65"
+                title={product.slug}
+              >
+                <bdi dir="ltr">{product.slug}</bdi>
+              </p>
+            </div>
+            <span className="size-22 shrink-0 rounded-box bg-base-100/60 p-1 ring-1 ring-base-100/70 [&_img]:p-1.5">
+              <ImagePreview
+                image={productImageUrl(product.coverPath)}
+                alt={localized(product)}
+                size={80}
+              />
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span
+              className="min-w-0 truncate text-base-content/70"
+              title={categoryName}
+            >
+              {categoryName}
+            </span>
+            {status}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="wrap-anywhere">{priceLabel}</strong>
+            {rating}
+          </div>
+          <dl className="mt-auto flex flex-wrap justify-between gap-2 rounded-box bg-base-200/60 px-3 py-2 text-sm">
+            <div className="flex gap-2">
+              <dt className="text-base-content/70">{t('stock')}</dt>
+              <dd className="font-bold">{stock}</dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="text-base-content/70">{t('variants')}</dt>
+              <dd className="font-bold">{variants}</dd>
+            </div>
+          </dl>
+          <div className="flex justify-end pt-1">{actions}</div>
+        </li>
+      );
+    return (
+      <TableRow key={product.id} className="hover:bg-base-content/5">
+        <th
+          scope="row"
+          className="max-w-64 font-normal md:static md:bg-transparent"
+        >
+          <div className="flex min-h-10 items-center gap-3">
+            <span className="size-10 shrink-0 text-primary">
+              <ImagePreview
+                image={productImageUrl(product.coverPath)}
+                alt={localized(product)}
+                size={40}
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">
+                {localized(product)}
+              </span>
+              <span
+                dir="ltr"
+                className={`mt-1 block truncate text-xs font-normal text-base-content/50 ${locale === 'fa' ? 'text-right' : 'text-left'}`}
+              >
+                {product.slug}
+              </span>
+            </div>
+          </div>
+        </th>
+        <TableCell className="whitespace-nowrap">{categoryName}</TableCell>
+        <TableCell>{status}</TableCell>
+        <TableCell className="whitespace-nowrap">{priceLabel}</TableCell>
+        <TableCell>{rating}</TableCell>
+        <TableCell>{stock}</TableCell>
+        <TableCell>{variants}</TableCell>
+        <TableCell>{actions}</TableCell>
+      </TableRow>
+    );
+  };
   return (
     <div
       aria-busy={skeleton || undefined}
@@ -226,234 +439,99 @@ export function AdminProducts({
           )}
         </div>
       </div>
-      <TableViewport>
-        <Table
-          aria-label={t('heading')}
-          aria-hidden={skeleton || undefined}
-          className="min-w-[59rem]"
-        >
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-64 max-md:group-data-[compact=true]/table:w-36">
-                {t('product')}
-              </TableHead>
-              <TableHead>{t('category')}</TableHead>
-              <TableHead>{t('status')}</TableHead>
-              <TableHead>{t('price')}</TableHead>
-              <TableHead>{t('rating')}</TableHead>
-              <TableHead>{t('stock')}</TableHead>
-              <TableHead>{t('variants')}</TableHead>
-              <TableHead className="w-48">{t('productOperations')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {skeleton
-              ? Array.from(
-                  {
-                    length: loading
-                      ? Math.min(5, filters.pageSize)
-                      : products.length,
-                  },
-                  (_, index) => (
-                    <TableRow key={index}>
-                      <th scope="row" className="md:static md:bg-transparent">
-                        <div className="flex min-h-10 items-center gap-3">
-                          <span className="skeleton size-10 shrink-0 rounded-box" />
-                          <div className="min-w-0 flex-1">
-                            <span className="skeleton block h-5 w-32 max-w-full" />
-                            <span className="skeleton mt-1 block h-4 w-24 max-w-full" />
+      {cards ? (
+        <CatalogGrid label={t('heading')} skeleton={skeleton}>
+          {skeleton
+            ? Array.from({ length: skeletonCount }, (_, index) => (
+                <li
+                  key={index}
+                  className="flex flex-col gap-3 rounded-[1.4rem] border border-base-content/10 p-3 sm:p-4"
+                >
+                  <div className="skeleton h-28 rounded-2xl" />
+                  <div className="skeleton h-6 w-3/4" />
+                  <div className="skeleton h-6 w-1/2" />
+                  <div className="skeleton h-9 rounded-box" />
+                  <div className="flex justify-end gap-2 pt-1">
+                    {Array.from({ length: 4 }, (_, i) => (
+                      <span key={i} className="skeleton size-8 rounded-field" />
+                    ))}
+                  </div>
+                </li>
+              ))
+            : products.map(renderProduct)}
+        </CatalogGrid>
+      ) : (
+        <TableViewport>
+          <Table
+            aria-label={t('heading')}
+            aria-hidden={skeleton || undefined}
+            className="min-w-[59rem]"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-64 max-md:group-data-[compact=true]/table:w-36">
+                  {t('product')}
+                </TableHead>
+                <TableHead>{t('category')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+                <TableHead>{t('price')}</TableHead>
+                <TableHead>{t('rating')}</TableHead>
+                <TableHead>{t('stock')}</TableHead>
+                <TableHead>{t('variants')}</TableHead>
+                <TableHead className="w-48">{t('productOperations')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {skeleton
+                ? Array.from(
+                    {
+                      length: skeletonCount,
+                    },
+                    (_, index) => (
+                      <TableRow key={index}>
+                        <th scope="row" className="md:static md:bg-transparent">
+                          <div className="flex min-h-10 items-center gap-3">
+                            <span className="skeleton size-10 shrink-0 rounded-box" />
+                            <div className="min-w-0 flex-1">
+                              <span className="skeleton block h-5 w-32 max-w-full" />
+                              <span className="skeleton mt-1 block h-4 w-24 max-w-full" />
+                            </div>
                           </div>
-                        </div>
-                      </th>
-                      {[
-                        'category',
-                        'status',
-                        'price',
-                        'rating',
-                        'stock',
-                        'variants',
-                      ].map((column) => (
-                        <TableCell key={column}>
-                          <span className="skeleton block h-5 w-16 max-w-full" />
+                        </th>
+                        {[
+                          'category',
+                          'status',
+                          'price',
+                          'rating',
+                          'stock',
+                          'variants',
+                        ].map((column) => (
+                          <TableCell key={column}>
+                            <span className="skeleton block h-5 w-16 max-w-full" />
+                          </TableCell>
+                        ))}
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <span className="skeleton size-8 rounded-field" />
+                            <span className="skeleton size-8 rounded-field" />
+                            <span className="skeleton size-8 rounded-field" />
+                            <span className="skeleton size-8 rounded-field" />
+                          </div>
                         </TableCell>
-                      ))}
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <span className="skeleton size-8 rounded-field" />
-                          <span className="skeleton size-8 rounded-field" />
-                          <span className="skeleton size-8 rounded-field" />
-                          <span className="skeleton size-8 rounded-field" />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ),
-                )
-              : products.map((product) => {
-                  const category = categories.find(
-                    (item) => item.id === product.categoryId,
-                  );
-                  const active = product.variants.filter((v) => v.isActive);
-                  const price = active.reduce<string | null>(
-                    (min, v) =>
-                      min === null || BigInt(v.price) < BigInt(min)
-                        ? v.price
-                        : min,
-                    null,
-                  );
-                  return (
-                    <TableRow
-                      key={product.id}
-                      className="hover:bg-base-content/5"
-                    >
-                      <th
-                        scope="row"
-                        className="max-w-64 font-normal md:static md:bg-transparent"
-                      >
-                        <div className="flex min-h-10 items-center gap-3">
-                          <span className="size-10 shrink-0 text-primary">
-                            <ImagePreview
-                              image={productImageUrl(product.coverPath)}
-                              alt={localized(product)}
-                              size={40}
-                            />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold">
-                              {localized(product)}
-                            </span>
-                            <span
-                              dir="ltr"
-                              className={`mt-1 block truncate text-xs font-normal text-base-content/50 ${locale === 'fa' ? 'text-right' : 'text-left'}`}
-                            >
-                              {product.slug}
-                            </span>
-                          </div>
-                        </div>
-                      </th>
-                      <TableCell className="whitespace-nowrap">
-                        {category && localized(category)}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`badge badge-soft whitespace-nowrap ${product.status === 'ACTIVE' ? 'badge-success' : product.status === 'ARCHIVED' ? 'badge-neutral' : 'badge-warning'}`}
-                        >
-                          {t(`statuses.${product.status}`)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {price === null ? (
-                          t('noActiveVariant')
-                        ) : (
-                          <>
-                            {format.number(BigInt(price))}{' '}
-                            <span className="text-xs text-base-content/60">
-                              {t('irr')}
-                            </span>
-                          </>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2 whitespace-nowrap">
-                          <ProductRatingStars
-                            score={product.rating ?? 0}
-                            size={12}
-                          />
-                          <span className="sr-only">
-                            {product.rating == null
-                              ? productText('noRating')
-                              : productText('ratingLabel', {
-                                  score: format.number(product.rating, {
-                                    maximumFractionDigits: 2,
-                                  }),
-                                })}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {format.number(active.reduce((n, v) => n + v.stock, 0))}
-                      </TableCell>
-                      <TableCell>
-                        {format.number(product.variants.length)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {(
-                            [
-                              {
-                                route: 'questions',
-                                Icon: MessageCircleQuestionMark,
-                                count: product.pendingQuestionCount,
-                                pending: 'pendingQuestions',
-                              },
-                              {
-                                route: 'reviews',
-                                Icon: MessageSquareText,
-                                count: product.pendingReviewCount,
-                                pending: 'pendingReviews',
-                              },
-                            ] as const
-                          ).map(({ route, Icon, count, pending }) => {
-                            const label =
-                              count > 0
-                                ? t(pending, { count })
-                                : productText(route);
-                            return (
-                              <span
-                                key={route}
-                                className={`tooltip tooltip-top focus-within:tooltip-open ${route === 'questions' ? 'tooltip-info' : 'tooltip-secondary'}`}
-                                data-tip={label}
-                              >
-                                <Link
-                                  href={`/${locale}/admin/${route}?product=${encodeURIComponent(product.id)}`}
-                                  aria-label={`${label} — ${localized(product)}`}
-                                  className={`btn btn-square btn-sm btn-soft relative ${route === 'questions' ? 'btn-info' : 'btn-secondary'}`}
-                                >
-                                  <Icon size={16} aria-hidden="true" />
-                                  {count > 0 && (
-                                    <span
-                                      aria-hidden="true"
-                                      className="badge badge-xs badge-warning absolute -top-2 -end-1"
-                                    >
-                                      {format.number(count)}
-                                    </span>
-                                  )}
-                                </Link>
-                              </span>
-                            );
-                          })}
-                          <span
-                            className="tooltip tooltip-primary tooltip-top focus-within:tooltip-open"
-                            data-tip={t('edit')}
-                          >
-                            <Link
-                              href={`${path}/${product.id}`}
-                              className="btn btn-square btn-sm btn-soft btn-primary"
-                              aria-label={t('editProduct', {
-                                name: localized(product),
-                              })}
-                            >
-                              <Pencil size={16} aria-hidden="true" />
-                            </Link>
-                          </span>
-                          <ProductDeleteButton
-                            id={product.id}
-                            updatedAt={product.updatedAt}
-                            name={localized(product)}
-                          />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-          </TableBody>
-        </Table>
-        {!loading && !products.length && (
-          <div className="grid justify-items-center gap-3 px-4 py-20 text-center text-base-content/60">
-            <Package size={36} aria-hidden="true" />
-            <p>{t('empty')}</p>
-          </div>
-        )}
-      </TableViewport>
+                      </TableRow>
+                    ),
+                  )
+                : products.map(renderProduct)}
+            </TableBody>
+          </Table>
+        </TableViewport>
+      )}
+      {!loading && !products.length && (
+        <div className="grid justify-items-center gap-3 px-4 py-20 text-center text-base-content/60">
+          <Package size={36} aria-hidden="true" />
+          <p>{t('empty')}</p>
+        </div>
+      )}
       <div inert={skeleton}>
         <Pagination
           total={total}

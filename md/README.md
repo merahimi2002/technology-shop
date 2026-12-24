@@ -24,7 +24,9 @@ Use npm as the only package manager and keep `package-lock.json`. Agent instruct
 
 ## Current UI status
 
-Last documentation review: 2026-12-03. Recent checks and their scope are recorded in [Development: product details](DEVELOPMENT.md#storefront-product-details-review), [Development: theme settings](DEVELOPMENT.md#theme-settings-review), and [Development: users](DEVELOPMENT.md#admin-users-review). `ROADMAP.md` and `TODO.md` track remaining work.
+For the admin catalog, see [card and table views](DESIGN_SYSTEM.md#admin-catalog-views), [product and category editors](DESIGN_SYSTEM.md#catalog-editors), [selection state](ARCHITECTURE.md#admin-catalog-state), and [verification steps](DEVELOPMENT.md#catalog-editor-checks).
+
+Earlier checks and their scope are recorded in [Development: product details](DEVELOPMENT.md#storefront-product-details-review), [Development: theme settings](DEVELOPMENT.md#theme-settings-review), and [Development: users](DEVELOPMENT.md#admin-users-review). `ROADMAP.md` and `TODO.md` track remaining work.
 
 Published products open from category cards into localized detail pages. The [catalog architecture](ARCHITECTURE.md#catalog-management) describes publication, variant data, and image storage. The [product details design](DESIGN_SYSTEM.md#storefront-product-details) covers gallery navigation, variant selection, motion, and loading.
 

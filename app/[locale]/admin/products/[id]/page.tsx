@@ -1,3 +1,4 @@
+import { MAX_PRODUCT_RECOMMENDATIONS } from '@/lib/admin/product-input';
 import { notFound } from 'next/navigation';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
@@ -21,7 +22,24 @@ export default async function Page({
         },
       },
     }),
-    db.category.findMany({ orderBy: { slug: 'asc' } }),
+    db.category.findMany({
+      orderBy: { slug: 'asc' },
+      select: {
+        id: true,
+        nameFa: true,
+        nameEn: true,
+        products: {
+          where: {
+            id: { not: id },
+            status: 'ACTIVE',
+            variants: { some: { isActive: true, stock: { gt: 0 } } },
+          },
+          orderBy: [{ createdAt: 'desc' }, { slug: 'asc' }],
+          take: MAX_PRODUCT_RECOMMENDATIONS,
+          select: { id: true },
+        },
+      },
+    }),
     db.product.findMany({
       where: { id: { not: id } },
       orderBy: [{ nameEn: 'asc' }, { id: 'asc' }],
