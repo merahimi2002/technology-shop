@@ -17,7 +17,7 @@ import {
 } from '@/lib/article-data';
 import { StorefrontReady, StorefrontLoading } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
-import entry from './product-entry.module.css';
+import { HomeItem } from './home-motion';
 
 const grid = 'grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3';
 type Search = PageProps<'/[locale]/articles'>['searchParams'];
@@ -75,36 +75,56 @@ async function Cards({
           {rows.map((row, index) => {
             const article = localArticle(row, locale, !!preview);
             return (
-              <li
+              <HomeItem
+                effect="reading"
                 key={article.slot}
-                className={entry.enter + ' flex min-w-0 flex-col'}
-                style={{ transitionDelay: Math.min(index, 5) * 65 + 'ms' }}
+                className="flex min-w-0 flex-col"
+                delay={Math.min(index, 5) * 65}
               >
                 <Link
                   href={article.href}
                   tabIndex={-1}
                   className="group flex flex-1 flex-col rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                 >
-                  <div className="relative aspect-3/2 overflow-hidden rounded-3xl bg-base-200">
-                    <Image
-                      src={article.image}
-                      alt=""
-                      fill
-                      sizes="(min-width: 768px) 33vw, 100vw"
-                      unoptimized
-                      className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                  <div
+                    data-reveal-art
+                    className="relative aspect-3/2 overflow-hidden rounded-3xl bg-base-200"
+                  >
+                    <div className="absolute inset-0">
+                      <Image
+                        src={article.image}
+                        alt=""
+                        fill
+                        sizes="(min-width: 768px) 33vw, 100vw"
+                        unoptimized
+                        className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                      />
+                    </div>
+                    <span
+                      aria-hidden
+                      data-reveal-light
+                      className="pointer-events-none absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent opacity-0"
                     />
-                    <span className="absolute start-4 bottom-4 inline-flex rounded-full bg-base-100 shadow-sm">
+                    <span
+                      data-reveal-detail
+                      className="absolute start-4 bottom-4 inline-flex rounded-full bg-base-100 shadow-sm"
+                    >
                       <span className="badge badge-sm badge-accent badge-soft gap-1 rounded-full px-3 py-3">
                         <Clock3 size={13} aria-hidden />
                         {t('minutes', { count: article.minutes })}
                       </span>
                     </span>
                   </div>
-                  <Heading className="mt-5 text-lg leading-relaxed font-bold wrap-anywhere group-hover:text-primary lg:text-xl">
+                  <Heading
+                    data-reveal-detail
+                    className="mt-5 text-lg leading-relaxed font-bold wrap-anywhere group-hover:text-primary lg:text-xl"
+                  >
                     {article.title}
                   </Heading>
-                  <p className="mt-2 mb-4 line-clamp-3 text-sm leading-7 wrap-anywhere text-base-content/70">
+                  <p
+                    data-reveal-detail
+                    className="mt-2 mb-4 line-clamp-3 text-sm leading-7 wrap-anywhere text-base-content/70"
+                  >
                     {article.summary}
                   </p>
                 </Link>
@@ -116,7 +136,7 @@ async function Cards({
                 >
                   {t('read')}
                 </GradientButton>
-              </li>
+              </HomeItem>
             );
           })}
         </ul>

@@ -114,6 +114,22 @@ On desktop, hovering over the main photo reveals a local magnification lens. The
 
 The header comparison dialog previews up to three products. The comparison link appears when at least two products are selected. When four or more products are selected, the link sits across from an ellipsis in the fourth row. The comparison page uses the shared title and a side-by-side table with product images, prices, availability, and aligned specifications. On narrow screens the table scrolls horizontally while the specification column stays at inline start. The comparison skeleton uses the selected column count and the shared loading frame and entrance motion.
 
+### Homepage motion
+
+[HomeMotion](../components/store/home-motion.tsx) keeps menu, hero and shared heading motion independent. GSAP ScrollTrigger links category, product, best seller and spotlight timelines to vertical scroll in both directions. Outside the showcases, each timeline runs from the top of the item reaching the bottom of the viewport to the bottom of the item reaching the top. Use a 0.18 second scrub to smooth changes in direction. Refresh positions after streamed content changes the page height.
+
+Category icons expand in sequence. Latest product cards rise as their images zoom out to natural size and background circles move in opposite directions. Best seller images and details enter from opposite sides, with ranks settling beside the artwork. Keep text steady after entry and leave horizontal snap positions unchanged.
+
+[Category showcases](../components/store/category-showcase.tsx) use `data-showcase-side` to coordinate each banner with its cards. The first and optional third use inline start. The second uses inline end. Direction follows the page locale.
+
+- The banner image starts at a 16° tilt and straightens as a centered circular mask expands from 10% to 72%. The surrounding rings expand independently.
+- Cards unfold in sequence from the banner side, rotating from 32° to face forward. Keep perspective fixed at 1100px throughout the turn to avoid a jump near the end. Animate the inner article so the carousel retains its snap positions.
+- Each item settles when its top reaches 48% of the viewport height. Clamp the endpoint to the maximum scroll position so the last showcase can open fully. Scrolling back reverses the sequence.
+
+Reading cards retain their one-time entrance. An IntersectionObserver staggers covers entering together by 65 ms, up to 325 ms. Only these covers use the curtain reveal, zoom and passing highlight.
+
+Render content visible by default. Skip entrance motion during skeleton preview, locale transitions and reduced motion. Keyboard focus cancels an active entrance. Archive and publication previews retain the shared CSS entry where applicable.
+
 ### Storefront categories
 
 The shopping bag dialog previews up to three cart rows with the same image, product link, and remove control as the other selection dialogs. Its button opens the full shopping bag whenever it contains products. With four or more rows, an ellipsis sits across from that button. Prices, quantity controls, and the total appear on the full shopping bag page.

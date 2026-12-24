@@ -20,7 +20,7 @@ import {
 } from './catalog-product-card';
 import { HomeProductCarousel } from './home-product-carousel';
 import { ProductCardSkeleton } from './product-card-skeleton';
-import productEntry from './product-entry.module.css';
+import { HomeItem } from './home-motion';
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
 
@@ -172,14 +172,26 @@ async function Content({
     >
       <section
         aria-labelledby={titleId}
+        data-showcase-side={first ? 'start' : 'end'}
         className={layout(first, products.length)}
       >
-        <div className="relative isolate flex min-h-52 flex-col items-start justify-center gap-4 overflow-hidden rounded-[2rem] bg-linear-to-br from-secondary/15 via-base-200 to-primary/25 p-5 pe-[38%] sm:p-8 sm:pe-[40%] lg:mt-2 lg:mb-5 lg:items-center lg:p-7 lg:text-center">
+        <HomeItem
+          effect="spotlight"
+          className="relative isolate flex min-h-52 flex-col items-start justify-center gap-4 overflow-hidden rounded-[2rem] bg-linear-to-br from-secondary/15 via-base-200 to-primary/25 p-5 pe-[38%] sm:p-8 sm:pe-[40%] lg:mt-2 lg:mb-5 lg:items-center lg:p-7 lg:text-center"
+        >
           <div
             aria-hidden
-            className="absolute -end-8 top-1/2 -z-10 aspect-square w-[46%] -translate-y-1/2 rounded-full border border-primary/30 bg-radial from-base-100 via-base-100/60 to-primary/10 ring-[1.4rem] ring-base-100/30 outline outline-offset-[2.8rem] outline-primary/20 lg:end-auto lg:top-[53%] lg:w-[70%]"
-          />
-          <span className="badge badge-soft badge-accent badge-lg h-auto gap-2 rounded-full px-3 py-1.5 text-xs font-semibold">
+            className="absolute -end-8 top-1/2 -z-10 aspect-square w-[46%] -translate-y-1/2 lg:end-auto lg:top-[53%] lg:w-[70%]"
+          >
+            <div
+              data-reveal-ring
+              className="size-full rounded-full border border-primary/30 bg-radial from-base-100 via-base-100/60 to-primary/10 ring-[1.4rem] ring-base-100/30 outline outline-offset-[2.8rem] outline-primary/20"
+            />
+          </div>
+          <span
+            data-reveal-detail
+            className="badge badge-soft badge-accent badge-lg h-auto gap-2 rounded-full px-3 py-1.5 text-xs font-semibold"
+          >
             <Layers size={17} aria-hidden />
             {m.showcase.title}
           </span>
@@ -188,6 +200,7 @@ async function Content({
           </Title>
           {image && (
             <Image
+              data-reveal-art
               src={image}
               alt=""
               width={400}
@@ -202,7 +215,7 @@ async function Content({
           >
             {m.showcase.all}
           </GradientButton>
-        </div>
+        </HomeItem>
         <div className="min-w-0">
           <HomeProductCarousel
             labelledBy={titleId}
@@ -210,10 +223,11 @@ async function Content({
             count={products.length}
           >
             {products.map((product, index) => (
-              <li
+              <HomeItem
+                effect="product"
                 key={product.id}
-                className={`min-w-0 snap-start ${productEntry.enter}`}
-                style={{ transitionDelay: `${Math.min(index, 3) * 55}ms` }}
+                className="min-w-0 snap-start"
+                delay={Math.min(index, 3) * 55}
               >
                 <CatalogProductCard
                   product={product}
@@ -221,7 +235,7 @@ async function Content({
                   category={name}
                   categorySlug={category.slug}
                 />
-              </li>
+              </HomeItem>
             ))}
           </HomeProductCarousel>
         </div>

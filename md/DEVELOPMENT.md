@@ -166,6 +166,9 @@ On 2026-12-03, the Tech Accessories page was checked for the shared title reveal
 
 - **Searchable filters.** Select a category, product or author with the keyboard. Clear it using × and check that focus returns to the trigger, the page resets and the other filters, search term and page size remain unchanged. Check that empty filters and the required product category have no clear button.
 
+- **Homepage scroll motion.** Scroll to the middle of a product row, reverse direction and return to the same position. After the scrub settles, verify that the images return to the same size and position. Check category icons, best seller ranks and spotlight rings. Reading covers should play once. Repeat after switching skeleton preview on and off, then check reduced motion and keyboard focus.
+- **[Category showcases](DESIGN_SYSTEM.md#homepage-motion).** On the storefront homepage, scroll slowly through the showcases in Persian and English. On desktop, check that cards nearest the banner unfold first and that the second row mirrors the first. Reverse halfway through the circular reveal and check for jumps in the image or card angle. At the bottom of the page, confirm the last image is fully revealed and all cards face forward. On mobile, also swipe the carousel and verify that cards still snap into place.
+
 - **Storefront sections.** Verify that both edges of the first banner align with the storefront menu and each following section has its own centered container with responsive gutters.
 
 Run this browser checklist once the affected UI is ready and before committing a substantial set of UI changes, including a new page or flow, changes to shared UI, or significant changes to layout, motion, or loading. Group related edits across messages into one review.

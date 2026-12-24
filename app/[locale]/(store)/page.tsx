@@ -1,3 +1,4 @@
+import { HomeMotion } from '@/components/store/home-motion';
 import { Suspense } from 'react';
 import { CategoryShowcase } from '@/components/store/category-showcase';
 import { Readings } from '@/components/store/readings';
@@ -51,23 +52,25 @@ export default function Home({ params }: PageProps<'/[locale]'>) {
       >
         <Slider params={params} />
       </Suspense>
-      <StorefrontCategorySection>
-        <Suspense fallback={<StorefrontCategories />}>
-          <HomeCategories params={params} />
+      <HomeMotion>
+        <StorefrontCategorySection>
+          <Suspense fallback={<StorefrontCategories />}>
+            <HomeCategories params={params} />
+          </Suspense>
+        </StorefrontCategorySection>
+        <Suspense fallback={null}>
+          <LatestProducts params={params} />
         </Suspense>
-      </StorefrontCategorySection>
-      <Suspense fallback={null}>
-        <LatestProducts params={params} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BestSellers params={params} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <Readings params={params} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <CategoryShowcase params={params} />
-      </Suspense>
+        <Suspense fallback={null}>
+          <BestSellers params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Readings params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CategoryShowcase params={params} />
+        </Suspense>
+      </HomeMotion>
     </main>
   );
 }

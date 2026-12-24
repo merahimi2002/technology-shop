@@ -15,7 +15,7 @@ import {
   type LatestSelection,
 } from '@/lib/home-products';
 import { ProductCardSkeleton } from './product-card-skeleton';
-import productEntry from './product-entry.module.css';
+import { HomeItem } from './home-motion';
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
 
@@ -101,10 +101,11 @@ async function LatestProductList({
       {products?.length ? (
         <HomeProductCarousel trackClass={trackClass} count={products.length}>
           {products.map((product, index) => (
-            <li
+            <HomeItem
+              effect="product"
               key={product.id}
-              className={`min-w-0 snap-start ${productEntry.enter}`}
-              style={{ transitionDelay: `${Math.min(index, 3) * 55}ms` }}
+              className="min-w-0 snap-start"
+              delay={Math.min(index, 3) * 55}
             >
               <CatalogProductCard
                 product={product}
@@ -116,7 +117,7 @@ async function LatestProductList({
                 categorySlug={product.category.slug}
                 locale={locale}
               />
-            </li>
+            </HomeItem>
           ))}
         </HomeProductCarousel>
       ) : (

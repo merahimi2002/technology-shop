@@ -1,4 +1,5 @@
 'use client';
+import { HomeItem } from './home-motion';
 
 import Link from 'next/link';
 import { LayoutGrid } from 'lucide-react';
@@ -122,13 +123,18 @@ export function StorefrontCategories({
             ))}
           {!loading &&
             categories?.map((category) => (
-              <li key={category.id} className="min-w-0 snap-start">
+              <HomeItem
+                effect="category"
+                key={category.id}
+                className="min-w-0 snap-start"
+              >
                 <Link
                   href={category.href}
                   prefetch={false}
                   className="btn btn-ghost group h-full w-full flex-col justify-start gap-2 rounded-box border-0 bg-transparent px-1 py-0 text-center whitespace-normal shadow-none hover:bg-transparent hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
                 >
                   <span
+                    data-reveal-art
                     className={`block ${photoSizeClass} rounded-full ring-1 ring-base-content/10 motion-safe:transition-transform motion-safe:group-hover:scale-[1.04] [&>span]:bg-base-200 [&>span]:bg-none`}
                     aria-hidden="true"
                   >
@@ -139,11 +145,14 @@ export function StorefrontCategories({
                       fallback={<NoImage size={208} />}
                     />
                   </span>
-                  <span className="w-full text-xs leading-snug font-medium wrap-anywhere sm:text-sm">
+                  <span
+                    data-reveal-detail
+                    className="w-full text-xs leading-snug font-medium wrap-anywhere sm:text-sm"
+                  >
                     {category.name}
                   </span>
                 </Link>
-              </li>
+              </HomeItem>
             ))}
         </ul>
       )}

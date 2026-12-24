@@ -17,7 +17,7 @@ import { ProductCardActions } from './product-card-actions';
 
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
-import entry from './product-entry.module.css';
+import { HomeItem } from './home-motion';
 
 const grid = 'grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3';
 function featuredPosition(index: number, count: number, zigzag = false) {
@@ -154,17 +154,16 @@ async function List({
           });
           const clickable = !card.soldOutLabel || card.allowSoldOutLink;
           return (
-            <li
+            <HomeItem
+              effect="bestseller"
               key={product.id}
               className={cn(
                 'group relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-3xl border border-base-content/10 bg-base-100 p-4 shadow-sm motion-safe:transition-colors hover:border-primary/40',
                 lead,
                 lead &&
                   'flex-col items-stretch bg-linear-to-br from-primary/10 via-base-100 to-secondary/10 p-5',
-
-                entry.enter,
               )}
-              style={{ transitionDelay: Math.min(index, 5) * 55 + 'ms' }}
+              delay={Math.min(index, 5) * 55}
             >
               <div
                 className={cn(
@@ -175,6 +174,7 @@ async function List({
               >
                 {ranked && (
                   <span
+                    data-reveal-rank
                     className="absolute start-0 top-0 text-3xl font-black tabular-nums text-primary"
                     aria-label={t('rank', { rank: index + 1 })}
                   >
@@ -182,16 +182,20 @@ async function List({
                   </span>
                 )}
                 <div
+                  data-reveal-art
                   className={cn(
                     'absolute inset-1 drop-shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105 [&>span]:bg-transparent',
                     ranked && 'top-8',
-                    lead && 'inset-x-5',
+                    lead && 'inset-x-5 [&>span]:grid-rows-[minmax(0,1fr)]',
                   )}
                 >
                   <ImagePreview image={card.image} size={lead ? 420 : 200} />
                 </div>
               </div>
-              <div className="flex min-w-0 w-full items-center gap-2">
+              <div
+                data-reveal-detail
+                className="flex min-w-0 w-full items-center gap-2"
+              >
                 <div className="min-w-0 flex-1 space-y-2 text-start">
                   <p className="text-xs font-medium text-secondary">
                     {card.category}
@@ -252,7 +256,7 @@ async function List({
                   soldOut={Boolean(card.soldOutLabel)}
                 />
               </div>
-            </li>
+            </HomeItem>
           );
         })}
       </ol>

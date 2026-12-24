@@ -54,7 +54,7 @@ export function ProductCard({
   return (
     <article
       style={{ '--product-light': light } as CSSProperties}
-      className={`card relative h-full overflow-hidden rounded-3xl border border-base-300 text-base-content shadow-lg shadow-base-content/8 dark:border-white/10 dark:text-white dark:shadow-black/25 ${soldOutLabel ? '' : 'group/card motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1'}`}
+      className={`card relative h-full overflow-hidden rounded-3xl border border-base-300 text-base-content shadow-lg shadow-base-content/8 dark:border-white/10 dark:text-white dark:shadow-black/25 ${soldOutLabel ? '' : 'group/card motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1'}`}
     >
       {(!soldOutLabel || allowSoldOutLink) && (
         <Link
@@ -78,25 +78,34 @@ export function ProductCard({
           />
           <div
             aria-hidden="true"
+            data-reveal-ring
             className="absolute -start-10 bottom-5 size-28 rounded-full border border-current opacity-15 dark:opacity-20 [li:nth-child(3n+2)_&]:-start-5 [li:nth-child(3n+2)_&]:bottom-[55%] [li:nth-child(3n+3)_&]:start-[18%] [li:nth-child(3n+3)_&]:-bottom-12"
           />
           <div
             aria-hidden="true"
+            data-reveal-ring
             className="absolute -end-4 top-[27%] size-20 rounded-full border border-current opacity-15 dark:opacity-20 [li:nth-child(3n+2)_&]:end-4 [li:nth-child(3n+2)_&]:top-[69%] [li:nth-child(3n+3)_&]:end-[19%] [li:nth-child(3n+3)_&]:-top-8"
           />
           <div
             aria-hidden="true"
+            data-reveal-art
             className="absolute inset-x-[13%] top-[17%] bottom-[10%] drop-shadow-[0_16px_14px_#0003] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover/card:scale-105 dark:drop-shadow-[0_16px_14px_#0008] [&>span]:grid-rows-[minmax(0,1fr)] [&>span]:bg-transparent"
           >
             <ImagePreview image={image} size={400} />
           </div>
           {discount && (
-            <span className="absolute start-3 top-0 min-w-16 rounded-b-xl bg-linear-to-br from-[color-mix(in_srgb,var(--color-accent)_78%,black)] to-[color-mix(in_srgb,var(--color-accent)_44%,black)] px-4 py-1.5 text-center text-xs font-bold text-white shadow-md">
+            <span
+              data-reveal-discount
+              className="absolute start-3 top-0 min-w-16 rounded-b-xl bg-linear-to-br from-[color-mix(in_srgb,var(--color-accent)_78%,black)] to-[color-mix(in_srgb,var(--color-accent)_44%,black)] px-4 py-1.5 text-center text-xs font-bold text-white shadow-md"
+            >
               {discount}
             </span>
           )}
         </div>
-        <div className="card-body relative -mt-3 gap-2 rounded-t-2xl border-t border-base-300 bg-linear-to-b from-base-100 to-base-200/50 px-5 pt-4 pb-5 text-start dark:border-white/15 dark:from-[#2c2e38] dark:to-[#15171f]">
+        <div
+          data-reveal-detail
+          className="card-body relative -mt-3 gap-2 rounded-t-2xl border-t border-base-300 bg-linear-to-b from-base-100 to-base-200/50 px-5 pt-4 pb-5 text-start dark:border-white/15 dark:from-[#2c2e38] dark:to-[#15171f]"
+        >
           <p className="grow-0 text-xs font-semibold text-secondary">
             {category}
           </p>
