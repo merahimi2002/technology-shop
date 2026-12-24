@@ -57,15 +57,23 @@ export function ProductRecommendationsEditor({
         <h3 className="min-w-0 text-lg font-extrabold wrap-anywhere sm:text-xl">
           {t('recommendations')}
         </h3>
-        <div className="absolute end-3 top-2 size-24 rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 sm:size-28 rtl:-rotate-6">
-          <ImagePreview
-            round
-            size={224}
-            image={shown[0]?.image}
-            fallback={
-              <Sparkles aria-hidden className="size-10 text-primary-content" />
-            }
-          />
+        <div
+          data-catalog-preview
+          className="absolute end-3 top-2 size-24 sm:size-28"
+        >
+          <div className="size-full rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 rtl:-rotate-6">
+            <ImagePreview
+              round
+              size={224}
+              image={shown[0]?.image}
+              fallback={
+                <Sparkles
+                  aria-hidden
+                  className="size-10 text-primary-content"
+                />
+              }
+            />
+          </div>
         </div>
       </div>
       <SelectionMode

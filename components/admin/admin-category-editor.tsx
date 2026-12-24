@@ -1,4 +1,6 @@
 'use client';
+import { useCatalogMotion } from './use-catalog-motion';
+
 import { AdminPageFrame } from './admin-page-frame';
 import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
@@ -49,6 +51,10 @@ export function AdminCategoryEditor({
   const [pending, startTransition] = useTransition();
   const path = `/${locale}/admin/categories`;
   const skeletonPreview = useSkeletonPreview();
+  const { ref: motionRef } = useCatalogMotion<HTMLFieldSetElement>(
+    'editor',
+    skeletonPreview,
+  );
   if (skeletonPreview) return <CategoryEditorSkeleton />;
   const validation = categorySchema.safeParse(names);
   const issues = validation.success
@@ -123,7 +129,11 @@ export function AdminCategoryEditor({
           });
         }}
       >
-        <fieldset disabled={pending} className={categoryEditorGrid}>
+        <fieldset
+          ref={motionRef}
+          disabled={pending}
+          className={categoryEditorGrid}
+        >
           <CategoryImageField
             category={category}
             disabled={pending}

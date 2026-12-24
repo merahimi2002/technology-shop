@@ -62,7 +62,7 @@ The official `@supabase/supabase-js` SDK is pinned to 2.119.2 for category image
 
 Pagination uses Next Link, the Next.js Form component, and standard daisyUI elements in one shared component. See [shared pagination](DESIGN_SYSTEM.md#shared-pagination).
 
-The admin panel uses existing dependencies: daisyUI for tables, role badges, controls, colored tooltips, and native `details`/`summary` sidebar groups; native dialogs and `useActionState` for confirming operations; GSAP for results opacity transitions and the mobile drawer; SplitText for headings and subtitles in each route's stable layout; and the shared Web Animations API for locale transitions. Its particle waves reuse the account page's Canvas. Appearance specifications are in the [design system](DESIGN_SYSTEM.md#admin-panel).
+The admin panel uses existing dependencies: daisyUI for tables, role badges, controls, colored tooltips, and native `details`/`summary` sidebar groups; native dialogs and `useActionState` for confirming operations; GSAP for [catalog motion](DESIGN_SYSTEM.md#admin-catalog-views), results opacity transitions and the mobile drawer; SplitText for headings and subtitles in each route's stable layout; and the shared Web Animations API for locale transitions. Its particle waves reuse the account page's Canvas. Appearance specifications are in the [design system](DESIGN_SYSTEM.md#admin-panel).
 
 - Next.js App Router and React with strict TypeScript.
 - Tailwind and daisyUI for themes and standard components; Lucide icons and the Vazirmatn Persian font. Product cards use React Icons 5.7.0 for the outline and filled Phosphor cart and Tabler comparison icons. The admin layout uses the shared shadcn/ui Sonner component in `components/ui/sonner.tsx` for success and error messages.

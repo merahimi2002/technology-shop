@@ -43,7 +43,11 @@ The `test@gmail.com` account is provided for manual sign-in and product manageme
 
 ### Catalog editor checks
 
-Run `npm test -- tests/admin-category-view.test.ts tests/admin-products.test.ts tests/product-recommendations-editor.test.ts tests/home-categories-editor.test.ts tests/best-sellers-skeleton.test.ts tests/home-products.test.ts tests/ui-copy.test.ts` alongside TypeScript and lint checks.
+Run `npm test -- tests/category-layout.test.ts tests/admin-category-view.test.ts tests/admin-products.test.ts tests/product-recommendations-editor.test.ts tests/home-categories-editor.test.ts tests/best-sellers-skeleton.test.ts tests/home-products.test.ts tests/ui-copy.test.ts` alongside TypeScript and lint checks.
+
+Open the category creation and editing URLs directly, then reload each with slow data loading. Check the server output and browser console for `Missing CatalogViewProvider` or a fallback to client rendering. Return to the list and verify the view switch still works.
+
+Change column and slot counts several times before the previous motion finishes. Check that cards settle without overlap and preview images retain their final angle. In Best sellers, switch layouts with both the keyboard and pointer. The radio indicator should update immediately and the panels should stay in place. Repeat with reduced motion enabled.
 
 For browser review, use the [pre-commit UI checks](#pre-commit-ui-checks) and verify these flows in both locales.
 

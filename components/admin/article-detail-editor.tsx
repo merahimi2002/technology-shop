@@ -15,6 +15,7 @@ import { RequiredFieldLabel } from '@/components/store/required-field-label';
 import { FormError } from '@/components/ui/form-error';
 import { ImageEditor } from '@/components/ui/image-editor';
 import { AdminActionButton } from './admin-action-button';
+import entry from '@/components/store/product-entry.module.css';
 
 type Article = Omit<HomeArticle, 'imagePath'> & { image: string };
 export function ArticleDetailEditorSkeleton() {
@@ -180,8 +181,12 @@ function ArticleForm({
           {(locale === 'fa'
             ? (['Fa', 'En'] as const)
             : (['En', 'Fa'] as const)
-          ).map((lang) => (
-            <div key={lang} className="min-w-0 space-y-3">
+          ).map((lang, index) => (
+            <div
+              key={lang}
+              className={entry.enter + ' min-w-0 space-y-3'}
+              style={{ transitionDelay: index * 80 + 'ms' }}
+            >
               <h2 className="font-bold text-secondary">
                 {t(lang === 'Fa' ? 'fa' : 'en')}
               </h2>

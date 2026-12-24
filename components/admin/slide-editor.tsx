@@ -1,4 +1,6 @@
 'use client';
+import { useCatalogMotion } from './use-catalog-motion';
+
 import { useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Trash2 } from 'lucide-react';
@@ -49,7 +51,12 @@ export function SlideEditor({
   const [error, setError] = useState('');
   const [confirming, confirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  if (useSkeletonPreview()) return <SlideEditorSkeleton />;
+  const skeletonPreview = useSkeletonPreview();
+  const { ref: motionRef } = useCatalogMotion<HTMLFieldSetElement>(
+    'editor',
+    skeletonPreview,
+  );
+  if (skeletonPreview) return <SlideEditorSkeleton />;
   function submit(data?: FormData) {
     if (data) {
       if (image === null || (!slide && !image)) {
@@ -96,6 +103,7 @@ export function SlideEditor({
       }}
     >
       <fieldset
+        ref={motionRef}
         disabled={pending}
         className="min-w-0 space-y-5 rounded-box border border-base-content/10 bg-base-100 p-4 sm:p-6"
       >

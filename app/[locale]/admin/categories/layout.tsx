@@ -4,10 +4,14 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AdminPageFrame } from '@/components/admin/admin-page-frame';
 export default function Layout({ children }: { children: ReactNode }) {
-  if (usePathname().endsWith('/categories/new')) return children;
+  const editor = usePathname().endsWith('/categories/new');
   return (
     <CatalogViewProvider>
-      <AdminPageFrame page="categories">{children}</AdminPageFrame>
+      {editor ? (
+        children
+      ) : (
+        <AdminPageFrame page="categories">{children}</AdminPageFrame>
+      )}
     </CatalogViewProvider>
   );
 }

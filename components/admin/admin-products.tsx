@@ -212,10 +212,7 @@ export function AdminProducts({
       return (
         <li
           key={product.id}
-          className={cn(
-            'flex min-w-0 flex-col gap-3 rounded-[1.4rem] border border-base-content/10 bg-base-100/85 p-3 shadow-sm sm:p-4',
-            entry.enter,
-          )}
+          className="flex min-w-0 flex-col gap-3 rounded-[1.4rem] border border-base-content/10 bg-base-100/85 p-3 shadow-sm sm:p-4"
         >
           <div
             className={cn(
@@ -237,7 +234,10 @@ export function AdminProducts({
                 <bdi dir="ltr">{product.slug}</bdi>
               </p>
             </div>
-            <span className="size-22 shrink-0 rounded-box bg-base-100/60 p-1 ring-1 ring-base-100/70 [&_img]:p-1.5">
+            <span
+              data-catalog-preview
+              className="size-22 shrink-0 rounded-box bg-base-100/60 p-1 ring-1 ring-base-100/70 [&_img]:p-1.5"
+            >
               <ImagePreview
                 image={productImageUrl(product.coverPath)}
                 alt={localized(product)}
@@ -272,7 +272,11 @@ export function AdminProducts({
         </li>
       );
     return (
-      <TableRow key={product.id} className="hover:bg-base-content/5">
+      <TableRow
+        key={product.id}
+        className={cn(entry.enter, 'hover:bg-base-content/5')}
+        style={{ transitionDelay: Math.min(index, 8) * 30 + 'ms' }}
+      >
         <th
           scope="row"
           className="max-w-64 font-normal md:static md:bg-transparent"

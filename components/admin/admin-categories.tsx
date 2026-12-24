@@ -147,10 +147,7 @@ export function AdminCategories({
               return (
                 <li
                   key={c.id}
-                  className={cn(
-                    'flex min-w-0 flex-col gap-4 rounded-[1.4rem] border border-base-content/10 bg-base-100/85 p-3 shadow-sm sm:p-4',
-                    entry.enter,
-                  )}
+                  className="flex min-w-0 flex-col gap-4 rounded-[1.4rem] border border-base-content/10 bg-base-100/85 p-3 shadow-sm sm:p-4"
                 >
                   <div
                     className={cn(
@@ -158,17 +155,22 @@ export function AdminCategories({
                       gradients[index % 3],
                     )}
                   >
-                    <div className="absolute end-2 top-1/2 -translate-y-1/2 rounded-box bg-base-100/60 p-1 ring-1 ring-base-100/70">
-                      {skeleton ? (
-                        <span className="skeleton block size-20 rounded-box" />
-                      ) : (
-                        <CategoryThumbnail
-                          large
-                          id={c.id}
-                          path={c.imagePath}
-                          name={name}
-                        />
-                      )}
+                    <div className="absolute end-2 top-1/2 -translate-y-1/2">
+                      <div
+                        data-catalog-preview
+                        className="rounded-box bg-base-100/60 p-1 ring-1 ring-base-100/70"
+                      >
+                        {skeleton ? (
+                          <span className="skeleton block size-20 rounded-box" />
+                        ) : (
+                          <CategoryThumbnail
+                            large
+                            id={c.id}
+                            path={c.imagePath}
+                            name={name}
+                          />
+                        )}
+                      </div>
                     </div>
                     <div className="min-w-0 flex-1">
                       {skeleton ? (
@@ -239,8 +241,12 @@ export function AdminCategories({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((c) => (
-                <TableRow key={c.id}>
+              {rows.map((c, index) => (
+                <TableRow
+                  key={c.id}
+                  className={skeleton ? undefined : entry.enter}
+                  style={{ transitionDelay: Math.min(index, 8) * 30 + 'ms' }}
+                >
                   <th
                     scope="row"
                     className="font-normal md:static md:bg-transparent"

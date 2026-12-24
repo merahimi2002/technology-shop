@@ -1,4 +1,5 @@
 'use client';
+import entry from '@/components/store/product-entry.module.css';
 
 import { toast } from 'sonner';
 import { Images, Plus } from 'lucide-react';
@@ -54,7 +55,7 @@ export function ProductImageGallery({
             key={image.key}
             role="group"
             aria-label={t('productImageNumber', { number: index + 1 })}
-            className={`rounded-box border p-3 shadow-sm motion-safe:transition-colors hover:border-primary/50 ${index === 0 ? 'border-primary/40 bg-primary/5' : 'border-base-content/10 bg-base-100'}`}
+            className={`${entry.enter} rounded-box border p-3 shadow-sm motion-safe:transition-colors hover:border-primary/50 ${index === 0 ? 'border-primary/40 bg-primary/5' : 'border-base-content/10 bg-base-100'}`}
           >
             <label className="mb-2 flex items-center justify-between gap-2 text-xs">
               {t('productImageOrder')}

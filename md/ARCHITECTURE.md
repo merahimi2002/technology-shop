@@ -86,6 +86,8 @@ Image replacement/deletion depends on a snapshot of the previous names, slug, an
 
 Product and category layouts each mount a separate `CatalogViewProvider` from `components/admin/catalog-view.tsx`. The table or card view and maximum column count live in the layout while it remains mounted. A fresh load defaults to the table and three columns. Search, filters and pagination stay in the URL. Switching views reuses the loaded page and leaves those parameters intact.
 
+Keep the provider outside the list frame condition. During server rendering, the parent category loading boundary can render `AdminCategories` while the editor route is active. Only the list frame should be conditional. The [category layout regression test](../tests/category-layout.test.ts) renders that fallback under the editor pathname.
+
 The lists live at `/[locale]/admin/products` and `/[locale]/admin/categories`. Both use full-page editors under `new`. Existing products use `products/[id]` and existing categories use `categories/new?edit=<id>` under the locale admin path. The editor owns the heading actions and associates its submit button with the form ID. Successful saves and cancellations return to the corresponding list.
 
 Every page checks an ADMIN/OWNER session before reading data, and save actions check authorization independently. A missing product ID returns 404. Variant prices remain integer IRR strings. Product version checks and preserving existing variants during edits prevent concurrent overwrites and broken order references.

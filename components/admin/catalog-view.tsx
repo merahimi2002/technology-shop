@@ -1,4 +1,6 @@
 'use client';
+import { useCatalogMotion } from './use-catalog-motion';
+
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { LayoutGrid, Table2 } from 'lucide-react';
@@ -105,6 +107,10 @@ export function CatalogGrid({
   skeleton: boolean;
 }) {
   const { perRow, setPerRow } = useCatalogSettings();
+  const { ref: motionRef, capture } = useCatalogMotion<HTMLUListElement>(
+    perRow,
+    skeleton,
+  );
   const t = useTranslations('adminProducts');
   return (
     <div className="@container">
@@ -113,10 +119,14 @@ export function CatalogGrid({
           label={t('cardsPerRow')}
           choices={columns}
           value={perRow}
-          onChange={setPerRow}
+          onChange={(n) => {
+            capture();
+            setPerRow(n);
+          }}
         />
       </div>
       <ul
+        ref={motionRef}
         aria-label={label}
         aria-hidden={skeleton || undefined}
         className={cn('grid gap-4', grids[perRow])}

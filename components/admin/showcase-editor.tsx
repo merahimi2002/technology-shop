@@ -1,4 +1,5 @@
 'use client';
+import { useCatalogMotion } from './use-catalog-motion';
 
 import { useId, useState, useRef, useTransition } from 'react';
 import { panel, header, SelectionMode, SelectionRows } from './selection-panel';
@@ -214,7 +215,10 @@ function ShowcasePanel({
               <input
                 type="radio"
                 name="bestSellerLayout"
-                className={cn('radio shrink-0', color.radio)}
+                className={cn(
+                  'radio shrink-0 checked:animate-none',
+                  color.radio,
+                )}
                 checked={active}
                 value={bestLayout}
                 onChange={onSelect}
@@ -225,15 +229,26 @@ function ShowcasePanel({
             title
           )}
         </h2>
-        <div className="absolute end-3 top-2 size-24 sm:size-28 rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 rtl:-rotate-6">
-          <ImagePreview
-            round
-            image={categoryPanel ? current?.image : shown[0]?.image}
-            size={224}
-            fallback={
-              <Layers aria-hidden className="size-10 text-primary-content" />
-            }
-          />
+        <div
+          data-catalog-preview
+          className="absolute end-3 top-2 size-24 sm:size-28"
+        >
+          <div
+            key={categoryPanel ? current?.image : shown[0]?.image}
+            className={cn(
+              slotEntry,
+              'size-full rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 rtl:-rotate-6',
+            )}
+          >
+            <ImagePreview
+              round
+              image={categoryPanel ? current?.image : shown[0]?.image}
+              size={224}
+              fallback={
+                <Layers aria-hidden className="size-10 text-primary-content" />
+              }
+            />
+          </div>
         </div>
       </div>
       <fieldset
@@ -313,6 +328,7 @@ function ShowcasePanel({
           </p>
         )}
         <SelectionRows
+          key={limit}
           shown={shown}
           ids={ids}
           manual={manual}
@@ -373,8 +389,12 @@ export function ShowcaseEditor({
     ids: manual ? ids : [],
   }));
   const serialized = JSON.stringify(selection);
-  if (useSkeletonPreview())
-    return <LoadingPanels limits={visible.map((d) => d.limit)} />;
+  const preview = useSkeletonPreview();
+  const { ref: panelsRef, capture } = useCatalogMotion<HTMLDivElement>(
+    count,
+    preview,
+  );
+  if (preview) return <LoadingPanels limits={visible.map((d) => d.limit)} />;
   return (
     <PublicationFrame
       namespace="showcase"
@@ -393,6 +413,7 @@ export function ShowcaseEditor({
             value={count}
             maximum={slots.length}
             onChange={(n) => {
+              capture();
               if (n > count) {
                 setDrafts((prev) => {
                   const used = new Set(
@@ -424,6 +445,7 @@ export function ShowcaseEditor({
           )}
         </div>
         <div
+          ref={panelsRef}
           className={cn(
             grid,
             count === 1 && 'mx-auto max-w-2xl md:grid-cols-1',
@@ -577,7 +599,12 @@ export function BestSellersEditor({
         ? ids.length !== ZIGZAG_COUNT
         : products.length < ZIGZAG_COUNT
       : manual && !ids.length;
-  if (useSkeletonPreview())
+  const preview = useSkeletonPreview();
+  const { ref: bestPanelsRef } = useCatalogMotion<HTMLFieldSetElement>(
+    'bestSellers',
+    preview,
+  );
+  if (preview)
     return (
       <BestSellersSkeleton
         manual={drafts.map((d) => d.manual)}
@@ -598,7 +625,7 @@ export function BestSellersEditor({
         )
       }
     >
-      <fieldset className={cn(grid, 'p-4 sm:p-5')}>
+      <fieldset ref={bestPanelsRef} className={cn(grid, 'p-4 sm:p-5')}>
         <legend className="sr-only">{t('layout')}</legend>
         {([1, 2] as const).map((n) => (
           <div key={n} className="min-w-0 space-y-3">
@@ -670,8 +697,13 @@ export function CarouselEditor({
     limit: 1,
   });
   const [count, setCount] = useState(initialCount);
+  const preview = useSkeletonPreview();
+  const { ref: carouselPanelRef } = useCatalogMotion<HTMLDivElement>(
+    namespace,
+    preview,
+  );
   const selection = { ids: draft.manual ? draft.ids : [], count };
-  if (useSkeletonPreview())
+  if (preview)
     return (
       <LoadingPanels
         namespace={namespace}
@@ -699,7 +731,7 @@ export function CarouselEditor({
               : publishLatestProducts)(selection)
       }
     >
-      <div className="min-w-0 p-4 sm:p-5 lg:w-1/2">
+      <div ref={carouselPanelRef} className="min-w-0 p-4 sm:p-5 lg:w-1/2">
         <ShowcasePanel
           carousel={namespace}
           automaticCount={count}
@@ -729,6 +761,8 @@ function sliderGrid(count: number) {
     count >= 3 && 'xl:grid-cols-3',
   );
 }
+const slotEntry = cn(entry.enter, '[--storefront-entry-duration:300ms]');
+
 export function ReadingsSkeleton() {
   return <SliderSkeleton readings />;
 }
@@ -890,8 +924,12 @@ export function SliderEditor({
       (card.title || t('slide', { index: card.position })),
     keywords: card.summary,
   }));
-  if (useSkeletonPreview())
-    return <SliderSkeleton readings={readings} count={count} />;
+  const preview = useSkeletonPreview();
+  const { ref: sliderRef, capture } = useCatalogMotion<HTMLDivElement>(
+    count,
+    preview,
+  );
+  if (preview) return <SliderSkeleton readings={readings} count={count} />;
   const newSlideUrl =
     base +
     'new?slots=' +
@@ -927,10 +965,13 @@ export function SliderEditor({
             choices={sliderCounts}
             label={t('slideCount')}
             value={count}
-            onChange={setCount}
+            onChange={(next) => {
+              capture();
+              setCount(next);
+            }}
           />
         </div>
-        <div className={sliderGrid(count)}>
+        <div ref={sliderRef} className={sliderGrid(count)}>
           {ids.map((id, index) => {
             const card = cards.find((item) => item.id === id);
             const color = index % 3;
@@ -938,10 +979,7 @@ export function SliderEditor({
             const suffix = '?slots=' + encodeURIComponent(slots);
             const edit = base + id + suffix;
             return (
-              <section
-                key={index}
-                className={cn(panel, 'flex flex-col gap-4', entry.enter)}
-              >
+              <section key={index} className={cn(panel, 'flex flex-col gap-4')}>
                 <div
                   className={cn(
                     header,
@@ -956,18 +994,23 @@ export function SliderEditor({
                   <h2 className="text-lg font-extrabold sm:text-xl">
                     {t('slide', { index: index + 1 })}
                   </h2>
-                  <div className="absolute end-3 top-2 size-24 rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 sm:size-28 rtl:-rotate-6">
-                    <ImagePreview
-                      image={card?.image}
-                      round
-                      size={224}
-                      fallback={
-                        <Layers
-                          aria-hidden
-                          className={cn('size-10', colors[color].icon)}
-                        />
-                      }
-                    />
+                  <div
+                    data-catalog-preview
+                    className="absolute end-3 top-2 size-24 sm:size-28"
+                  >
+                    <div className="size-full rotate-6 rounded-full bg-base-100/40 p-1 ring-1 ring-base-100/70 rtl:-rotate-6">
+                      <ImagePreview
+                        image={card?.image}
+                        round
+                        size={224}
+                        fallback={
+                          <Layers
+                            aria-hidden
+                            className={cn('size-10', colors[color].icon)}
+                          />
+                        }
+                      />
+                    </div>
                   </div>
                 </div>
                 {cards.length > 0 && (
@@ -982,8 +1025,17 @@ export function SliderEditor({
                   />
                 )}
                 {card ? (
-                  <div className="group flex flex-1 flex-col gap-3">
-                    <figure className="relative aspect-3/2 overflow-hidden rounded-box bg-base-200/50">
+                  <div
+                    key={id}
+                    className={cn(
+                      'group flex flex-1 flex-col gap-3',
+                      slotEntry,
+                    )}
+                  >
+                    <figure
+                      data-catalog-cover
+                      className="relative aspect-3/2 overflow-hidden rounded-box bg-base-200/50"
+                    >
                       <Image
                         fill
                         unoptimized
@@ -1038,7 +1090,12 @@ export function SliderEditor({
                     </div>
                   </div>
                 ) : (
-                  <p className="grid aspect-3/2 place-items-center rounded-box border border-dashed border-base-content/20 p-4 text-center text-sm text-base-content/65">
+                  <p
+                    className={cn(
+                      'grid aspect-3/2 place-items-center rounded-box border border-dashed border-base-content/20 p-4 text-center text-sm text-base-content/65',
+                      slotEntry,
+                    )}
+                  >
                     {t('emptySlot')}
                   </p>
                 )}

@@ -1,4 +1,7 @@
 'use client';
+import entry from '@/components/store/product-entry.module.css';
+import { useCatalogMotion } from './use-catalog-motion';
+
 import { AdminPageFrame } from './admin-page-frame';
 import { AdminActionButton } from '@/components/admin/admin-action-button';
 import { toast } from 'sonner';
@@ -175,6 +178,10 @@ export function AdminProductEditor({
     product?.rating?.toString() ?? '',
   );
   const skeletonPreview = useSkeletonPreview();
+  const { ref: motionRef } = useCatalogMotion<HTMLFieldSetElement>(
+    'editor',
+    skeletonPreview,
+  );
   const automaticIds =
     categories
       .find((c) => c.id === draft.categoryId)
@@ -432,7 +439,11 @@ export function AdminProductEditor({
             });
           }}
         >
-          <fieldset disabled={pending} className="grid min-w-0 gap-5">
+          <fieldset
+            ref={motionRef}
+            disabled={pending}
+            className="grid min-w-0 gap-5"
+          >
             <section className="min-w-0 overflow-hidden rounded-box border border-base-content/10 bg-base-100 shadow-sm">
               <div className="flex min-w-0 flex-wrap items-center gap-4 bg-linear-to-l from-accent/15 via-primary/5 to-secondary/10 p-4 sm:p-5 rtl:bg-linear-to-r">
                 <div className="size-16 shrink-0 rounded-box bg-base-100 p-1 shadow-sm ring-1 ring-base-content/5 sm:size-20 [&_img]:p-1">
@@ -721,7 +732,10 @@ export function AdminProductEditor({
                   {featureRows.map((row) => (
                     <div
                       key={row.id}
-                      className="grid items-end gap-x-3 rounded-box border border-base-content/10 bg-base-200/40 p-3 focus-within:border-primary/40 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                      className={
+                        entry.enter +
+                        ' grid items-end gap-x-3 rounded-box border border-base-content/10 bg-base-200/40 p-3 focus-within:border-primary/40 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'
+                      }
                     >
                       {featureKeys.map((key) => (
                         <fieldset
@@ -851,7 +865,10 @@ export function AdminProductEditor({
                 {draft.variants.map((v, index) => (
                   <fieldset
                     key={index}
-                    className="min-w-0 rounded-box border border-base-content/10 bg-base-100 px-3 pb-4 shadow-sm focus-within:border-primary/40 sm:px-5"
+                    className={
+                      entry.enter +
+                      ' min-w-0 rounded-box border border-base-content/10 bg-base-100 px-3 pb-4 shadow-sm focus-within:border-primary/40 sm:px-5'
+                    }
                   >
                     <legend className="sr-only">
                       {t('variantNumber', { number: index + 1 })}

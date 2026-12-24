@@ -101,6 +101,7 @@ export function SelectionRows({
 
   return (
     <ol
+      key={String(manual)}
       className={cn(
         '[--storefront-entry-duration:250ms]',
         twoColumns && !manual
@@ -128,6 +129,7 @@ export function SelectionRows({
               active && ['z-10 shadow-lg', color.border],
             )}
             style={{
+              transitionDelay: drag ? undefined : Math.min(row, 6) * 35 + 'ms',
               transform: active
                 ? 'translateY(' + offset + 'px)'
                 : shift
