@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 124.71">
+  <g id="cube">
+    <path d="M0 0 36-20.785V20.785L0 41.57Z"/>
+    <path opacity=".38" d="M0 0-36-20.785V20.785L0 41.57Z"/>
+  </g>
+  <use href="#cube" x="72"/>
+  <use href="#cube" x="36" y="62.355"/>
+  <use href="#cube" y="124.71"/>
+  <use href="#cube" x="72" y="124.71"/>
+</svg>

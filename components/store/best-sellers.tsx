@@ -17,7 +17,7 @@ import { ProductCardActions } from './product-card-actions';
 
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import { StorefrontRetry } from './storefront-retry';
-import { HomeItem } from './home-motion';
+import { HomeItem, HomeTexture } from './home-motion';
 
 const grid = 'grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3';
 function featuredPosition(index: number, count: number, zigzag = false) {
@@ -277,7 +277,8 @@ export async function BestSellers({
       aria-labelledby="best-sellers-title"
       className="mx-auto max-w-[90rem] scroll-mt-48 px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16 lg:pb-24"
     >
-      <div className="rounded-[2rem] border border-primary/15 bg-linear-to-br from-primary/10 via-base-200/50 to-secondary/10 p-3 sm:p-6 lg:p-8">
+      <div className="relative isolate rounded-[2rem] border border-primary/15 bg-base-100 bg-linear-to-br from-primary/10 via-base-200/50 to-secondary/10 p-3 sm:p-6 lg:p-8">
+        {!preview && <HomeTexture pattern="cubes" />}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <header>
             <Subtitle

@@ -1,5 +1,6 @@
 'use client';
 
+import { animateTexture } from './texture-motion';
 import {
   createContext,
   useCallback,
@@ -27,6 +28,7 @@ function bindScroll(node: HTMLElement) {
   const media = gsap.matchMedia();
   media.add('(prefers-reduced-motion: no-preference)', () => {
     const kind = node.dataset.homeReveal;
+    if (kind === 'texture') return animateTexture(node);
     const art = node.querySelector('[data-reveal-art]');
     const image = kind === 'spotlight' ? art : art?.firstElementChild;
     const details = node.querySelectorAll('[data-reveal-detail]');
@@ -447,6 +449,20 @@ export function HomeMotion({ children }: { children: ReactNode }) {
     [preview],
   );
   return <MotionContext value={register}>{children}</MotionContext>;
+}
+
+export function HomeTexture({ pattern }: { pattern: 'cubes' | 'halftone' }) {
+  const register = useProductMotion();
+  return (
+    <div
+      ref={register}
+      aria-hidden
+      data-home-reveal="texture"
+      className={`pointer-events-none absolute inset-0 -z-10 overflow-clip ${pattern === 'cubes' ? 'home-cubes' : 'home-halftone'}`}
+    >
+      <canvas className="size-full" />
+    </div>
+  );
 }
 
 export function ArticleBlock({

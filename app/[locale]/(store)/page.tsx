@@ -1,4 +1,4 @@
-import { HomeMotion } from '@/components/store/home-motion';
+import { HomeMotion, HomeTexture } from '@/components/store/home-motion';
 import { Suspense } from 'react';
 import { CategoryShowcase } from '@/components/store/category-showcase';
 import { Readings } from '@/components/store/readings';
@@ -13,6 +13,7 @@ import { listSlides } from '@/lib/home-slides';
 import { localizedSlide } from '@/lib/home-slide';
 import { getHomeCategories } from '@/lib/store-navigation';
 import '@/styles/hero.css';
+import '@/styles/home-textures.css';
 
 async function Slider({ params }: Pick<PageProps<'/[locale]'>, 'params'>) {
   const { locale } = await params;
@@ -53,11 +54,14 @@ export default function Home({ params }: PageProps<'/[locale]'>) {
         <Slider params={params} />
       </Suspense>
       <HomeMotion>
-        <StorefrontCategorySection>
-          <Suspense fallback={<StorefrontCategories />}>
-            <HomeCategories params={params} />
-          </Suspense>
-        </StorefrontCategorySection>
+        <div className="relative isolate">
+          <HomeTexture pattern="halftone" />
+          <StorefrontCategorySection>
+            <Suspense fallback={<StorefrontCategories />}>
+              <HomeCategories params={params} />
+            </Suspense>
+          </StorefrontCategorySection>
+        </div>
         <Suspense fallback={null}>
           <LatestProducts params={params} />
         </Suspense>

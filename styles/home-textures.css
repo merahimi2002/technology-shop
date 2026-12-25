@@ -1,0 +1,56 @@
+.home-cubes {
+  border-radius: inherit;
+  color: var(--color-primary);
+}
+
+.home-halftone {
+  color: var(--color-accent);
+}
+
+.home-halftone[data-animated]::before,
+.home-halftone[data-animated]::after {
+  content: none;
+}
+.home-cubes::before,
+.home-halftone::before,
+.home-halftone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.home-cubes::before {
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 75%,
+    var(--color-base-content)
+  );
+  opacity: 0.12;
+  mask:
+    linear-gradient(transparent, black 15%, black 70%, transparent) intersect,
+    linear-gradient(90deg, black, #0001 48%, black) intersect,
+    url('/images/home-cubes.svg') center / 72px 124.71px repeat;
+}
+
+.home-halftone::before,
+.home-halftone::after {
+  background: var(--color-accent);
+  opacity: 0.32;
+
+  mask: url('/images/home-halftone.svg') left bottom / min(45%, 420px) auto
+    no-repeat;
+}
+
+.home-halftone::after {
+  transform: scale(-1);
+}
+
+.home-halftone:dir(rtl)::before {
+  transform: scaleX(-1);
+}
+
+.home-halftone:dir(rtl)::after {
+  transform: scaleY(-1);
+}

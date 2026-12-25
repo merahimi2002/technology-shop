@@ -114,6 +114,19 @@ On desktop, hovering over the main photo reveals a local magnification lens. The
 
 The header comparison dialog previews up to three products. The comparison link appears when at least two products are selected. When four or more products are selected, the link sits across from an ellipsis in the fourth row. The comparison page uses the shared title and a side-by-side table with product images, prices, availability, and aligned specifications. On narrow screens the table scrolls horizontally while the specification column stays at inline start. The comparison skeleton uses the selected column count and the shared loading frame and entrance motion.
 
+### Homepage textures
+
+The [home page](<../app/[locale]/(store)/page.tsx>) uses [decorative CSS masks](../styles/home-textures.css) behind the existing sections. A [GSAP timeline](../components/store/texture-motion.ts) lights adjacent cube faces in sequence and sends staggered radial pulses through the halftone corners. Scroll advances the wave and mouse proximity highlights individual shapes. The canvas pauses offscreen. Reduced motion and the development skeleton preview keep textures still. The reference swatches preserve the original concepts. Live colors follow the active theme.
+
+The [best sellers panel](../components/store/best-sellers.tsx) contains the animated cube layer above its gradient and behind the heading and opaque product cards. Only the texture clips to the panel's rounded corners. The surrounding margins and latest products section stay clear.
+
+| Design              | Reference                                                       | Placement                          |
+| ------------------- | --------------------------------------------------------------- | ---------------------------------- |
+| 4 · Isometric cubes | ![Cubes fading toward the center](assets/home-textures/4.png)   | Inside best sellers, primary color |
+| 5 · Printed circuit | ![Circuit traces at opposite edges](assets/home-textures/5.png) | Saved for later                    |
+| 7 · Halftone        | ![Tapered dots in opposite corners](assets/home-textures/7.png) | Categories, accent color           |
+| 9 · Layered paper   | ![Curved layers with soft shadows](assets/home-textures/9.png)  | Saved for later                    |
+
 ### Homepage motion
 
 [HomeMotion](../components/store/home-motion.tsx) keeps menu, hero and shared heading motion independent. GSAP ScrollTrigger links category, product, best seller and spotlight timelines to vertical scroll in both directions. Outside the showcases, each timeline runs from the top of the item reaching the bottom of the viewport to the bottom of the item reaching the top. Use a 0.18 second scrub to smooth changes in direction. Refresh positions after streamed content changes the page height.
