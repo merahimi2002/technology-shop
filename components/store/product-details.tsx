@@ -30,6 +30,7 @@ import {
 import { productDetailsGrid } from './product-details-skeleton';
 import { useHorizontalDrag } from './use-horizontal-drag';
 import { ProductRatingStars } from './product-rating-stars';
+import { useProductMotion } from './home-motion';
 import productEntry from './product-entry.module.css';
 
 type Variant = {
@@ -270,10 +271,13 @@ export function ProductDetails({
     animation.onfinish = finish;
   }
 
+  const motion = useProductMotion();
   return (
     <div className={productDetailsGrid}>
       <div className="min-w-0">
         <div
+          ref={motion}
+          data-home-reveal="gallery"
           className={`relative isolate aspect-square overflow-hidden rounded-3xl border border-base-300 bg-base-200 dark:border-white/10 dark:bg-[#101119] ${productEntry.enter}`}
         >
           <div
@@ -289,13 +293,16 @@ export function ProductDetails({
             />
             <div
               aria-hidden="true"
+              data-reveal-ring
               className="absolute -end-10 top-12 size-36 rounded-full border border-current opacity-10 sm:size-52"
             />
             <div
               aria-hidden="true"
+              data-reveal-ring
               className="absolute -start-12 bottom-12 size-36 rounded-full border border-current opacity-10 sm:size-56"
             />
             <div
+              data-reveal-art
               className="group/lens absolute inset-[10%] drop-shadow-[0_20px_16px_#0003]"
               onPointerMove={(event) => {
                 if (!image || productSoldOut || event.pointerType !== 'mouse')
@@ -713,7 +720,11 @@ export function ProductDetails({
             className={`mt-7 border-t border-base-300 pt-5 ${productEntry.enter} delay-250`}
           >
             <h2 className="mb-3 text-sm font-bold">{t('features')}</h2>
-            <ul className="flex flex-wrap gap-2">
+            <ul
+              ref={motion}
+              data-home-reveal="features"
+              className="flex flex-wrap gap-2"
+            >
               {features.map((feature) => (
                 <li
                   key={feature}

@@ -1,5 +1,6 @@
 'use client';
 
+import productEntry from '@/components/store/product-entry.module.css';
 import { RequiredFieldLabel } from './required-field-label';
 import { FormError } from '@/components/ui/form-error';
 import { useRef, useState, type FormEvent } from 'react';
@@ -154,7 +155,9 @@ export function PasswordRecovery({ reset = false }: { reset?: boolean }) {
 
   if (reset)
     return (
-      <section className="rounded-box border border-base-content/15 bg-base-200 p-5 sm:p-8">
+      <section
+        className={`${productEntry.enter} rounded-box border border-base-content/15 bg-base-200 p-5 sm:p-8`}
+      >
         <Title as="h1" data-locale-motion className="w-fit">
           {t('recovery.reset')}
         </Title>

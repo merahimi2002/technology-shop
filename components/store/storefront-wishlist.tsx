@@ -9,6 +9,7 @@ import { CategoryBanner } from './category-banner';
 import { CategoryProductsSkeleton } from './category-page-skeleton';
 import { ProductCard } from './product-card';
 import { productCardGrid } from './product-card-skeleton';
+import { HomeItem } from './home-motion';
 import productEntry from './product-entry.module.css';
 import { StorefrontLoading, StorefrontReady } from './storefront-loading';
 import {
@@ -80,10 +81,11 @@ function WishlistCards({
                   name: card?.name ?? item.name,
                 });
                 return (
-                  <li
+                  <HomeItem
+                    effect="grid"
                     key={href}
-                    className={`relative min-w-0 ${productEntry.enter}`}
-                    style={{ transitionDelay: `${Math.min(index, 5) * 55}ms` }}
+                    className="relative min-w-0"
+                    delay={Math.min(index, 5) * 55}
                   >
                     <ProductCard
                       {...(card ?? {
@@ -108,7 +110,7 @@ function WishlistCards({
                         <Trash2 size={16} aria-hidden="true" />
                       </button>
                     )}
-                  </li>
+                  </HomeItem>
                 );
               })}
             </ul>
@@ -159,7 +161,9 @@ export function StorefrontWishlist() {
         ) : pending ? (
           <CategoryProductsSkeleton />
         ) : (
-          <div className="rounded-box grid justify-items-center gap-3 border border-base-300 bg-base-100 p-8 text-center">
+          <div
+            className={`${productEntry.enter} rounded-box grid justify-items-center gap-3 border border-base-300 bg-base-100 p-8 text-center`}
+          >
             <Heart size={30} aria-hidden="true" className="text-error" />
             <p>{t('wishlist.empty')}</p>
           </div>

@@ -1,3 +1,4 @@
+import { HomeMotion } from '@/components/store/home-motion';
 import { Suspense } from 'react';
 import { CategoryBanner } from '@/components/store/category-banner';
 import { Readings } from '@/components/store/readings';
@@ -31,13 +32,16 @@ async function Archive({ params, searchParams }: Props) {
 export default function ArticlesPage(props: Props) {
   return (
     <main
+      data-product-motion
       id="main-content"
       tabIndex={-1}
       className="w-full min-w-0 flex-1 py-6 outline-none lg:py-8"
     >
-      <Suspense fallback={null}>
-        <Archive {...props} />
-      </Suspense>
+      <HomeMotion>
+        <Suspense fallback={null}>
+          <Archive {...props} />
+        </Suspense>
+      </HomeMotion>
     </main>
   );
 }

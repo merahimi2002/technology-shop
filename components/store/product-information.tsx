@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/table';
 import { readProductSpecification } from '@/lib/product-specification';
 import type en from '@/messages/en.json';
+import { useProductMotion } from './home-motion';
 import productEntry from './product-entry.module.css';
 
 export function ProductInformation({
@@ -129,8 +130,11 @@ export function ProductInformation({
     document.getElementById(`${id}-tab-${next}`)?.focus();
   }
 
+  const motion = useProductMotion();
   return (
     <section
+      ref={motion}
+      data-home-reveal="information"
       id="customer-reviews"
       className={`mx-auto mt-10 max-w-[76rem] scroll-mt-24 rounded-3xl border border-base-300 bg-linear-to-br from-primary/8 via-base-200/50 to-secondary/8 p-2 text-start sm:mt-14 sm:p-4 ${productEntry.enter} delay-300`}
     >

@@ -1,3 +1,4 @@
+import productEntry from '@/components/store/product-entry.module.css';
 import { Suspense } from 'react';
 import { Title } from '@/components/title';
 import en from '@/messages/en.json';
@@ -12,7 +13,9 @@ async function OffersContent({ params }: PageProps<'/[locale]/offers'>) {
       <Title as="h1" className="mb-6">
         {specialOffers}
       </Title>
-      <p className="rounded-box border border-base-300 bg-base-100 p-5">
+      <p
+        className={`${productEntry.enter} rounded-box border border-base-300 bg-base-100 p-5`}
+      >
         {offersEmpty}
       </p>
     </>

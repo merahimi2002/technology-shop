@@ -1,3 +1,4 @@
+import { HomeMotion, HomeItem } from '@/components/store/home-motion';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
@@ -153,10 +154,11 @@ async function CategoryProductList({
       {products.length ? (
         <ul className={productCardGrid}>
           {products.map((product, index) => (
-            <li
+            <HomeItem
+              effect="grid"
               key={product.id}
-              className={`min-w-0 ${productEntry.enter}`}
-              style={{ transitionDelay: `${Math.min(index, 5) * 55}ms` }}
+              className="min-w-0"
+              delay={Math.min(index, 5) * 55}
             >
               <CatalogProductCard
                 product={product}
@@ -164,7 +166,7 @@ async function CategoryProductList({
                 categorySlug={slug}
                 locale={locale}
               />
-            </li>
+            </HomeItem>
           ))}
         </ul>
       ) : (
@@ -191,15 +193,18 @@ async function CategoryProductList({
 export default function CategoryPage(props: CategoryPageProps) {
   return (
     <main
+      data-product-motion
       id="main-content"
       tabIndex={-1}
       className="w-full min-w-0 flex-1 py-6 outline-none [--storefront-entry-duration:850ms] lg:py-8"
     >
-      <StorefrontLoading fallback={<CategoryPageSkeleton />} duration={340}>
-        <Suspense fallback={null}>
-          <CategoryContent {...props} />
-        </Suspense>
-      </StorefrontLoading>
+      <HomeMotion>
+        <StorefrontLoading fallback={<CategoryPageSkeleton />} duration={340}>
+          <Suspense fallback={null}>
+            <CategoryContent {...props} />
+          </Suspense>
+        </StorefrontLoading>
+      </HomeMotion>
     </main>
   );
 }

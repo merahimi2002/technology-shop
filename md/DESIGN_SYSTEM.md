@@ -128,6 +128,18 @@ Category icons expand in sequence. Latest product cards rise as their images zoo
 
 Reading cards retain their one-time entrance. An IntersectionObserver staggers covers entering together by 65 ms, up to 325 ms. Only these covers use the curtain reveal, zoom and passing highlight.
 
+### Product listing and detail motion
+
+The all-products grid and related products reuse the homepage scroll controller. Cards rise in sequence while images settle at natural size and decorative rings move in opposite directions. Clamp the end of the animation to the available scroll distance so the last row stays readable.
+
+On product pages, the main gallery image shrinks slightly as it scrolls out of view. Keep the magnifier and image in the same moving frame. Feature chips and information tabs enter in sequence. Price, variant controls and purchase actions stay independent of scroll progress. Respect reduced motion and skeleton preview across both routes.
+
+### Other storefront pages
+
+Category and wishlist grids reuse the product card sequence. The article archive uses the homepage reading entrance once per card. On article pages, the cover moves inside a clipped frame and text rises slightly with at least 80% opacity.
+
+Cart and checkout animate product thumbnails while quantity controls and totals stay still. Comparison thumbnails scale into place and table rows fade in without moving columns. Account panels, password reset, offers and empty states use the shared CSS entrance once on mount.
+
 Render content visible by default. Skip entrance motion during skeleton preview, locale transitions and reduced motion. Keyboard focus cancels an active entrance. Archive and publication previews retain the shared CSS entry where applicable.
 
 ### Storefront categories

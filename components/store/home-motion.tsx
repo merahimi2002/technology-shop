@@ -13,9 +13,14 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 import entry from './product-entry.module.css';
 
-type Effect = 'category' | 'product' | 'bestseller' | 'reading' | 'spotlight';
+type Effect =
+  'grid' | 'category' | 'product' | 'bestseller' | 'reading' | 'spotlight';
 type Register = (node: HTMLElement | null) => void | (() => void);
 const MotionContext = createContext<Register | null>(null);
+
+export function useProductMotion() {
+  return useContext(MotionContext);
+}
 
 function bindScroll(node: HTMLElement) {
   gsap.registerPlugin(ScrollTrigger);
@@ -26,7 +31,10 @@ function bindScroll(node: HTMLElement) {
     const image = kind === 'spotlight' ? art : art?.firstElementChild;
     const details = node.querySelectorAll('[data-reveal-detail]');
     const rings = node.querySelectorAll('[data-reveal-ring]');
-    const index = Array.from(node.parentElement!.children).indexOf(node);
+    const index =
+      kind === 'grid' || kind === 'category' || kind === 'product'
+        ? Array.from(node.parentElement!.children).indexOf(node)
+        : 0;
     const direction = node.matches(':dir(rtl)') ? 1 : -1;
     const side = node.closest<HTMLElement>('[data-showcase-side]')?.dataset
       .showcaseSide;
@@ -37,7 +45,84 @@ function bindScroll(node: HTMLElement) {
       paused: true,
       defaults: { ease: 'power2.out' },
     });
-    if (kind === 'category') {
+    if (kind === 'cover') {
+      const cover = node.querySelector('img');
+      if (!cover) return;
+      tl.fromTo(
+        cover,
+        { scale: 1.14, yPercent: 5 },
+        { scale: 1.14, yPercent: -5, duration: 1, ease: 'none' },
+      );
+    } else if (kind === 'copy' || kind === 'comparison') {
+      tl.from(node, {
+        opacity: 0.8,
+        ...(kind === 'copy' && { y: 14 }),
+        duration: 1,
+        ease: 'sine.inOut',
+      });
+    } else if (kind === 'thumbnail') {
+      const photo = node.querySelector('img');
+      if (!photo) return;
+      tl.from(photo, {
+        scale: 0.72,
+        yPercent: 12,
+        duration: 1,
+        ease: 'sine.inOut',
+      });
+    } else if (kind === 'gallery') {
+      if (art)
+        tl.fromTo(
+          art,
+          { scale: 1, yPercent: 0 },
+          { scale: 0.9, yPercent: -6, ease: 'sine.inOut', duration: 1 },
+        );
+      rings.forEach((ring, i) =>
+        tl.to(ring, { yPercent: i ? -52 : 52, duration: 1, ease: 'none' }, 0),
+      );
+    } else if (kind === 'features' || kind === 'information') {
+      const items =
+        kind === 'features'
+          ? node.children
+          : node.querySelectorAll('[role="tab"]');
+      if (!items.length) return;
+      tl.from(items, {
+        y: 18,
+        opacity: 0.4,
+        duration: 0.7,
+        stagger: { amount: 0.3 },
+        ease: 'sine.inOut',
+      });
+    } else if (kind === 'grid') {
+      const card = node.querySelector('article');
+      const beat = (index % 4) * 0.065;
+      if (card)
+        tl.from(
+          card,
+          {
+            y: 56,
+            scale: 0.91,
+            transformOrigin: '50% 0%',
+            opacity: 0.35,
+            duration: 0.74,
+            ease: 'sine.inOut',
+          },
+          beat,
+        );
+      if (image)
+        tl.from(
+          image,
+          {
+            scale: 1.18,
+            yPercent: -10,
+            duration: 1 - beat,
+            ease: 'sine.inOut',
+          },
+          beat,
+        );
+      rings.forEach((ring, i) =>
+        tl.from(ring, { yPercent: i ? -45 : 45, duration: 1, ease: 'none' }, 0),
+      );
+    } else if (kind === 'category') {
       const beat = Math.min(index, 7) * 0.022;
       tl.from(
         node,
@@ -204,8 +289,22 @@ function bindScroll(node: HTMLElement) {
     const trigger = ScrollTrigger.create({
       animation: tl,
       trigger: node,
-      start: 'top bottom',
-      end: side ? 'clamp(top 48%)' : 'bottom top',
+      start: kind === 'gallery' ? 'clamp(top 22%)' : 'top bottom',
+      end:
+        kind === 'gallery'
+          ? 'bottom 14%'
+          : [
+                'grid',
+                'features',
+                'information',
+                'copy',
+                'comparison',
+                'thumbnail',
+              ].includes(kind ?? '')
+            ? 'clamp(top 57%)'
+            : side
+              ? 'clamp(top 48%)'
+              : 'bottom top',
       scrub: 0.18,
     });
     function settle() {
@@ -281,14 +380,17 @@ export function HomeMotion({ children }: { children: ReactNode }) {
   const preview = useSkeletonPreview();
   useEffect(() => {
     // Streaming sections and skeleton replacements can move later triggers.
-    const home = document.querySelector('[data-storefront-home]');
-    if (!home || preview) return;
+    const pages = document.querySelectorAll(
+      '[data-storefront-home], [data-product-motion]',
+    );
+    if (!pages.length || preview) return;
     let timer: ReturnType<typeof setTimeout>;
     const resize = new ResizeObserver(() => {
       clearTimeout(timer);
       timer = setTimeout(() => ScrollTrigger.refresh(), 120);
     });
-    resize.observe(home);
+    // App Router can retain a previous, hidden main during navigation.
+    pages.forEach((page) => resize.observe(page));
     return () => {
       clearTimeout(timer);
       resize.disconnect();
@@ -347,6 +449,27 @@ export function HomeMotion({ children }: { children: ReactNode }) {
   return <MotionContext value={register}>{children}</MotionContext>;
 }
 
+export function ArticleBlock({
+  as: Tag,
+  children,
+  className,
+}: {
+  as: 'div' | 'p' | 'h2';
+  children: ReactNode;
+  className: string;
+}) {
+  const register = useProductMotion();
+  return (
+    <Tag
+      ref={register}
+      data-home-reveal={Tag === 'div' ? 'cover' : 'copy'}
+      className={className}
+    >
+      {children}
+    </Tag>
+  );
+}
+
 export function HomeItem({
   effect,
   delay,
@@ -360,7 +483,7 @@ export function HomeItem({
 }) {
   const register = useContext(MotionContext);
   const Tag = effect === 'spotlight' ? 'div' : 'li';
-  const fallback = !register && delay !== undefined;
+  const fallback = (!register || effect === 'grid') && delay !== undefined;
   return (
     <Tag
       ref={register}

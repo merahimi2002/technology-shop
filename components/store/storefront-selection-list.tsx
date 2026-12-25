@@ -1,5 +1,6 @@
 'use client';
 
+import { useProductMotion } from './home-motion';
 import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -36,6 +37,7 @@ export function StorefrontSelectionList({
   const { selections, remove, pending } = useStorefrontSelections();
   const locale = useLocale();
   const t = useTranslations('productSelections');
+  const motion = useProductMotion();
   const cards = layout === 'cards';
 
   return (
@@ -82,6 +84,8 @@ export function StorefrontSelectionList({
                 onNavigate={onNavigate}
               >
                 <span
+                  ref={cards ? motion : null}
+                  data-home-reveal={cards ? 'thumbnail' : undefined}
                   className={
                     cards
                       ? 'relative size-24 shrink-0 sm:size-32 [&>span:first-child]:bg-linear-to-br [&>span:first-child]:from-primary/14 [&>span:first-child]:to-secondary/10 [&_img]:min-h-0 [&_img]:min-w-0 [&>span:first-child]:grid-rows-[minmax(0,1fr)] [&>span:first-child]:grid-cols-[minmax(0,1fr)] [&>span:first-child]:p-2'

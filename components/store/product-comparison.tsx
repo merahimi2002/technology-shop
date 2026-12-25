@@ -1,5 +1,6 @@
 'use client';
 
+import { useProductMotion } from './home-motion';
 import { Eye, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -76,6 +77,7 @@ function ComparisonTable({
       product,
     ]),
   );
+  const motion = useProductMotion();
   const columns = items.map((item) => {
     const path = selectionPath(item.href);
     const product = byPath.get(path);
@@ -156,7 +158,11 @@ function ComparisonTable({
                   className={`${productColumn} pb-2 align-top`}
                 >
                   <div className="relative rounded-xl border border-primary/12 bg-base-100 p-2">
-                    <div className="h-28 [&>span]:grid-cols-[minmax(0,1fr)] [&>span]:grid-rows-[minmax(0,1fr)] [&>span]:bg-linear-to-br [&>span]:from-primary/12 [&>span]:to-secondary/10 [&>span]:p-2 [&_img]:min-h-0 [&_img]:min-w-0 [&_img]:object-contain">
+                    <div
+                      ref={motion}
+                      data-home-reveal="thumbnail"
+                      className="h-28 [&>span]:grid-cols-[minmax(0,1fr)] [&>span]:grid-rows-[minmax(0,1fr)] [&>span]:bg-linear-to-br [&>span]:from-primary/12 [&>span]:to-secondary/10 [&>span]:p-2 [&_img]:min-h-0 [&_img]:min-w-0 [&_img]:object-contain"
+                    >
                       <ImagePreview image={product?.image} size={160} />
                     </div>
                     <div className="absolute end-1 top-1 flex gap-1">
@@ -216,7 +222,7 @@ function ComparisonTable({
         </thead>
         <TableBody>
           {rows.map(({ key, title, values }) => (
-            <TableRow key={key}>
+            <TableRow ref={motion} data-home-reveal="comparison" key={key}>
               <th scope="row" className={`${rowHeading} wrap-anywhere`}>
                 <bdi>{title}</bdi>
               </th>
@@ -369,7 +375,9 @@ export function ProductComparison() {
         ) : pending && compare.length === 0 ? (
           <ComparisonSkeleton count={minimumComparisonProducts} />
         ) : (
-          <div className="rounded-box grid justify-items-center gap-3 border border-base-300 bg-base-100 p-8 text-center">
+          <div
+            className={`${productEntry.enter} rounded-box grid justify-items-center gap-3 border border-base-300 bg-base-100 p-8 text-center`}
+          >
             <TbScale size={34} aria-hidden="true" className="text-secondary" />
             <p>
               {t('comparison.minimum', { count: minimumComparisonProducts })}

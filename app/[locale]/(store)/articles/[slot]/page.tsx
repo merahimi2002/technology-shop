@@ -1,3 +1,4 @@
+import { HomeMotion, ArticleBlock } from '@/components/store/home-motion';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { validArticleSlot } from '@/lib/articles';
 import { Suspense } from 'react';
@@ -58,15 +59,17 @@ async function Content({ params, searchParams }: Props) {
             {article.summary}
           </p>
         </header>
-        <Image
-          src={article.image}
-          alt=""
-          width={1200}
-          height={800}
-          unoptimized
-          loading="eager"
-          className="aspect-3/2 w-full rounded-3xl object-cover"
-        />
+        <ArticleBlock as="div" className="overflow-hidden rounded-3xl">
+          <Image
+            src={article.image}
+            alt=""
+            width={1200}
+            height={800}
+            unoptimized
+            loading="eager"
+            className="aspect-3/2 w-full object-cover"
+          />
+        </ArticleBlock>
         <div
           className={
             entry.enter +
@@ -75,16 +78,17 @@ async function Content({ params, searchParams }: Props) {
         >
           {articleBlocks(article.body).map((part, i) =>
             part.heading ? (
-              <h2
+              <ArticleBlock
+                as="h2"
                 className="pt-4 text-xl font-bold text-primary sm:text-2xl"
                 key={i}
               >
                 {part.text}
-              </h2>
+              </ArticleBlock>
             ) : (
-              <p key={i} className="whitespace-pre-line">
+              <ArticleBlock as="p" key={i} className="whitespace-pre-line">
                 {part.text}
-              </p>
+              </ArticleBlock>
             ),
           )}
         </div>
@@ -95,26 +99,29 @@ async function Content({ params, searchParams }: Props) {
 export default function Article(props: Props) {
   return (
     <main
+      data-product-motion
       id="main-content"
       tabIndex={-1}
       className="mx-auto w-full max-w-4xl flex-1 px-5 pt-6 pb-20 text-start sm:px-10"
     >
-      <StorefrontLoading
-        fallback={
-          <div
-            aria-busy="true"
-            className="space-y-6 motion-reduce:[&_.skeleton]:animate-none"
-          >
-            <div className="skeleton h-6 w-1/3" />
-            <div className="skeleton h-12 w-4/5" />
-            <div className="skeleton aspect-3/2 w-full rounded-3xl" />
-          </div>
-        }
-      >
-        <Suspense fallback={null}>
-          <Content {...props} />
-        </Suspense>
-      </StorefrontLoading>
+      <HomeMotion>
+        <StorefrontLoading
+          fallback={
+            <div
+              aria-busy="true"
+              className="space-y-6 motion-reduce:[&_.skeleton]:animate-none"
+            >
+              <div className="skeleton h-6 w-1/3" />
+              <div className="skeleton h-12 w-4/5" />
+              <div className="skeleton aspect-3/2 w-full rounded-3xl" />
+            </div>
+          }
+        >
+          <Suspense fallback={null}>
+            <Content {...props} />
+          </Suspense>
+        </StorefrontLoading>
+      </HomeMotion>
     </main>
   );
 }

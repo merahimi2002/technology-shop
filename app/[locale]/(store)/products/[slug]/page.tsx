@@ -16,6 +16,7 @@ import {
   StorefrontLoading,
   StorefrontReady,
 } from '@/components/store/storefront-loading';
+import { HomeMotion, HomeItem } from '@/components/store/home-motion';
 import productEntry from '@/components/store/product-entry.module.css';
 import { getDb } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
@@ -77,9 +78,13 @@ function ProductExtras({
         <h2 className="mb-4 text-xl font-bold">{labels.related}</h2>
         <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {related.map((product) => (
-            <li key={product.product.id} className="min-w-0">
+            <HomeItem
+              effect="grid"
+              key={product.product.id}
+              className="min-w-0"
+            >
               <CatalogProductCard {...product} />
-            </li>
+            </HomeItem>
           ))}
         </ul>
       </section>
@@ -426,14 +431,17 @@ export default function ProductPage({ params, searchParams }: Props) {
   return (
     <main
       id="main-content"
+      data-product-motion
       tabIndex={-1}
       className="mx-auto w-[calc(100%_-_40px)] py-8 outline-none lg:w-[calc(100%_-_64px)] lg:py-10"
     >
-      <StorefrontLoading fallback={<ProductDetailsSkeleton />}>
-        <Suspense fallback={null}>
-          <ProductContent params={params} searchParams={searchParams} />
-        </Suspense>
-      </StorefrontLoading>
+      <HomeMotion>
+        <StorefrontLoading fallback={<ProductDetailsSkeleton />}>
+          <Suspense fallback={null}>
+            <ProductContent params={params} searchParams={searchParams} />
+          </Suspense>
+        </StorefrontLoading>
+      </HomeMotion>
     </main>
   );
 }

@@ -10,7 +10,7 @@ import {
 import { CategoryProductsSkeleton } from '@/components/store/category-page-skeleton';
 import { CategoryBanner } from '@/components/store/category-banner';
 import { productCardGrid } from '@/components/store/product-card-skeleton';
-import productEntry from '@/components/store/product-entry.module.css';
+import { HomeMotion, HomeItem } from '@/components/store/home-motion';
 import {
   StorefrontLoading,
   StorefrontReady,
@@ -65,10 +65,11 @@ async function ProductList({
       {products.length ? (
         <ul className={productCardGrid}>
           {products.map((product, index) => (
-            <li
+            <HomeItem
+              effect="grid"
               key={product.id}
-              className={`min-w-0 ${productEntry.enter}`}
-              style={{ transitionDelay: `${Math.min(index, 5) * 55}ms` }}
+              className="min-w-0"
+              delay={Math.min(index, 5) * 55}
             >
               <CatalogProductCard
                 product={product}
@@ -80,7 +81,7 @@ async function ProductList({
                 categorySlug={product.category.slug}
                 locale={locale}
               />
-            </li>
+            </HomeItem>
           ))}
         </ul>
       ) : (
@@ -179,12 +180,15 @@ export default function CatalogPage(props: Props) {
   return (
     <main
       id="main-content"
+      data-product-motion
       tabIndex={-1}
       className="w-full min-w-0 flex-1 py-6 outline-none lg:py-8"
     >
-      <Suspense fallback={<CategoryProductsSkeleton />}>
-        <CatalogContent {...props} />
-      </Suspense>
+      <HomeMotion>
+        <Suspense fallback={<CategoryProductsSkeleton />}>
+          <CatalogContent {...props} />
+        </Suspense>
+      </HomeMotion>
     </main>
   );
 }

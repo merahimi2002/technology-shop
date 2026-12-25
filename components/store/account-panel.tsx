@@ -1,5 +1,6 @@
 'use client';
 
+import productEntry from '@/components/store/product-entry.module.css';
 import { useSkeletonPreview } from '@/components/dev-skeleton-preview';
 
 import { AccountSkeleton } from './account-skeleton';
@@ -484,7 +485,7 @@ export function AccountPanel({
   return (
     <div
       ref={folder}
-      className="account-frame relative isolate grid auto-rows-auto [overflow-anchor:none] rounded-[24px] [@media(max-width:1023px)]:rounded-[20px] md:grid-cols-2"
+      className={`${productEntry.enter} account-frame relative isolate grid auto-rows-auto [overflow-anchor:none] rounded-[24px] [@media(max-width:1023px)]:rounded-[20px] md:grid-cols-2`}
     >
       <ParticleTerrain
         word={feedback ? t(feedback.messageKey) : ''}
