@@ -97,9 +97,11 @@ async function PublishedSkeleton({ label }: { label: string }) {
 }
 async function List({
   locale,
+  suffix = '',
   preview,
 }: {
   locale: 'fa' | 'en';
+  suffix?: string;
   preview?: BestSellerSelection;
 }) {
   await connection();
@@ -136,7 +138,7 @@ async function List({
           grid,
           products.length === 1 && 'sm:grid-cols-1 xl:grid-cols-1',
         )}
-        aria-labelledby="best-sellers-title"
+        aria-labelledby={'best-sellers-title' + suffix}
       >
         {products.map((product, index) => {
           const ranked =
@@ -266,31 +268,39 @@ async function List({
 
 export async function BestSellers({
   params,
+  title,
+  embedded = false,
+  suffix = '',
   preview,
-}: Pick<PageProps<'/[locale]'>, 'params'> & { preview?: BestSellerSelection }) {
+}: Pick<PageProps<'/[locale]'>, 'params'> & {
+  title?: string;
+  embedded?: boolean;
+  suffix?: string;
+  preview?: BestSellerSelection;
+}) {
   const locale = (await params).locale === 'fa' ? 'fa' : 'en';
   const t = createTranslator({ messages: locale === 'fa' ? fa : en, locale });
   return (
     <section
-      id="best-sellers"
-      aria-describedby="best-sellers-subtitle"
-      aria-labelledby="best-sellers-title"
+      id={'best-sellers' + suffix}
+      aria-describedby={'best-sellers-subtitle' + suffix}
+      aria-labelledby={'best-sellers-title' + suffix}
       className="mx-auto max-w-[90rem] scroll-mt-48 px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16 lg:pb-24"
     >
       <div className="relative isolate rounded-[2rem] border border-primary/15 bg-base-100 bg-linear-to-br from-primary/10 via-base-200/50 to-secondary/10 p-3 sm:p-6 lg:p-8">
-        {!preview && <HomeTexture pattern="cubes" />}
+        {(!preview || embedded) && <HomeTexture pattern="cubes" />}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <header>
             <Subtitle
-              id="best-sellers-subtitle"
+              id={'best-sellers-subtitle' + suffix}
               icon={<Trophy />}
               delay={0.52}
               className="mb-4 text-xs sm:mb-[27px] sm:text-sm"
             >
               {t('bestSellers.storeSubtitle')}
             </Subtitle>
-            <Title id="best-sellers-title" delay={0.58}>
-              {t('bestSellers.title')}
+            <Title id={'best-sellers-title' + suffix} delay={0.58}>
+              {title || t('bestSellers.title')}
             </Title>
           </header>
           <GradientButton
@@ -320,7 +330,7 @@ export async function BestSellers({
           }
         >
           <Suspense fallback={null}>
-            <List locale={locale} preview={preview} />
+            <List locale={locale} suffix={suffix} preview={preview} />
           </Suspense>
         </StorefrontLoading>
       </div>

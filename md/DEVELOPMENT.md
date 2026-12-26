@@ -336,3 +336,7 @@ Users table skeleton review, 2026-11-20: skeleton and real data were rendered in
 The production build with `npm run build -- --webpack` also succeeded after integrating the table and skeleton.
 
 Selected no-image review, 2026-11-24: the first design with `NO IMAGE` text was checked in the Persian/English category form and light/dark themes. Two image-free table rows were checked with both light and dark assets, and both loaded successfully; changing the theme changed the image path. After adding the dark asset, the dev server was restarted so the table would detect the new file. `npm run check` passed with 136 tests in 18 files, and `npm run build -- --webpack` succeeded.
+
+### Visual homepage checks
+
+Run `npm test -- tests/home-layout.test.ts`. Check the admin homepage builder in both languages and theme modes. Add, duplicate, move, hide and remove modules. Verify independent product choices, heading changes, preview selection and the three viewport widths. Check that the public route stays unchanged while editing. Use a disposable database for publication, stale-write and rollback tests.

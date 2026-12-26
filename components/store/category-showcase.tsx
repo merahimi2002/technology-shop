@@ -129,10 +129,12 @@ function Placeholder({
 }
 
 async function Content({
+  suffix,
   index,
   slot,
   locale,
 }: {
+  suffix: string;
   index: number;
   slot: ShowcaseSlot;
   locale: 'fa' | 'en';
@@ -152,11 +154,9 @@ async function Content({
         <div />
       </StorefrontReady>
     );
-  const titleId = [
-    'showcase-title',
-    'second-showcase-title',
-    'third-showcase-title',
-  ][index];
+  const titleId =
+    ['showcase-title', 'second-showcase-title', 'third-showcase-title'][index] +
+    suffix;
   const category = products[0].category;
   const name = locale === 'fa' ? category.nameFa : category.nameEn;
   const image = categoryImageUrl(category.id, category.imagePath);
@@ -247,11 +247,13 @@ async function Content({
 const wrapper =
   'mx-auto w-full max-w-[90rem] scroll-mt-48 px-5 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16';
 export async function ShowcaseSections({
+  suffix = '',
   locale,
   preview,
 }: {
   locale: 'fa' | 'en';
   preview?: ShowcaseSlot[];
+  suffix?: string;
 }) {
   await connection();
   const slots = preview ?? (await getSlots().catch(() => null));
@@ -270,7 +272,7 @@ export async function ShowcaseSections({
           'category-showcase',
           'second-category-showcase',
           'third-category-showcase',
-        ][index]
+        ][index] + suffix
       }
       className={
         wrapper +
@@ -287,15 +289,20 @@ export async function ShowcaseSections({
         }
       >
         <Suspense fallback={null}>
-          <Content index={index} slot={slot} locale={locale} />
+          <Content suffix={suffix} index={index} slot={slot} locale={locale} />
         </Suspense>
       </StorefrontLoading>
     </div>
   ));
 }
 export async function CategoryShowcase({
+  suffix = '',
+  preview,
   params,
-}: Pick<PageProps<'/[locale]'>, 'params'>) {
+}: Pick<PageProps<'/[locale]'>, 'params'> & {
+  suffix?: string;
+  preview?: ShowcaseSlot[];
+}) {
   const locale = (await params).locale === 'fa' ? 'fa' : 'en';
   return (
     <Suspense
@@ -308,7 +315,7 @@ export async function CategoryShowcase({
         </div>
       }
     >
-      <ShowcaseSections locale={locale} />
+      <ShowcaseSections suffix={suffix} preview={preview} locale={locale} />
     </Suspense>
   );
 }

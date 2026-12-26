@@ -41,6 +41,8 @@ gsap.registerPlugin(useGSAP);
 type SidebarSection = {
   path: string;
   labelKey:
+    | 'builder.group'
+    | 'builder.title'
     | 'admin.dashboard'
     | 'admin.catalog'
     | 'admin.customers'
@@ -64,6 +66,14 @@ type SidebarSection = {
 
 const sections: readonly SidebarSection[] = [
   { path: '', labelKey: 'admin.dashboard', Icon: LayoutDashboard },
+  {
+    path: '/content',
+    labelKey: 'builder.group',
+    Icon: Layers,
+    children: [
+      { path: '/content/home', labelKey: 'builder.title', Icon: LayoutGrid },
+    ],
+  },
   {
     path: '/catalog',
     labelKey: 'admin.catalog',

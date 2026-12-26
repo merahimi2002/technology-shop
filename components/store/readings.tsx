@@ -48,9 +48,11 @@ function Skeleton({
 async function Cards({
   locale,
   searchParams,
+  publishedIds,
   preview,
 }: {
   locale: 'fa' | 'en';
+  publishedIds?: string[];
   preview?: string[];
   searchParams?: Search;
 }) {
@@ -64,7 +66,7 @@ async function Cards({
     : null;
   const rows = searchParams
     ? archive?.rows
-    : await listReadings(preview).catch(() => null);
+    : await listReadings(preview, publishedIds).catch(() => null);
   const Heading = searchParams ? 'h2' : 'h3';
   return (
     <StorefrontReady
@@ -159,9 +161,15 @@ async function Cards({
 
 export async function Readings({
   params,
+  title,
+  suffix = '',
   searchParams,
+  publishedIds,
   preview,
 }: Pick<PageProps<'/[locale]'>, 'params'> & {
+  title?: string;
+  suffix?: string;
+  publishedIds?: string[];
   preview?: string[];
   searchParams?: Search;
 }) {
@@ -169,9 +177,9 @@ export async function Readings({
   const messages = (locale === 'fa' ? fa : en).articles;
   return (
     <section
-      id="articles"
+      id={'articles' + suffix}
       aria-label={searchParams ? messages.archive : undefined}
-      aria-labelledby={searchParams ? undefined : 'readings-title'}
+      aria-labelledby={searchParams ? undefined : 'readings-title' + suffix}
       className={
         searchParams
           ? 'mx-auto mt-6 max-w-[90rem] px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:mt-8 lg:px-16 lg:pb-24'
@@ -188,8 +196,8 @@ export async function Readings({
             {messages.subtitle}
           </Subtitle>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Title as="h2" id="readings-title" delay={0.58}>
-              {messages.title}
+            <Title as="h2" id={'readings-title' + suffix} delay={0.58}>
+              {title || messages.title}
             </Title>
 
             <GradientButton
@@ -207,6 +215,7 @@ export async function Readings({
         <Suspense fallback={null}>
           <Cards
             preview={preview}
+            publishedIds={publishedIds}
             locale={locale}
             searchParams={searchParams}
           />

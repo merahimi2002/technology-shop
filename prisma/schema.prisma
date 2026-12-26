@@ -377,3 +377,11 @@ model PublishedArticle {
   imagePath String?
   revision Int @default(1)
 }
+
+model HomepageLayout {
+  id String @id @default("home")
+  version Int @default(0)
+  draft Json
+  published Json
+  previous Json?
+}

@@ -30,11 +30,14 @@ export async function archivePage(requested: string | string[] | undefined) {
   return { rows, page, pageCount, total };
 }
 
-export async function listReadings(preview?: string[]) {
+export async function listReadings(
+  preview?: string[],
+  publishedIds?: string[],
+) {
   await connection();
   const db = getDb();
   const ids =
-    preview?.map(Number) ??
+    (preview ?? publishedIds)?.map(Number) ??
     (
       await db.siteSettings.findUnique({
         where: { id: 'site' },

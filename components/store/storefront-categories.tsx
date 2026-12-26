@@ -17,27 +17,31 @@ const photoSizeClass = 'size-18 shrink-0 sm:size-22 lg:size-26';
 
 export function StorefrontCategorySection({
   children,
+  title,
+  suffix = '',
 }: {
   children: ReactNode;
+  title?: string;
+  suffix?: string;
 }) {
   const t = useTranslations('categories');
   return (
     <section
-      aria-labelledby="storefront-categories-title"
-      aria-describedby="storefront-categories-subtitle"
+      aria-labelledby={'storefront-categories-title' + suffix}
+      aria-describedby={'storefront-categories-subtitle' + suffix}
       className="mx-auto max-w-[90rem] px-5 pb-16 text-start sm:px-8 lg:px-16 lg:pb-24"
     >
       <header className="mb-6 sm:mb-8">
         <Subtitle
-          id="storefront-categories-subtitle"
+          id={'storefront-categories-subtitle' + suffix}
           icon={<LayoutGrid />}
           delay={0.52}
           className="mb-4 text-xs sm:mb-[27px] sm:text-sm"
         >
           {t('browseSubtitle')}
         </Subtitle>
-        <Title id="storefront-categories-title" delay={0.58}>
-          {t('browseTitle')}
+        <Title id={'storefront-categories-title' + suffix} delay={0.58}>
+          {title || t('browseTitle')}
         </Title>
       </header>
       {children}
@@ -47,7 +51,9 @@ export function StorefrontCategorySection({
 
 export function StorefrontCategories({
   categories,
+  suffix = '',
 }: {
+  suffix?: string;
   categories?:
     { id: string; href: string; name: string; image: string | null }[] | null;
 }) {
@@ -104,7 +110,7 @@ export function StorefrontCategories({
       {(loading || Boolean(categories?.length)) && (
         <ul
           ref={track}
-          id="storefront-category-track"
+          id={'storefront-category-track' + suffix}
           className="grid w-full snap-x snap-mandatory auto-cols-20 grid-flow-col gap-2 overflow-x-auto overscroll-x-contain scroll-ps-1 px-1 py-2 select-none [scrollbar-width:none] data-[dragging]:snap-none sm:auto-cols-25 sm:gap-3 lg:auto-cols-30 lg:gap-4 pointer-fine:cursor-grab pointer-fine:data-[dragging]:cursor-grabbing pointer-fine:data-[dragging]:[&_a]:cursor-grabbing"
           {...trackDrag}
           aria-hidden={loading || undefined}

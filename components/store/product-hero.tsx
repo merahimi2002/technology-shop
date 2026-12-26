@@ -61,7 +61,9 @@ function useProducts() {
 
 export function ProductHero({
   slides = [],
+  suffix = '',
 }: {
+  suffix?: string;
   slides?: ReturnType<typeof localizedSlide>[];
 }) {
   const t = useTranslations();
@@ -411,7 +413,7 @@ export function ProductHero({
     <section
       ref={root}
       className="product-hero relative isolate w-full [margin:-172px_auto_54px] [padding:196px_0_0] rounded-[0_0_40px_40px] overflow-clip [@media(max-width:700px)]:w-full [@media(max-width:700px)]:-mt-[158px] [@media(max-width:700px)]:pt-45 [@media(min-width:701px)_and_(max-width:1023px)]:w-full [@media(min-width:701px)_and_(max-width:1023px)]:-mt-[158px] [@media(min-width:701px)_and_(max-width:1023px)]:pt-45"
-      aria-labelledby={product.title ? 'hero-title' : undefined}
+      aria-labelledby={product.title ? 'hero-title' + suffix : undefined}
       aria-label={product.title ? undefined : product.label}
       aria-roledescription={t('hero.carouselLabel')}
       onMouseEnter={() => setInteracting(true)}
@@ -453,7 +455,7 @@ export function ProductHero({
                 <Title
                   data-animated-title
                   as="h1"
-                  id={selected === index ? 'hero-title' : undefined}
+                  id={selected === index ? 'hero-title' + suffix : undefined}
                   active={selected === index}
                   delay={0.58}
                   className="max-w-[540px] text-start"

@@ -357,3 +357,11 @@ Manual mode changes in `ThemeProvider` update only the state and daisyUI theme a
 Save writes a shared admin draft to SiteSettings.showcaseDraft. The editor restores it on load. The public homepage reads only the published fields. Publish validates the current form, updates those fields and clears the draft in one write. The protected showcase preview accepts the current selection in the URL and renders the same storefront sections without writing settings.
 
 The dedicated Products menu editor at `/[locale]/admin/category-showcase` saves one to three distinct categories together in one SiteSettings update. The length of showcaseLimits determines the visible count. Each entry limits its own manual picks or automatic results to 1, 2 or 3 products. Existing settings default to [2, 2]. Empty or inactive selections use the newest active products from that category. Unavailable categories fall back to the newest remaining category without duplicating other slots. Only one spotlight appears when just one category has active products.
+
+### Visual homepage builder
+
+Admins and owners open `/[locale]/admin/content/home`. The singleton `HomepageLayout` stores a validated ordered array for each of the draft, published and previous layouts. The first save creates the row. Subsequent updates match its version to prevent stale writes. Publishing replaces the published layout and retains its predecessor in one write. Loading a previous version only changes the editor until the user saves or publishes it. The public route falls back to the original six sections when the row is absent or unreadable.
+
+Each instance can follow its shared editor or override the selection. Shared editor publications remain independent of layout revisions. References point to live catalog records and published slides and articles. Restoring a layout does not roll back those records. The showcase supports three ordered categories with one to three automatically selected products per category. Other selectors accept up to twelve entries. The layout supports up to 24 instances.
+
+The same-origin preview receives validated layout messages from its parent and renders the same storefront components through an authorized server action. Preview changes are held in memory. The editor checks message origin and source, and the preview intercepts clicks to select modules.

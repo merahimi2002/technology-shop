@@ -618,3 +618,7 @@ Automatic mode shows a read-only list with product images, localized names and p
 The first, second and third panels use secondary, primary and accent for their mode selection, count radios and position badges. The overall count options follow the same sequence. It shows one to three panels on wider screens and stacks them on phones. Each header uses the selected category image. Automatic mode previews the newest active products up to each panel’s selected limit. In manual mode, remove a row to search for its replacement. Drag a grip or use the arrow keys to reorder products. The header offers Preview, Save and Publish for all visible panels together.
 
 After readings, adjacent spotlights have 16px spacing (24px on desktop). All spotlights use side posters with circular images. The first and third posters sit at the inline start and the second at the inline end. On smaller screens each poster stacks above its cards. Both use a soft accent badge and the shared gradient button.
+
+### Homepage builder
+
+Content management opens a localized module list on the leading side and a scaled storefront viewport on the other side. The panels stack on narrower screens. Desktop, tablet and phone use 1440, 768 and 390 CSS pixels. Drag the module header or press Alt + Up/Down on its title to reorder. Visibility, duplication and removal are available in each row. Clicking a preview section opens its settings. The editor uses the shared Title, semantic theme colors and the existing storefront skeleton and motion components.

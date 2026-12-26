@@ -136,6 +136,7 @@ export function AdminSearchPageFrame({ children }: { children: ReactNode }) {
 }
 
 export function AdminFrame({
+  solid = false,
   label,
   title,
   titleBadge,
@@ -145,6 +146,7 @@ export function AdminFrame({
   description,
   children,
 }: {
+  solid?: boolean;
   label: string;
   title: string;
   titleBadge?: ReactNode;
@@ -158,7 +160,11 @@ export function AdminFrame({
     <main className="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 lg:p-0">
       <section
         aria-label={label}
-        className="glass-header min-w-0 overflow-hidden rounded-[20px]"
+        className={
+          solid
+            ? 'min-w-0 min-h-full overflow-hidden rounded-[20px] bg-base-100'
+            : 'glass-header min-w-0 overflow-hidden rounded-[20px]'
+        }
       >
         <div
           data-admin-page-heading

@@ -48,9 +48,11 @@ function LatestProductsSkeleton({
 
 async function LatestProductList({
   locale,
+  suffix = '',
   preview,
 }: {
   locale: 'fa' | 'en';
+  suffix?: string;
   preview?: LatestSelection;
 }) {
   await connection();
@@ -74,7 +76,11 @@ async function LatestProductList({
           where: { status: 'ACTIVE', id: { in: ids } },
           select,
         });
-        if (chosen.length) return orderedItems(chosen, ids);
+        if (chosen.length)
+          return orderedItems(chosen, ids).slice(
+            0,
+            preview?.count ?? ids.length,
+          );
       }
       return db.product.findMany({
         where: { status: 'ACTIVE' },
@@ -99,7 +105,11 @@ async function LatestProductList({
       }
     >
       {products?.length ? (
-        <HomeProductCarousel trackClass={trackClass} count={products.length}>
+        <HomeProductCarousel
+          labelledBy={'latest-products-title' + suffix}
+          trackClass={trackClass}
+          count={products.length}
+        >
           {products.map((product, index) => (
             <HomeItem
               effect="product"
@@ -135,24 +145,32 @@ async function LatestProductList({
 
 export async function LatestProducts({
   params,
+  title,
+  embedded = false,
+  suffix = '',
   preview,
-}: Pick<PageProps<'/[locale]'>, 'params'> & { preview?: LatestSelection }) {
+}: Pick<PageProps<'/[locale]'>, 'params'> & {
+  title?: string;
+  embedded?: boolean;
+  suffix?: string;
+  preview?: LatestSelection;
+}) {
   const { locale: routeLocale } = await params;
   const locale = routeLocale === 'fa' ? 'fa' : 'en';
   const messages = (locale === 'fa' ? fa : en).latestProducts;
 
   return (
     <section
-      id="latest-products"
-      aria-labelledby="latest-products-title"
+      id={'latest-products' + suffix}
+      aria-labelledby={'latest-products-title' + suffix}
       className="mx-auto max-w-[90rem] scroll-mt-48 px-5 pb-16 text-start [--storefront-entry-duration:280ms] sm:px-8 lg:px-16 lg:pb-24 xl:scroll-mt-32"
     >
       <Title
-        as={preview ? 'h1' : 'h2'}
-        id="latest-products-title"
+        as={preview && !embedded ? 'h1' : 'h2'}
+        id={'latest-products-title' + suffix}
         className="mb-6 scroll-mt-32 sm:mb-8"
       >
-        {messages.title}
+        {title || messages.title}
       </Title>
       <StorefrontLoading
         fallback={
@@ -163,7 +181,11 @@ export async function LatestProducts({
         }
       >
         <Suspense fallback={null}>
-          <LatestProductList preview={preview} locale={locale} />
+          <LatestProductList
+            suffix={suffix}
+            preview={preview}
+            locale={locale}
+          />
         </Suspense>
       </StorefrontLoading>
     </section>
