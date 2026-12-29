@@ -41,6 +41,7 @@ gsap.registerPlugin(useGSAP);
 type SidebarSection = {
   path: string;
   labelKey:
+    | 'builder.modules'
     | 'builder.group'
     | 'builder.title'
     | 'admin.dashboard'
@@ -75,6 +76,18 @@ const sections: readonly SidebarSection[] = [
     ],
   },
   {
+    path: '/content/modules',
+    labelKey: 'builder.modules',
+    Icon: Boxes,
+    children: [
+      {
+        path: '/content/modules/sliders',
+        labelKey: 'sliderProducts.title',
+        Icon: GalleryVerticalEnd,
+      },
+    ],
+  },
+  {
     path: '/catalog',
     labelKey: 'admin.catalog',
     Icon: Boxes,
@@ -105,11 +118,6 @@ const sections: readonly SidebarSection[] = [
         Icon: Trophy,
       },
       { path: '/category-showcase', labelKey: 'showcase.title', Icon: Layers },
-      {
-        path: '/slider-products',
-        labelKey: 'sliderProducts.title',
-        Icon: GalleryVerticalEnd,
-      },
     ],
   },
   {
@@ -164,7 +172,13 @@ function SidebarEntry({
   const t = useTranslations();
   const { path, labelKey, Icon, children } = section;
   const href = `/${locale}/admin${path}`;
-  const matches = (entry: SidebarSection) => {
+  const matches = (entry: SidebarSection): boolean => {
+    if (entry.children) return entry.children.some(matches);
+    if (
+      entry.path === '/content/modules/sliders' &&
+      pathname.split('/')[3] === 'slider-products'
+    )
+      return true;
     const url = `/${locale}/admin${entry.path}`;
     return (
       pathname === url || (entry.path !== '' && pathname.startsWith(`${url}/`))

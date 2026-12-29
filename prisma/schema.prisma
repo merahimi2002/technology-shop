@@ -323,6 +323,9 @@ model SiteSettings {
 }
 
 model HomeSlide {
+  sliderId String @default("home")
+  slider Slider @relation(fields: [sliderId], references: [id], onDelete: Restrict)
+  @@index([sliderId])
   id String @id @default(cuid())
   position Int
   imagePath String
@@ -339,6 +342,9 @@ model HomeSlide {
 }
 
 model PublishedSlide {
+  sliderId String @default("home")
+  slider Slider @relation(fields: [sliderId], references: [id], onDelete: Restrict)
+  @@index([sliderId])
   id String @id
   position Int
   imagePath String
@@ -384,4 +390,15 @@ model HomepageLayout {
   draft Json
   published Json
   previous Json?
+}
+
+model Slider {
+  id String @id @default(cuid())
+  nameFa String
+  nameEn String
+  sliderSelection Json @default("{}")
+  sliderDraft Json @default("{}")
+  sliderDirty Boolean @default(false)
+  slides HomeSlide[]
+  published PublishedSlide[]
 }

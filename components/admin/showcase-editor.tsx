@@ -17,8 +17,7 @@ import Image from 'next/image';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import {
   deleteSlide,
-  publishSlider,
-  saveSliderDraft,
+  saveSlider,
 } from '@/app/[locale]/admin/slider-products/actions';
 import {
   publishReadings,
@@ -40,6 +39,7 @@ import {
 } from '@/app/[locale]/admin/home-products/actions';
 import {
   sliderCounts,
+  sliderOrder,
   swapSlide,
   categoryCounts,
   showcaseSizes,
@@ -791,7 +791,7 @@ export function SliderSkeleton({
         className="p-4 sm:p-5 motion-reduce:[&_.skeleton]:animate-none"
       >
         <span className="sr-only">{t('loading')}</span>
-        <div className="skeleton mb-4 h-14 rounded-box" />
+        {readings && <div className="skeleton mb-4 h-14 rounded-box" />}
         <div className={sliderGrid(count)}>
           {Array.from({ length: count }, (_, i) => (
             <div key={i} className={cn(panel, 'space-y-4')}>
@@ -808,6 +808,7 @@ export function SliderSkeleton({
   );
 }
 function SlideDeleteButton({
+  sliderId,
   onRemove,
   readings = false,
   id,
@@ -818,6 +819,7 @@ function SlideDeleteButton({
   onRemove?: () => void;
   id: string;
   name: string;
+  sliderId?: string;
   slots: string;
 }) {
   const t = useTranslations(readings ? 'readings' : 'sliderProducts');
@@ -874,7 +876,7 @@ function SlideDeleteButton({
                     dialog.current?.close();
                     return;
                   }
-                  const result = await deleteSlide(id, slots).catch(
+                  const result = await deleteSlide(id, slots, sliderId).catch(
                     () => 'error' as const,
                   );
                   dialog.current?.close();
@@ -893,12 +895,16 @@ function SlideDeleteButton({
 }
 
 export function SliderEditor({
+  sliderId,
+  sliderName,
   readings = false,
   cards,
   initial,
   hasDraft,
 }: {
   readings?: boolean;
+  sliderId?: string;
+  sliderName?: string;
   cards: SlideCard[];
   initial: string[];
   hasDraft: boolean;
@@ -908,11 +914,21 @@ export function SliderEditor({
   const format = useFormatter();
   const base =
     '/' + locale + (readings ? '/admin/articles/' : '/admin/slider-products/');
-  const [count, setCount] = useState(Math.max(1, initial.length));
-  const [order, setOrder] = useState(() => [
-    ...initial,
-    ...cards.map((c) => c.id).filter((id) => !initial.includes(id)),
-  ]);
+  const [readingCount, setCount] = useState(Math.max(1, initial.length));
+  const [order, setOrder] = useState(() =>
+    !readings
+      ? sliderOrder(
+          initial,
+          cards.map((c) => c.id),
+        )
+      : [
+          ...initial,
+          ...cards.map((c) => c.id).filter((id) => !initial.includes(id)),
+        ],
+  );
+  const count = readings
+    ? readingCount
+    : Math.max(1, Math.min(order.length, sliderCounts.length));
   const ids = Array.from({ length: count }, (_, i) => order[i] ?? '');
   const selection = { ids, count };
   const serialized = JSON.stringify(selection);
@@ -930,12 +946,15 @@ export function SliderEditor({
     preview,
   );
   if (preview) return <SliderSkeleton readings={readings} count={count} />;
+  const sliderQuery = sliderId ? '&slider=' + encodeURIComponent(sliderId) : '';
   const newSlideUrl =
     base +
     'new?slots=' +
-    encodeURIComponent(JSON.stringify({ ids, index: ids.indexOf('') }));
+    encodeURIComponent(JSON.stringify({ ids, index: ids.indexOf('') })) +
+    sliderQuery;
   return (
     <PublicationFrame
+      sliderName={sliderName}
       namespace={readings ? 'readings' : 'sliderProducts'}
       beforePreview={(pending) => (
         <Link
@@ -956,27 +975,29 @@ export function SliderEditor({
       submit={(action) =>
         readings
           ? (action === 'save' ? saveReadingsDraft : publishReadings)(selection)
-          : (action === 'save' ? saveSliderDraft : publishSlider)(selection)
+          : saveSlider(selection, sliderId)
       }
     >
       <div className="min-w-0 p-4 sm:p-5">
-        <div className="mb-4 rounded-box border border-base-content/10 bg-base-100/80 px-4 py-2">
-          <SizeSwitch
-            choices={sliderCounts}
-            label={t('slideCount')}
-            value={count}
-            onChange={(next) => {
-              capture();
-              setCount(next);
-            }}
-          />
-        </div>
+        {readings && (
+          <div className="mb-4 rounded-box border border-base-content/10 bg-base-100/80 px-4 py-2">
+            <SizeSwitch
+              choices={sliderCounts}
+              label={t('slideCount')}
+              value={count}
+              onChange={(next) => {
+                capture();
+                setCount(next);
+              }}
+            />
+          </div>
+        )}
         <div ref={sliderRef} className={sliderGrid(count)}>
           {ids.map((id, index) => {
             const card = cards.find((item) => item.id === id);
             const color = index % 3;
             const slots = JSON.stringify({ ids, index });
-            const suffix = '?slots=' + encodeURIComponent(slots);
+            const suffix = '?slots=' + encodeURIComponent(slots) + sliderQuery;
             const edit = base + id + suffix;
             return (
               <section key={index} className={cn(panel, 'flex flex-col gap-4')}>
@@ -1084,6 +1105,7 @@ export function SliderEditor({
                             : undefined
                         }
                         id={id}
+                        sliderId={sliderId}
                         slots={slots}
                         name={card.title || t('slide', { index: index + 1 })}
                       />

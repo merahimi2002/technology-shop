@@ -14,6 +14,22 @@ export async function saveLayout(
     return null;
   const draft = parsed.data;
   try {
+    const sliderIds = [
+      ...new Set(
+        draft
+          .filter(
+            (m) => m.kind === 'slider' && m.sliderId && m.sliderId !== 'home',
+          )
+          .map((m) => m.sliderId!),
+      ),
+    ];
+    if (
+      sliderIds.length &&
+      (await getDb().slider.count({
+        where: { id: { in: sliderIds }, published: { some: {} } },
+      })) !== sliderIds.length
+    )
+      return null;
     const table = getDb().homepageLayout;
     const current = await readLayout();
     if (current.version !== version) return null;

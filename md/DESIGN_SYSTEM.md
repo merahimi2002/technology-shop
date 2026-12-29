@@ -597,7 +597,9 @@ Homepage categories shares the Latest products editor, including the half-width 
 
 ### Slider editor
 
-Use `اسلایدر` in Persian and `Slider` in English. A single soft accent **New slide** button sits beside **Preview** in the shared publication header. Six radio buttons above the cards select one to six slots. The slider has no manual or automatic mode switch.
+The library displays the number of sliders in an accent badge and shows their saved images in order. Each slider card fills the available width. The slider name, centered thumbnail strip and edit action share one row. Loading and the development skeleton switch use the same grid. The slide form uses a header Save button linked by form ID. Under the slider selector in the homepage builder, radio buttons choose how many saved slides to show for this placement.
+
+Use `اسلایدر` in Persian and `Slider` in English. A soft accent **New slide** button sits beside **Save** with a disk icon. The detail editor automatically displays up to six slides in saved order. The slider has no manual or automatic mode switch.
 
 - One card is centered. Multiple cards stack on phones, use two columns from `md` and up to three from `xl`. Six cards form two rows of three on wide screens. The skeleton follows the same grid.
 - Radio labels, gradient headers and soft Edit buttons repeat secondary, primary and accent in slot order. Each card includes a numbered header, circular thumbnail and searchable slide picker. Selecting a slide already in use swaps the two positions.

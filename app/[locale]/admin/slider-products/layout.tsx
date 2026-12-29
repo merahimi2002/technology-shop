@@ -1,23 +1,12 @@
-'use client';
-import { useSelectedLayoutSegment } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
-import { AdminFrame } from '@/components/admin/admin-page-frame';
-
+import { Suspense } from 'react';
 export default function Layout({
   children,
 }: LayoutProps<'/[locale]/admin/slider-products'>) {
-  const locale = useLocale();
-  const t = useTranslations('sliderProducts');
-  const segment = useSelectedLayoutSegment();
-  if (segment === null) return children;
   return (
-    <AdminFrame
-      label={t('title')}
-      title={t('title')}
-      subtitle={t('subtitle')}
-      back={{ href: '/' + locale + '/admin/slider-products', label: t('back') }}
+    <Suspense
+      fallback={<div className="skeleton h-40 motion-reduce:animate-none" />}
     >
       {children}
-    </AdminFrame>
+    </Suspense>
   );
 }

@@ -2,7 +2,7 @@
 import { useState, useTransition, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Eye } from 'lucide-react';
+import { Eye, Save } from 'lucide-react';
 import { BsRocketTakeoff } from 'react-icons/bs';
 import { AdminFrame } from './admin-page-frame';
 import { AdminActionButton } from './admin-action-button';
@@ -10,13 +10,13 @@ import { GradientButton } from '@/components/gradient-button';
 import { cn } from '@/lib/utils';
 const previewRoutes = {
   readings: 'readings-preview',
-  sliderProducts: 'slider-preview',
   showcase: 'showcase-preview',
   bestSellers: 'best-sellers-preview',
   homeProducts: 'latest-products-preview',
   homeCategories: 'home-categories-preview',
 } as const;
 export function PublicationFrame({
+  sliderName,
   namespace,
   serialized,
   invalid,
@@ -25,7 +25,8 @@ export function PublicationFrame({
   beforePreview,
   children,
 }: {
-  namespace: keyof typeof previewRoutes;
+  sliderName?: string;
+  namespace: keyof typeof previewRoutes | 'sliderProducts';
   serialized: string;
   invalid: boolean;
   hasDraft: boolean;
@@ -35,6 +36,8 @@ export function PublicationFrame({
   children: ReactNode;
   beforePreview?: (pending: boolean) => ReactNode;
 }) {
+  const slider = namespace === 'sliderProducts';
+  const builder = useTranslations('builder');
   const t = useTranslations('showcase');
   const section = useTranslations(namespace);
   const labels = useTranslations('adminProducts');
@@ -55,8 +58,14 @@ export function PublicationFrame({
       try {
         const result = await submit(action);
         if (result === 'saved') {
-          setLast({ serialized, draft: action === 'save' });
-          toast.success(action === 'save' ? t('saved') : section('published'));
+          setLast({ serialized, draft: !slider && action === 'save' });
+          toast.success(
+            slider
+              ? builder('sliderSaved')
+              : action === 'save'
+                ? t('saved')
+                : section('published'),
+          );
         } else toast.error(section(result));
       } catch {
         toast.error(section('error'));
@@ -74,7 +83,15 @@ export function PublicationFrame({
   return (
     <AdminFrame
       label={section('title')}
-      title={section('title')}
+      title={sliderName || section('title')}
+      back={
+        sliderName
+          ? {
+              href: '/' + locale + '/admin/content/modules/sliders',
+              label: section('title'),
+            }
+          : undefined
+      }
       titleBadge={
         <span
           role="status"
@@ -87,29 +104,34 @@ export function PublicationFrame({
                 : 'badge-warning',
           )}
         >
-          {t(status)}
+          {slider
+            ? builder(status === 'live' ? 'sliderSaved' : 'changes')
+            : t(status)}
         </span>
       }
       subtitle={section('subtitle')}
       action={
         <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:[&>*]:btn-sm">
           {beforePreview?.(pending)}
-          <a
-            className="btn btn-soft btn-primary rounded-full"
-            aria-disabled={invalid || pending}
-            href={
-              invalid || pending
-                ? undefined
-                : `/${locale}/${previewRoutes[namespace]}?selection=${encodeURIComponent(serialized)}`
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('previewHint')}
-          >
-            <Eye size={17} aria-hidden />
-            {t('preview')}
-          </a>
+          {!slider && (
+            <a
+              className="btn btn-soft btn-primary rounded-full"
+              aria-disabled={invalid || pending}
+              href={
+                invalid || pending
+                  ? undefined
+                  : `/${locale}/${previewRoutes[namespace]}?selection=${encodeURIComponent(serialized)}`
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('previewHint')}
+            >
+              <Eye size={17} aria-hidden />
+              {t('preview')}
+            </a>
+          )}
           <AdminActionButton
+            icon={slider ? Save : undefined}
             type="button"
             className="btn btn-soft btn-success rounded-full px-5"
             pending={saving}
@@ -119,22 +141,24 @@ export function PublicationFrame({
           >
             {t('save')}
           </AdminActionButton>
-          <GradientButton
-            type="button"
-            icon={
-              publishing ? (
-                spinner
-              ) : (
-                <BsRocketTakeoff className="ltr:rotate-180" />
-              )
-            }
-            aria-busy={publishing}
-            aria-label={publishing ? t('publishing') : undefined}
-            disabled={invalid || pending}
-            onClick={() => save('publish')}
-          >
-            {t('publish')}
-          </GradientButton>
+          {!slider && (
+            <GradientButton
+              type="button"
+              icon={
+                publishing ? (
+                  spinner
+                ) : (
+                  <BsRocketTakeoff className="ltr:rotate-180" />
+                )
+              }
+              aria-busy={publishing}
+              aria-label={publishing ? t('publishing') : undefined}
+              disabled={invalid || pending}
+              onClick={() => save('publish')}
+            >
+              {t('publish')}
+            </GradientButton>
+          )}
         </div>
       }
     >

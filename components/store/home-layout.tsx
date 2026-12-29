@@ -17,23 +17,24 @@ import '@/styles/hero.css';
 import '@/styles/home-textures.css';
 
 async function Slider({
+  sliderId = 'home',
+  count,
   locale,
-  ids,
   suffix,
 }: {
   locale: string;
-  ids?: string[];
+  sliderId?: string;
+  count: number;
   suffix: string;
 }) {
-  const slides = await listSlides().catch(() => []);
-  const selected = ids?.length
-    ? ids.flatMap((id) => slides.filter((s) => s.id === id))
-    : slides;
+  const slides = (await listSlides(sliderId).catch(() => [])).slice(0, count);
+  if (sliderId !== 'home' && !slides.length) return null;
+
   return (
     <ProductHero
       suffix={suffix}
-      key={selected.map((s) => s.id).join()}
-      slides={selected.map((s) => localizedSlide(s, locale))}
+      key={slides.map((s) => s.id).join()}
+      slides={slides.map((s) => localizedSlide(s, locale))}
     />
   );
 }
@@ -90,7 +91,12 @@ export function HomeLayout({
                         <div className="skeleton min-h-[640px] rounded-b-[40px] motion-reduce:animate-none" />
                       }
                     >
-                      <Slider locale={locale} ids={ids} suffix={suffix} />
+                      <Slider
+                        sliderId={m.sliderId}
+                        count={m.count}
+                        locale={locale}
+                        suffix={suffix}
+                      />
                     </Suspense>
                   );
                 case 'categories':

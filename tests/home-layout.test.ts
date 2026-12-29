@@ -64,3 +64,17 @@ it('keeps drafts private and restores the preceding publication', async () => {
   );
   expect(mock.revalidate).toHaveBeenCalledTimes(2);
 });
+
+it('selects the homepage slider by default and retains explicit slider choices', () => {
+  const block = initialLayout.find((m) => m.kind === 'slider')!;
+  expect(block.sliderId).toBe('home');
+  expect(
+    layoutSchema.parse([{ ...block, sliderId: 'campaign' }])[0].sliderId,
+  ).toBe('campaign');
+  expect(
+    layoutSchema.safeParse([{ ...block, sliderId: undefined }]).success,
+  ).toBe(true);
+  expect(
+    layoutSchema.safeParse([{ ...block, sliderId: '../wrong' }]).success,
+  ).toBe(false);
+});

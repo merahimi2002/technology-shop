@@ -184,12 +184,14 @@ Playwright, axe, jsdom, and multi-stage CI are not part of the base dependencies
 
 ### Slider checks
 
+Open Modules → Slider. Verify the original homepage slider, open its editor and check the return link. In a disposable database, save a second slider and check that the first snapshot is unchanged. Choose the second slider in the page builder, preview it and confirm the public layout stays unchanged until publication.
+
 Use test slides and check both locales. Run `npm test -- tests/home-slide.test.ts tests/slider-image.test.ts tests/home-categories-editor.test.ts tests/ui-copy.test.ts` for the selection, image access, preview and translation checks.
 
-1. Select one, three and six slots. Compare the loading skeleton and loaded cards on phones and wide screens. Check that the header contains one New slide action.
-2. Select a slide already in use and verify the swap. Reduce the count and confirm hidden slides remain in the picker. Add a slide with all slots filled and verify the order stays intact.
-3. Cancel a deletion, then confirm one. Check that only the chosen slot empties, publication controls are disabled and the public image still loads. Create a slide and check that it fills the first empty slot.
-4. Save, reload and preview the ordered draft. Verify that only publishing changes the storefront. Test publication in an isolated environment.
+1. In the homepage builder, choose different slide counts for two placements of the same slider. Verify independent previews and that the detail editor has no count switch. Compare the loading skeleton and loaded cards on phones and wide screens. Check that the header contains one New slide action.
+2. Select a slide already in use and verify the swap. Reduce the homepage count and confirm hidden slides remain in the editor. Add a slide with all slots filled and verify the order stays intact.
+3. Cancel a deletion, then confirm one. Check that only the chosen slot empties, the slider save button is disabled and the public image still loads. Create a slide and check that it fills the first empty slot.
+4. In an isolated environment save the slider, reload and check the new order on the storefront. Check that the editor has no preview or publish actions.
 
 ### Theme settings review
 

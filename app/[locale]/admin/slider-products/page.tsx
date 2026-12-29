@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { requireAdminUser } from '@/lib/auth/admin-session';
 import { getDb } from '@/lib/db';
 import { editableSlides } from '@/lib/home-slides';
@@ -13,16 +14,26 @@ import { SliderEditor } from '@/components/admin/showcase-editor';
 
 export default async function Page({
   params,
+  searchParams,
 }: PageProps<'/[locale]/admin/slider-products'>) {
   const { locale } = await params;
   await requireAdminUser(locale, '/slider-products');
+  const { slider: sliderId = 'home' } = await searchParams;
+  if (typeof sliderId !== 'string') notFound();
   const [slides, settings] = await Promise.all([
-    editableSlides(),
-    getDb().siteSettings.findUnique({
-      where: { id: 'site' },
-      select: { sliderDraft: true, sliderDirty: true, sliderSelection: true },
+    editableSlides(sliderId),
+    getDb().slider.findUnique({
+      where: { id: sliderId },
+      select: {
+        nameFa: true,
+        nameEn: true,
+        sliderDraft: true,
+        sliderDirty: true,
+        sliderSelection: true,
+      },
     }),
   ]);
+  if (!settings) notFound();
   const valid = (v: unknown) => isSliderDraft(v) || isCategorySelection(v);
   const draft = valid(settings?.sliderDraft) ? settings.sliderDraft : null;
   const selection =
@@ -50,7 +61,9 @@ export default async function Page({
   });
   return (
     <SliderEditor
-      key={slides.map((row) => row.updatedAt.getTime()).join('-')}
+      sliderId={sliderId}
+      sliderName={locale === 'fa' ? settings.nameFa : settings.nameEn}
+      key={sliderId + slides.map((row) => row.updatedAt.getTime()).join('-')}
       cards={cards}
       initial={initial}
       hasDraft={!!draft || !!settings?.sliderDirty}

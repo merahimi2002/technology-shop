@@ -1,4 +1,5 @@
 'use client';
+import { Backdrop, DialogHeading } from '@/components/dialog-parts';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -39,6 +40,8 @@ import {
   type Choices,
 } from '@/lib/home-layout';
 import { useModuleDrag } from './use-module-drag';
+import { SizeSwitch } from '@/components/admin/size-switch';
+import { sliderCounts } from '@/lib/home-products';
 import { saveLayout } from './actions';
 import { cn } from '@/lib/utils';
 type Version = {
@@ -72,6 +75,7 @@ export function Builder({
   offline: boolean;
 }) {
   const t = useTranslations('builder');
+  const sliderLabels = useTranslations('sliderProducts');
   const [saved, setSaved] = useState(initial),
     [rows, setRows] = useState(initial.draft);
   const [selected, select] = useState(''),
@@ -80,6 +84,16 @@ export function Builder({
   const [refresh, reload] = useState(0),
     [ready, connect] = useState(0);
   const [status, notify] = useState<'' | 'saved' | 'live' | 'error'>('');
+  const cancel = useTranslations('adminProducts');
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const [request, ask] = useState<{
+    action: 'remove' | 'publish' | 'reset' | 'restore';
+    message: string;
+    run: () => void;
+  } | null>(null);
+  useEffect(() => {
+    if (request) confirmation.current?.showModal();
+  }, [request]);
   const [publishing, setPublishing] = useState(false);
   const [pending, start] = useTransition();
   const frame = useRef<HTMLIFrameElement>(null),
@@ -144,11 +158,12 @@ export function Builder({
     setRows(next);
     notify('');
   }
-  function restore(next: Block[]) {
-    if (!dirty || confirm(t('discard'))) update(next);
+  function restore(next: Block[], action: 'reset' | 'restore') {
+    if (!dirty) return update(next);
+    ask({ action, message: t('discard'), run: () => update(next) });
   }
   function save(publish: boolean) {
-    if (pending || (publish && !confirm(t('sure')))) return;
+    if (pending) return;
     setPublishing(publish);
     start(async () => {
       try {
@@ -205,7 +220,7 @@ export function Builder({
             aria-label={t('reset')}
             title={t('reset')}
             disabled={pending || published}
-            onClick={() => restore(saved.published)}
+            onClick={() => restore(saved.published, 'reset')}
           >
             <RotateCcw size={18} aria-hidden />
           </button>
@@ -215,7 +230,7 @@ export function Builder({
               aria-label={t('restore')}
               title={t('restore')}
               disabled={pending}
-              onClick={() => restore(saved.previous!)}
+              onClick={() => restore(saved.previous!, 'restore')}
             >
               <RotateCw size={18} aria-hidden />
             </button>
@@ -243,7 +258,14 @@ export function Builder({
             disabled={
               pending || offline || published || !rows.some((m) => m.visible)
             }
-            onClick={() => save(true)}
+            aria-haspopup="dialog"
+            onClick={() =>
+              ask({
+                action: 'publish',
+                message: t('sure'),
+                run: () => save(true),
+              })
+            }
           >
             {t('publish')}
           </GradientButton>
@@ -328,6 +350,12 @@ export function Builder({
             function patch(p: Partial<Block>) {
               update(rows.map((row) => (row === m ? { ...row, ...p } : row)));
             }
+            const sliderId = m.sliderId ?? 'home';
+            const availableSlides =
+              m.kind === 'slider'
+                ? (options.sliders.find((item) => item.id === sliderId)
+                    ?.count ?? 0)
+                : 0;
             const items = options[m.kind];
             return (
               <div
@@ -427,10 +455,14 @@ export function Builder({
                       title={t('remove')}
                       aria-label={t('remove')}
                       className="btn btn-soft btn-error btn-sm btn-circle"
-                      onClick={() => {
-                        if (confirm(t('confirm')))
-                          update(rows.filter((row) => row !== m));
-                      }}
+                      aria-haspopup="dialog"
+                      onClick={() =>
+                        ask({
+                          action: 'remove',
+                          message: t('confirm'),
+                          run: () => update(rows.filter((row) => row !== m)),
+                        })
+                      }
                     >
                       <Trash2 size={16} />
                     </button>
@@ -451,16 +483,59 @@ export function Builder({
                           />
                         </label>
                       ))}
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        className="toggle toggle-primary toggle-sm"
-                        checked={m.custom}
-                        onChange={() => patch({ custom: !m.custom })}
-                      />
-                      {t('custom')}
-                    </label>
-                    {m.custom && (
+                    {m.kind === 'slider' && (
+                      <>
+                        <label className="block">
+                          {t('chooseSlider')}
+                          <select
+                            className="select select-sm mt-1 w-full"
+                            value={sliderId}
+                            onChange={(e) =>
+                              patch({
+                                sliderId: e.target.value,
+                                count:
+                                  options.sliders.find(
+                                    (item) => item.id === e.target.value,
+                                  )?.count || sliderCounts.length,
+                                ids: [],
+                                custom: false,
+                              })
+                            }
+                          >
+                            {options.sliders.map((s) => (
+                              <option
+                                key={s.id}
+                                value={s.id}
+                                disabled={!s.available}
+                              >
+                                {s.label}
+                                {!s.available ? ' · ' + t('emptySlider') : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {availableSlides > 0 && (
+                          <SizeSwitch
+                            choices={sliderCounts.slice(0, availableSlides)}
+                            label={sliderLabels('slideCount')}
+                            value={Math.min(m.count, availableSlides)}
+                            onChange={(count) => patch({ count })}
+                          />
+                        )}
+                      </>
+                    )}
+                    {m.kind !== 'slider' && (
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          className="toggle toggle-primary toggle-sm"
+                          checked={m.custom}
+                          onChange={() => patch({ custom: !m.custom })}
+                        />
+                        {t('custom')}
+                      </label>
+                    )}
+                    {m.kind !== 'slider' && m.custom && (
                       <>
                         {(m.kind === 'latest' || m.kind === 'showcase') && (
                           <label className="flex items-center justify-between">
@@ -544,7 +619,15 @@ export function Builder({
                     )}
                     <a
                       className="btn btn-soft btn-primary w-full rounded-full"
-                      href={'/' + locale + '/admin/' + registry[m.kind]}
+                      href={
+                        '/' +
+                        locale +
+                        '/admin/' +
+                        registry[m.kind] +
+                        (m.kind === 'slider'
+                          ? '?slider=' + encodeURIComponent(sliderId)
+                          : '')
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -590,6 +673,54 @@ export function Builder({
           <p className="mt-2 text-xs opacity-70">{t('hint')}</p>
         </section>
       </div>
+      <dialog
+        className="modal"
+        ref={confirmation}
+        aria-labelledby="builder-confirm-title"
+        aria-describedby="builder-confirm-message"
+        onClose={() => ask(null)}
+      >
+        {request && (
+          <>
+            <div className="modal-box">
+              <DialogHeading
+                id="builder-confirm-title"
+                title={t(request.action)}
+              />
+              <p
+                className="mt-4 text-sm leading-7 text-base-content/70"
+                id="builder-confirm-message"
+              >
+                {request.message}
+              </p>
+              <div className="modal-action">
+                <button
+                  type="button"
+                  className="btn btn-ghost rounded-full"
+                  onClick={() => confirmation.current?.close()}
+                >
+                  {cancel('cancel')}
+                </button>
+                <button
+                  type="button"
+                  className={cn(
+                    'btn rounded-full',
+                    request.action === 'remove' ? 'btn-error' : 'btn-primary',
+                  )}
+                  disabled={pending}
+                  onClick={() => {
+                    confirmation.current?.close();
+                    request.run();
+                  }}
+                >
+                  {t(request.action)}
+                </button>
+              </div>
+            </div>
+            <Backdrop />
+          </>
+        )}
+      </dialog>
       <dialog className="modal" ref={library}>
         <div className="modal-box">
           <h2 className="mb-4 text-lg font-bold">{t('add')}</h2>

@@ -31,6 +31,11 @@ import {
   Palette,
   Pencil,
 } from 'lucide-react';
+import {
+  Backdrop,
+  CloseButton,
+  DialogHeading,
+} from '@/components/dialog-parts';
 import { ModalCloseButton } from '@/components/modal-close-button';
 import { AccountAvatar } from '@/components/store/account-avatar';
 import { AccountRoleBadge } from '@/components/store/account-role-badge';
@@ -854,28 +859,5 @@ function SelectionOverflow({
       )}
       {children}
     </div>
-  );
-}
-
-function CloseButton() {
-  const t = useTranslations();
-  return <ModalCloseButton label={t('common.closeDialog')} />;
-}
-function DialogHeading({ id, title }: { id: string; title: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <h2 id={id} className="text-lg font-bold">
-        {title}
-      </h2>
-      <CloseButton />
-    </div>
-  );
-}
-function Backdrop() {
-  const t = useTranslations();
-  return (
-    <form method="dialog" className="modal-backdrop">
-      <button aria-label={t('common.closeDialog')}>{t('common.close')}</button>
-    </form>
   );
 }

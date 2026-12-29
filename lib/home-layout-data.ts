@@ -30,19 +30,25 @@ export async function readLayout() {
 export async function choices(locale: string): Promise<Choices> {
   const db = getDb();
   const select = { id: true, nameFa: true, nameEn: true };
-  const [products, categories, slides, articles] = await Promise.all([
+  const [products, categories, articles, sliders] = await Promise.all([
     db.product.findMany({
       where: { status: 'ACTIVE' },
       select,
       orderBy: { createdAt: 'desc' },
     }),
     db.category.findMany({ select }),
-    db.publishedSlide.findMany({
-      select: { id: true, titleFa: true, titleEn: true },
-      orderBy: { position: 'asc' },
-    }),
+
     db.publishedArticle.findMany({
       select: { slot: true, titleFa: true, titleEn: true },
+    }),
+    db.slider.findMany({
+      select: {
+        id: true,
+        nameFa: true,
+        nameEn: true,
+        _count: { select: { published: true } },
+      },
+      orderBy: { id: 'asc' },
     }),
   ]);
   const named = ({ id, nameFa, nameEn }: (typeof products)[number]) => ({
@@ -56,10 +62,12 @@ export async function choices(locale: string): Promise<Choices> {
     best: latest,
     categories: cats,
     showcase: cats,
-    slider: slides.map((s) => ({
-      id: s.id,
-      label: locale === 'fa' ? s.titleFa : s.titleEn,
+    sliders: sliders.map((s) => ({
+      ...named(s),
+      count: s._count.published,
+      available: s.id === 'home' || s._count.published > 0,
     })),
+    slider: [],
     readings: articles.map((a) => ({
       id: String(a.slot),
       label: locale === 'fa' ? a.titleFa : a.titleEn,

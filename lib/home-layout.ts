@@ -19,6 +19,10 @@ const moduleSchema = z
     ids: z.array(z.string().trim().min(1).max(128)).max(12),
     count: z.number().int().min(1).max(12),
     custom: z.boolean(),
+    sliderId: z
+      .string()
+      .regex(/^[a-zA-Z0-9-]{1,60}$/)
+      .optional(),
   })
   .refine(
     (m) =>
@@ -40,7 +44,8 @@ export function createBlock(kind: Kind, id: string): Block {
     en: '',
     ids: [],
     custom: false,
-    count: kind === 'showcase' ? 2 : 12,
+    ...(kind === 'slider' ? { sliderId: 'home' } : {}),
+    count: kind === 'showcase' ? 2 : kind === 'slider' ? 6 : 12,
   };
 }
 export const initialLayout = kinds.map((k) => createBlock(k, k));
@@ -51,4 +56,6 @@ export function moveBlock<T>(rows: T[], from: number, to: number) {
   next.splice(to, 0, ...next.splice(from, 1));
   return next;
 }
-export type Choices = Record<Kind, { id: string; label: string }[]>;
+export type Choices = Record<Kind, { id: string; label: string }[]> & {
+  sliders: { id: string; label: string; count: number; available: boolean }[];
+};

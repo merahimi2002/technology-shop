@@ -188,6 +188,13 @@ export function showcaseFields(slots: ShowcaseSlot[]) {
 }
 
 export const sliderCounts = [1, 2, 3, 4, 5, 6] as const;
+// Keep saved order, close deleted slots and append newly created slides.
+export function sliderOrder(initial: string[], available: string[]) {
+  const existing = new Set(available);
+  return [
+    ...new Set([...initial.filter((id) => existing.has(id)), ...available]),
+  ];
+}
 export function isSliderSelection(
   value: unknown,
 ): value is { ids: string[]; count: number } {
